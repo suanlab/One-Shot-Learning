@@ -9,6 +9,13 @@ Colab과 Jupyter 셀 안에서 바로 재생되는 SVG·JavaScript 애니메이�
 
     sv.loop(nodes, edges, steps)            # 나만의 순환 구조
     sv.sequence(boxes, links, flows)        # 나만의 메시지 흐름
+    sv.title_card(...)                      # 편 표지
+    sv.timeline(events)                     # 연표
+    sv.pipeline(stages)                     # 왼쪽에서 오른쪽으로 흐르는 단계
+    sv.stack(layers)                        # 위에서 아래로 내려가는 계층
+    sv.bars(items)                          # 자라나는 막대 비교
+    sv.cards(items)                         # 정보 카드
+    sv.hash_compare(texts)                  # 해시 비교
 
 Copyright © 2027 이수안 (Suan Lee), SuanLab. All rights reserved.
 """
@@ -19,7 +26,8 @@ import uuid
 
 from IPython.display import HTML
 
-__all__ = ["loop", "sequence", "agent_loop", "mcp_a2a"]
+__all__ = ["loop", "sequence", "agent_loop", "mcp_a2a", "title_card", "timeline", "pipeline",
+           "stack", "bars", "cards", "hash_compare"]
 
 FONT = ("'Pretendard','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR','Noto Sans CJK KR',"
         "'NanumGothic',sans-serif")
@@ -291,3 +299,334 @@ def mcp_a2a(title: str | None = "도구와 에이전트를 잇는 공통 규격"
     notes = [(380, 334, "격리 실행은 OpenSandbox, 모델 연결은 Open Responses, 학습·평가는 OpenEnv", "t2"),
              (380, 356, "모두 Agentic AI Foundation(리눅스 재단) 소속 프로젝트", "t3")]
     return sequence(boxes, links, flows, groups=groups, notes=notes, title=title)
+
+
+# ---------------------------------------------------------------- 편 표지 (title_card)
+
+TITLE_CSS = """
+#{id}{background:#15181d;color:#fff;padding:0;overflow:hidden;position:relative}
+#{id} .bg{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
+#{id} .bg text{font:600 15px ui-monospace,Menlo,Consolas,monospace;fill:#3a3f4b}
+#{id} .bg text.hot{fill:#FFC94A}
+#{id} .inner{position:relative;padding:26px 30px 22px}
+#{id} .brand{font-size:13.5px;font-weight:700;color:#aab0b8;letter-spacing:.02em}
+#{id} .brand a{color:#fff;text-decoration:none;border-bottom:1px solid #555}
+#{id} .ep{font-size:56px;font-weight:900;color:#FFC94A;line-height:1;margin-top:18px}
+#{id} .ttl{font-size:34px;font-weight:900;margin-top:8px;line-height:1.25}
+#{id} .sub{font-size:15px;color:#c8ccd2;margin-top:8px}
+#{id} .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:20px}
+#{id} .chip{border:1px solid #4a505b;border-radius:999px;padding:3px 11px;font-size:12.5px;color:#dfe3e8;background:#1d2128}
+#{id} .rise{opacity:0;transform:translateY(12px);transition:opacity .6s,transform .6s}
+#{id} .rise.in{opacity:1;transform:none}
+#{id} .bar{position:absolute;right:16px;bottom:14px;padding:0}
+#{id} .btn.ghost{color:#c8ccd2;border-color:#4a505b}
+"""
+
+TITLE_JS = """
+const bg=S('svg',{class:'bg',viewBox:'0 0 1100 360',preserveAspectRatio:'xMidYMid slice'});
+root.insertBefore(bg,root.firstChild);
+const cols=46,rows=14,cellsT=[];
+for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+  const t=S('text',{x:12+c*24,y:22+r*25},bg,Math.random()<.5?'0':'1');cellsT.push(t);}
+let flip=null;
+function tick(){for(let k=0;k<18;k++){const t=cellsT[Math.floor(Math.random()*cellsT.length)];
+  t.textContent=t.textContent==='0'?'1':'0';t.classList.toggle('hot',Math.random()<.18);}}
+function play(){$$('.rise').forEach(e=>e.classList.remove('in'));
+  clearInterval(flip);flip=setInterval(tick,140);
+  $$('.rise').forEach((e,i)=>setTimeout(()=>e.classList.add('in'),250+i*170));}
+$('.restart').addEventListener('click',play);
+play();
+"""
+
+
+def title_card(ep: str, title: str, stage: str = "", subtitle: str = "One-Shot Learning 2027",
+               chapters=()) -> HTML:
+    """편 첫머리에 두는 움직이는 표지입니다. 배경의 0과 1이 계속 깜빡이고 글자가 차례로 떠오릅니다."""
+    chips = "".join(f'<span class="chip">{c}</span>' for c in chapters)
+    body = ('<div class="inner">'
+            '<div class="brand rise"><a href="https://suanlab.com" target="_blank">SuanLab</a> · '
+            '<a href="https://www.youtube.com/@suanlab" target="_blank">이수안컴퓨터연구소</a></div>'
+            f'<div class="ep rise">#{ep}</div><div class="ttl rise">{title}</div>'
+            f'<div class="sub rise">{subtitle}{" · " + stage if stage else ""}</div>'
+            + (f'<div class="chips rise">{chips}</div>' if chips else "")
+            + '</div><div class="bar"><button class="btn ghost restart" type="button">다시 재생</button></div>')
+    return _render("title", TITLE_CSS, body, TITLE_JS, {})
+
+
+# ---------------------------------------------------------------- 연표 (timeline)
+
+TL_CSS = """
+#{id} .axis{stroke:var(--rule);stroke-width:3;stroke-linecap:round}
+#{id} .prog{stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+#{id} .ev circle{fill:var(--surface);stroke:var(--rule);stroke-width:2.5;cursor:pointer;transition:all .3s}
+#{id} .ev.seen circle{stroke:var(--ink)}
+#{id} .ev.on circle{fill:#FFC94A;stroke:var(--ink);r:11}
+#{id} .ev text{text-anchor:middle;opacity:.35;transition:opacity .3s}
+#{id} .ev.seen text,#{id} .ev.on text{opacity:1}
+#{id} .ev .when{font-size:12px;font-weight:800;fill:var(--accent)}
+#{id} .ev .lab{font-size:13px;font-weight:800}
+#{id} .ev .stem{stroke:var(--rule);stroke-width:1}
+#{id} .caption{min-height:2.6em;margin:2px 10px 6px;font-size:15px;font-weight:700}
+#{id} .caption small{display:block;font-size:13.5px;font-weight:500;color:var(--ink2)}
+"""
+
+TL_JS = """
+const n=D.events.length,W=1000,VH=230,x0=60,x1=940,y=118;
+const svg=S('svg',{viewBox:`0 0 ${W} ${VH}`},$('.stage'));
+S('line',{x1:x0-20,y1:y,x2:x1+20,y2:y,class:'axis'},svg);
+const prog=S('line',{x1:x0-20,y1:y,x2:x0-20,y2:y,class:'prog'},svg);
+const X=i=>n===1?(x0+x1)/2:x0+(x1-x0)*i/(n-1);
+const evs=D.events.map((e,i)=>{const up=i%2===0,g=S('g',{class:'ev','data-i':i},svg),x=X(i);
+  S('line',{x1:x,y1:y,x2:x,y2:up?y-34:y+34,class:'stem'},g);
+  S('text',{x,y:up?y-62:y+56,class:'when'},g,e[0]);S('text',{x,y:up?y-44:y+74,class:'lab'},g,e[1]);
+  S('circle',{cx:x,cy:y,r:8},g);g.addEventListener('click',()=>{stopAuto();go(i);});return g;});
+const cap=$('.caption');let cur=-1,timer=null,stopA=()=>{};
+function go(i){const from=cur<0?x0-20:X(Math.max(cur,0));cur=i;
+  evs.forEach((g,j)=>{g.classList.toggle('on',j===i);g.classList.toggle('seen',j<i);});
+  const e=D.events[i];cap.innerHTML=`${e[0]} · ${e[1]}<small>${e[2]||''}</small>`;
+  stopA();const to=X(i);stopA=animate(500,k=>prog.setAttribute('x2',from+(to-from)*k));}
+function next(){go(cur+1>=n?0:cur+1);}
+function auto(){clearInterval(timer);timer=setInterval(next,D.interval);}
+function stopAuto(){clearInterval(timer);timer=null;$('.toggle').textContent='자동 진행';}
+$('.toggle').addEventListener('click',e=>{if(timer)stopAuto();else{auto();e.target.textContent='멈춤';}});
+$('.restart').addEventListener('click',()=>{cur=-1;prog.setAttribute('x2',x0-20);go(0);auto();$('.toggle').textContent='멈춤';});
+go(0);auto();
+"""
+
+
+def _controls(extra: str = "") -> str:
+    return ('<div class="bar">' + extra
+            + '<button class="btn ghost toggle" type="button">멈춤</button>'
+              '<button class="btn ghost restart" type="button">처음부터</button></div>')
+
+
+def timeline(events, *, title: str | None = None, interval: float = 2.2) -> HTML:
+    """연표를 왼쪽부터 차례로 밝힙니다. events: [(시기, 사건, 설명), ...]. 점을 누르면 그 시점으로 갑니다."""
+    body = ((f'<div class="title">{title}</div>' if title else "")
+            + '<div class="panel"><div class="stage"></div><p class="caption" aria-live="polite"></p>'
+            + _controls() + '</div>')
+    return _render("tl", TL_CSS, body, TL_JS, dict(events=[list(e) for e in events], interval=int(interval * 1000)))
+
+
+# ---------------------------------------------------------------- 단계 흐름 (pipeline)
+
+PIPE_CSS = """
+#{id} .box rect{fill:var(--surface);stroke:var(--rule);stroke-width:1.5;transition:all .3s}
+#{id} .box text{text-anchor:middle;font-size:14px;font-weight:800}
+#{id} .box .sub{font-size:11.5px;font-weight:500;fill:var(--ink2)}
+#{id} .box .num{font-size:11px;font-weight:800;fill:var(--ink3)}
+#{id} .box.done rect{stroke:var(--ink)}
+#{id} .box.on rect{stroke:var(--accent);stroke-width:2.5;fill:#EEF5FD}
+#{id} .arr{stroke:var(--rule);stroke-width:2;fill:none}
+#{id} .arr.on{stroke:var(--accent)}
+#{id} .caption{min-height:3em;margin:4px 10px 6px;font-size:15px;font-weight:700}
+#{id} .caption small{display:block;font-size:13.5px;font-weight:500;color:var(--ink2)}
+"""
+
+PIPE_JS = """
+const n=D.stages.length,perRow=Math.min(n,D.per_row),rowsN=Math.ceil(n/perRow);
+const W=1000,gap=26,bw=(W-40-gap*(perRow-1))/perRow,bh=74,rowH=bh+46,VH=rowsN*rowH-16;
+const svg=S('svg',{viewBox:`0 0 ${W} ${VH}`},$('.stage'));
+S('defs',{},svg).innerHTML='<marker id="'+root.id+'-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>';
+const pos=i=>{const r=Math.floor(i/perRow),c=i%perRow;return[20+c*(bw+gap)+bw/2,20+r*rowH+bh/2];};
+const arrows=[];
+for(let i=0;i<n-1;i++){const [ax,ay]=pos(i),[bx,by]=pos(i+1);let d;
+  if(ay===by)d=`M${ax+bw/2+2},${ay} L${bx-bw/2-4},${by}`;
+  else d=`M${ax},${ay+bh/2+2} C${ax},${ay+bh/2+30} ${bx},${by-bh/2-30} ${bx},${by-bh/2-4}`;
+  arrows.push(S('path',{d,class:'arr','marker-end':`url(#${root.id}-ah)`},svg));}
+const boxes=D.stages.map((s,i)=>{const [x,y]=pos(i),g=S('g',{class:'box',transform:`translate(${x},${y})`},svg);
+  S('rect',{x:-bw/2,y:-bh/2,width:bw,height:bh,rx:10},g);
+  S('text',{y:-bh/2+16,class:'num'},g,D.numbered?String(i+1).padStart(2,'0'):'');
+  S('text',{y:s.s?3:8},g,s.t);if(s.s)S('text',{y:22,class:'sub'},g,s.s);
+  g.style.cursor='pointer';g.addEventListener('click',()=>{stopAuto();go(i);});return g;});
+const dot=S('circle',{r:6,class:'pulse',visibility:'hidden'},svg);
+const cap=$('.caption');let cur=-1,timer=null,stopA=()=>{};
+function go(i){const prev=cur;cur=i;
+  boxes.forEach((b,j)=>{b.classList.toggle('on',j===i);b.classList.toggle('done',j<i);});
+  arrows.forEach((a,j)=>a.classList.toggle('on',j===i-1));
+  const s=D.stages[i];cap.innerHTML=`${i+1}. ${s.t}<small>${s.p||''}</small>`;
+  stopA();if(i>0&&prev===i-1){const p=arrows[i-1],L=p.getTotalLength();dot.setAttribute('visibility','visible');
+    stopA=animate(650,k=>{const pt=p.getPointAtLength(L*k);dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);},
+      ()=>dot.setAttribute('visibility','hidden'));}else dot.setAttribute('visibility','hidden');}
+function next(){go(cur+1>=n?0:cur+1);}
+function auto(){clearInterval(timer);timer=setInterval(next,D.interval);}
+function stopAuto(){clearInterval(timer);timer=null;$('.toggle').textContent='자동 진행';}
+$('.toggle').addEventListener('click',e=>{if(timer)stopAuto();else{auto();e.target.textContent='멈춤';}});
+$('.restart').addEventListener('click',()=>{cur=-1;go(0);auto();$('.toggle').textContent='멈춤';});
+go(0);auto();
+"""
+
+
+def pipeline(stages, *, title: str | None = None, per_row: int = 6, numbered: bool = True,
+             interval: float = 2.6) -> HTML:
+    """단계가 차례로 이어지는 흐름을 점이 따라가며 보여 줍니다.
+
+    stages: [{"t": 이름, "s": 짧은 부제(선택), "p": 아래에 보일 설명}], per_row개를 넘으면 다음 줄로 내려갑니다.
+    """
+    body = ((f'<div class="title">{title}</div>' if title else "")
+            + '<div class="panel"><div class="stage"></div><p class="caption" aria-live="polite"></p>'
+            + _controls() + '</div>')
+    return _render("pipe", PIPE_CSS, body, PIPE_JS,
+                   dict(stages=list(stages), per_row=per_row, numbered=numbered, interval=int(interval * 1000)))
+
+
+# ---------------------------------------------------------------- 계층 (stack)
+
+STACK_CSS = """
+#{id} .layers{display:flex;flex-direction:column;gap:0;padding:6px}
+#{id} .layer{display:grid;grid-template-columns:200px 1fr;gap:16px;align-items:center;border:1.5px solid var(--rule);
+  border-radius:10px;padding:12px 16px;background:var(--surface);transition:all .35s;opacity:.45}
+#{id} .layer.seen{opacity:1}
+#{id} .layer.on{opacity:1;border-color:var(--accent);background:#EEF5FD;box-shadow:0 0 0 3px #d6e7fa}
+#{id} .layer b{display:block;font-size:15.5px}
+#{id} .layer span{font-size:12.5px;color:var(--ink2)}
+#{id} .layer code{font:600 14px ui-monospace,Menlo,Consolas,monospace;white-space:pre;color:var(--ink);overflow-x:auto}
+#{id} .down{text-align:center;font-size:12.5px;font-weight:700;color:var(--ink3);height:26px;line-height:26px;transition:color .3s}
+#{id} .down.on{color:var(--accent)}
+#{id} .caption{min-height:1.6em;margin:2px 10px 6px;font-size:14px;color:var(--ink2)}
+"""
+
+STACK_JS = """
+const box=$('.layers');const L=D.layers,downs=[],ls=[];
+L.forEach((l,i)=>{if(i>0)downs.push(H('div',{class:'down'},box,'▼ '+(l.via||'번역')));
+  const d=H('div',{class:'layer'},box,`<div><b>${l.t}</b><span>${l.s||''}</span></div><code></code>`);
+  d.querySelector('code').textContent=l.code||'';ls.push(d);
+  d.style.cursor='pointer';d.addEventListener('click',()=>{stopAuto();go(i);});});
+const cap=$('.caption');let cur=-1,timer=null;
+function go(i){cur=i;ls.forEach((d,j)=>{d.classList.toggle('on',j===i);d.classList.toggle('seen',j<i);});
+  downs.forEach((d,j)=>d.classList.toggle('on',j===i-1));cap.textContent=L[i].p||'';}
+function next(){go(cur+1>=L.length?0:cur+1);}
+function auto(){clearInterval(timer);timer=setInterval(next,D.interval);}
+function stopAuto(){clearInterval(timer);timer=null;$('.toggle').textContent='자동 진행';}
+$('.toggle').addEventListener('click',e=>{if(timer)stopAuto();else{auto();e.target.textContent='멈춤';}});
+$('.restart').addEventListener('click',()=>{go(0);auto();$('.toggle').textContent='멈춤';});
+go(0);auto();
+"""
+
+
+def stack(layers, *, title: str | None = None, interval: float = 2.4) -> HTML:
+    """위에서 아래로 한 칸씩 내려가며 계층을 보여 줍니다.
+
+    layers: [{"t": 이름, "s": 부제, "code": 오른쪽에 보일 예시, "via": 위 칸에서 넘어오는 방법, "p": 설명}]
+    """
+    body = ((f'<div class="title">{title}</div>' if title else "")
+            + '<div class="panel"><div class="layers"></div><p class="caption" aria-live="polite"></p>'
+            + _controls() + '</div>')
+    return _render("stack", STACK_CSS, body, STACK_JS, dict(layers=list(layers), interval=int(interval * 1000)))
+
+
+# ---------------------------------------------------------------- 막대 비교 (bars)
+
+BARS_CSS = """
+#{id} .rows{padding:8px 6px 2px}
+#{id} .row{display:grid;grid-template-columns:150px 1fr 230px;gap:14px;align-items:center;margin:9px 0}
+#{id} .lab b{display:block;font-size:14.5px}
+#{id} .lab span{font-size:12px;color:var(--ink2)}
+#{id} .track{height:26px;background:#eef1f5;border-radius:6px;overflow:hidden}
+#{id} .fill{height:100%;width:0;border-radius:6px;background:var(--c,#2E86DE)}
+#{id} .val{font-size:13.5px;font-weight:800}
+#{id} .val small{display:block;font-weight:500;color:var(--ink2);font-size:12px}
+#{id} .note{font-size:12.5px;color:var(--ink2);margin:6px 10px 4px}
+"""
+
+BARS_JS = """
+const rows=$('.rows'),vals=D.items.map(it=>it.v);
+const lo=Math.min(...vals),hi=Math.max(...vals);
+const pct=v=>D.log?8+92*(Math.log10(v)-Math.log10(lo))/((Math.log10(hi)-Math.log10(lo))||1):100*v/hi;
+const fills=D.items.map((it,i)=>{const r=H('div',{class:'row'},rows,
+  `<div class="lab"><b>${it.t}</b><span>${it.s||''}</span></div><div class="track"><div class="fill"></div></div>`+
+  `<div class="val">${it.vt||it.v}<small>${it.note||''}</small></div>`);
+  const f=r.querySelector('.fill');f.style.setProperty('--c',D.colors[i%D.colors.length]);
+  r.querySelector('.val').style.opacity=0;return[f,r.querySelector('.val')];});
+let stops=[];
+function play(){stops.forEach(s=>s());stops=[];
+  fills.forEach(([f,v],i)=>{f.style.width='0%';v.style.opacity=0;
+    const t=setTimeout(()=>{stops.push(animate(900,k=>{const e=1-Math.pow(1-k,3);f.style.width=pct(D.items[i].v)*e+'%';
+      v.style.opacity=k;}));},i*D.stagger);stops.push(()=>clearTimeout(t));});}
+$('.restart').addEventListener('click',play);
+play();
+"""
+
+PALETTE = ["#2E86DE", "#16A085", "#E67E22", "#8E44AD", "#C0392B", "#3A3F4B"]
+
+
+def bars(items, *, title: str | None = None, log: bool = False, note: str = "", stagger: float = 0.45,
+         colors=None) -> HTML:
+    """막대가 차례로 자라나며 크기를 비교합니다. 차이가 수백만 배면 log=True로 둡니다.
+
+    items: [{"t": 이름, "s": 부제, "v": 값(숫자), "vt": 값 표시 문자열, "note": 값 아래 작은 글씨}]
+    """
+    body = ((f'<div class="title">{title}</div>' if title else "")
+            + '<div class="panel"><div class="rows"></div>'
+            + (f'<p class="note">{note}</p>' if note else "")
+            + '<div class="bar"><button class="btn ghost restart" type="button">다시 재생</button></div></div>')
+    return _render("bars", BARS_CSS, body, BARS_JS,
+                   dict(items=list(items), log=log, stagger=int(stagger * 1000), colors=list(colors or PALETTE)))
+
+
+# ---------------------------------------------------------------- 정보 카드 (cards)
+
+CARDS_CSS = """
+#{id} .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+#{id} .card{background:var(--surface);border:1px solid var(--rule);border-top:4px solid var(--c);border-radius:10px;
+  padding:12px 14px;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s}
+#{id} .card.in{opacity:1;transform:none}
+#{id} .card .k{font-size:12.5px;font-weight:800;color:var(--ink2)}
+#{id} .card .v{font-size:21px;font-weight:900;margin:4px 0 2px;word-break:break-all}
+#{id} .card .n{font-size:12.5px;color:var(--ink2)}
+"""
+
+CARDS_JS = """
+const g=$('.grid');
+const cs=D.items.map((it,i)=>{const c=H('div',{class:'card'},g);c.style.setProperty('--c',D.colors[i%D.colors.length]);
+  H('div',{class:'k'},c).textContent=it.k;H('div',{class:'v'},c).textContent=it.v;H('div',{class:'n'},c).textContent=it.n||'';return c;});
+function play(){cs.forEach(c=>c.classList.remove('in'));cs.forEach((c,i)=>setTimeout(()=>c.classList.add('in'),120+i*160));}
+$('.restart').addEventListener('click',play);play();
+"""
+
+
+def cards(items, *, title: str | None = None, colors=None) -> HTML:
+    """정보를 카드로 하나씩 띄웁니다. items: [{"k": 항목, "v": 값, "n": 설명}]"""
+    body = ((f'<div class="title">{title}</div>' if title else "")
+            + '<div class="grid"></div><div class="bar" style="padding-top:10px">'
+              '<button class="btn ghost restart" type="button">다시 재생</button></div>')
+    items = [dict(k=str(i["k"]), v=str(i["v"]), n=str(i.get("n", ""))) for i in items]
+    return _render("cards", CARDS_CSS, body, CARDS_JS, dict(items=items, colors=list(colors or PALETTE)))
+
+
+# ---------------------------------------------------------------- 해시 비교 (hash_compare)
+
+HASH_CSS = """
+#{id} .hrow{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:10px 14px;margin:8px 0}
+#{id} .src{font-size:14px;font-weight:800}
+#{id} .src code{font:700 14px ui-monospace,Menlo,Consolas,monospace;background:#f1f3f6;padding:1px 6px;border-radius:4px}
+#{id} .src .tag{font-size:12px;font-weight:700;color:var(--ink2);margin-left:8px}
+#{id} .hx{font:600 14.5px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;margin-top:6px;word-break:break-all;line-height:1.7}
+#{id} .hx span{opacity:0;transition:opacity .15s}
+#{id} .hx span.in{opacity:1}
+#{id} .hx span.diff{background:#FFC94A;border-radius:2px}
+#{id} .hx span.same{color:var(--ink3)}
+"""
+
+HASH_JS = """
+const box=$('.rows'),base=D.rows[0].h;let all=[];
+D.rows.forEach((r,ri)=>{let nd=0;for(let i=0;i<r.h.length;i++)if(r.h[i]!==base[i])nd++;
+  const tag=ri===0?'기준':(r.t===D.rows[0].t?'같은 입력 → 해시도 같음':`${nd}/${r.h.length}자 다름`);
+  const d=H('div',{class:'hrow'},box,`<div class="src"><code></code><span class="tag">${tag}</span></div><div class="hx"></div>`);
+  d.querySelector('code').textContent=r.t;const hx=d.querySelector('.hx');
+  for(let i=0;i<r.h.length;i++){const s=H('span',{},hx);s.textContent=r.h[i];
+    if(ri>0)s.className=r.h[i]!==base[i]?'diff':'same';all.push([ri,s]);}});
+let timers=[];
+function play(){timers.forEach(clearTimeout);timers=[];all.forEach(([,s])=>s.classList.remove('in'));
+  all.forEach(([ri,s],k)=>timers.push(setTimeout(()=>s.classList.add('in'),ri*500+(k%64)*18)));}
+$('.restart').addEventListener('click',play);play();
+"""
+
+
+def hash_compare(texts, *, algo: str = "sha256", title: str | None = None) -> HTML:
+    """입력이 한 글자만 달라도 해시 전체가 바뀌는 것을 보여 줍니다. 첫 줄과 다른 글자를 노랗게 칠합니다."""
+    import hashlib
+    rows = [dict(t=t, h=hashlib.new(algo, t.encode()).hexdigest()) for t in texts]
+    body = ((f'<div class="title">{title}</div>' if title else "")
+            + '<div class="rows"></div><div class="bar"><button class="btn ghost restart" type="button">다시 재생</button></div>')
+    return _render("hash", HASH_CSS, body, HASH_JS, dict(rows=rows))

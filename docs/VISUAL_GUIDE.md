@@ -44,9 +44,17 @@
 
 | 부품 | 쓰임 | 사용 예 |
 | --- | --- | --- |
-| `sv.loop(nodes, edges, steps)` | 단계가 돌고 도는 구조 | 학습 루프, 에이전트 루프, CPU 명령 사이클 |
+| `sv.title_card(ep, title, stage, chapters)` | 편 첫머리의 움직이는 표지 | 모든 편 오프닝 (템플릿에 포함) |
+| `sv.timeline(events)` | 연표를 차례로 밝히기 | 계산 기계의 역사(#01) |
+| `sv.loop(nodes, edges, steps)` | 단계가 돌고 도는 구조 | 입력·처리·출력·저장(#01), 학습 루프, 에이전트 루프 |
+| `sv.pipeline(stages)` | 왼쪽에서 오른쪽으로 흐르는 단계 | 더블클릭 뒤의 일, 질문의 여정, 로드맵(#01) |
+| `sv.stack(layers)` | 위에서 아래로 내려가는 계층 | 언어 계층(#01), 네트워크 계층(#11) |
+| `sv.bars(items, log=True)` | 자라나는 막대로 크기 비교 | 메모리 계층 속도(#01), 모델 크기 비교 |
+| `sv.cards(items)` | 정보 카드를 하나씩 띄우기 | 부품과 비유, 내 컴퓨터 사양(#01) |
+| `sv.hash_compare(texts)` | 해시가 얼마나 바뀌는지 비교 | 비밀번호 해시(#01, #12) |
 | `sv.sequence(boxes, links, flows)` | 구성 요소 사이를 오가는 메시지 | MCP·A2A, HTTP 요청, TCP 핸드셰이크 |
-| `sv.agent_loop()` | 미리 만든 에이전트 실행 루프 | #47 AI 에이전트 |
-| `sv.mcp_a2a()` | 미리 만든 MCP·A2A 흐름 | #46 LLM 앱 개발, #47 AI 에이전트 |
+| `sv.agent_loop()`, `sv.mcp_a2a()` | 미리 만든 에이전트 그림 | #46 LLM 앱 개발, #47 AI 에이전트 |
 
-사용법은 `examples/suanviz_demo.ipynb`를 봅니다. Colab에서는 첫 셀에서 `suanviz.py`를 내려받습니다.
+모든 부품은 셀을 실행하면 바로 재생되고, 「멈춤」「처음부터」「다시 재생」 버튼과 클릭으로 원하는 단계에 멈출 수 있습니다. 녹화할 때는 자동 진행을 멈추고 설명에 맞춰 단계를 직접 누릅니다.
+
+사용법은 `examples/suanviz_demo.ipynb`, 모든 부품을 실제로 쓴 예는 `episodes/01-computer-intro`를 봅니다. 노트북의 환경 설정 셀이 저장소의 `suanviz.py`를 찾고, Colab에서는 GitHub에서 내려받습니다.
