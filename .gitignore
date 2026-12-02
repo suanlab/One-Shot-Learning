@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+*.pyc
+.DS_Store
+.env
+# 큰 데이터와 모델 가중치는 올리지 않습니다
+*.pt
+*.pth
+*.safetensors
+*.onnx
+episodes/*/data/large/

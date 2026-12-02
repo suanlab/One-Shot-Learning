@@ -1,0 +1,28 @@
+[project]
+name = "one-shot-learning"
+version = "2027.1.0"
+description = "이수안컴퓨터연구소 · 한번에 끝내기 · One-Shot Learning 2027 실습 저장소"
+requires-python = ">=3.12"
+dependencies = [
+    "jupyterlab",
+    "ipykernel",
+    "ipywidgets",
+    "numpy",
+    "matplotlib",
+]
+
+# 단계별 추가 패키지: uv sync --group <이름>
+# 버전은 각 편의 녹화 직전에 고정합니다 (uv lock).
+[dependency-groups]
+dev = ["nbmake", "pytest", "ruff"]
+web = ["fastapi", "uvicorn", "sqlalchemy", "psycopg[binary]", "httpx"]
+data = ["pandas", "polars", "duckdb", "seaborn", "plotly", "scipy", "requests", "beautifulsoup4", "playwright", "streamlit"]
+ml = ["scikit-learn", "xgboost", "lightgbm", "catboost", "shap", "statsmodels", "umap-learn"]
+dl = ["torch", "torchvision", "torchaudio", "onnx", "onnxruntime"]
+llm = ["transformers", "datasets", "peft", "trl", "accelerate", "sentence-transformers", "openai", "anthropic", "mcp"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
