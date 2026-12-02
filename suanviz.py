@@ -318,7 +318,7 @@ TITLE_CSS = """
 #{id} .chip{border:1px solid #4a505b;border-radius:999px;padding:3px 11px;font-size:12.5px;color:#dfe3e8;background:#1d2128}
 #{id} .rise{opacity:0;transform:translateY(12px);transition:opacity .6s,transform .6s}
 #{id} .rise.in{opacity:1;transform:none}
-#{id} .bar{position:absolute;right:16px;bottom:14px;padding:0}
+#{id} .bar{position:absolute;right:16px;top:14px;padding:0}
 #{id} .btn.ghost{color:#c8ccd2;border-color:#4a505b}
 """
 
