@@ -26,26 +26,31 @@ import uuid
 
 from IPython.display import HTML
 
-__all__ = ["loop", "sequence", "agent_loop", "mcp_a2a", "title_card", "timeline", "pipeline",
+__all__ = ["BRAND", "logo", "loop", "sequence", "agent_loop", "mcp_a2a", "title_card", "timeline", "pipeline",
            "stack", "bars", "cards", "hash_compare"]
+
+# 이수안컴퓨터연구소 채널 아트에서 뽑은 브랜드 색
+BRAND = dict(sky="#427EF0", navy="#003096", purple="#6D319E", violet="#A842EA", yellow="#FCC000",
+             gray="#A2A2A2", ink="#1A1F36", tint="#EEF4FE", line="#CFDDFB")
 
 FONT = ("'Pretendard','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR','Noto Sans CJK KR',"
         "'NanumGothic',sans-serif")
 
 # 모든 부품이 같이 쓰는 스타일. {id}는 부품마다 고유한 id로 바뀝니다.
 BASE_CSS = """
-#{id}{--surface:#fff;--ink:#191919;--ink2:#5b6066;--ink3:#8a9096;--rule:#d5dae0;--accent:#2E86DE;
-  font-family:FONT;color:var(--ink);background:#f5f7fa;border-radius:12px;padding:14px;line-height:1.6;
+#{id}{--surface:#fff;--ink:#1A1F36;--ink2:#555d70;--ink3:#8a91a3;--rule:#d6dcea;--accent:#427EF0;--navy:#003096;
+  --purple:#6D319E;--yellow:#FCC000;--tint:#EEF4FE;--ring:#CFDDFB;
+  font-family:FONT;color:var(--ink);background:#F4F7FD;border-radius:12px;padding:14px;line-height:1.6;
   word-break:keep-all;max-width:1100px}
 #{id} *{box-sizing:border-box}
-#{id} .title{font-size:18px;font-weight:800;margin:2px 4px 10px}
+#{id} .title{font-size:18px;font-weight:800;margin:2px 4px 10px;color:var(--navy)}
 #{id} .panel{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:10px}
 #{id} svg{width:100%;height:auto;display:block}
 #{id} svg text{font-family:FONT;fill:var(--ink)}
 #{id} .t2{fill:var(--ink2)} #{id} .t3{fill:var(--ink3)}
-#{id} .btn{border:1px solid var(--ink);background:var(--ink);color:var(--surface);border-radius:6px;
+#{id} .btn{border:1px solid var(--navy);background:var(--navy);color:var(--surface);border-radius:6px;
   padding:5px 13px;font:700 13px FONT;cursor:pointer}
-#{id} .btn.ghost{background:transparent;color:var(--ink);border-color:var(--rule)}
+#{id} .btn.ghost{background:#fff;color:var(--navy);border-color:var(--ring)}
 #{id} .bar{display:flex;gap:8px;flex-wrap:wrap;padding:4px 6px 6px}
 #{id} .pulse{fill:var(--accent);stroke:var(--surface);stroke-width:2}
 """.replace("FONT", FONT)
@@ -84,7 +89,7 @@ LOOP_CSS = """
 #{id} .node rect{fill:var(--surface);stroke:var(--rule);stroke-width:1.5;transition:stroke .25s,fill .25s}
 #{id} .node text{font-size:13px;font-weight:700;text-anchor:middle}
 #{id} .node .sub{font-size:11px;font-weight:500;fill:var(--ink2)}
-#{id} .node.on rect{stroke:var(--accent);stroke-width:2.5;fill:#EEF5FD}
+#{id} .node.on rect{stroke:var(--accent);stroke-width:2.5;fill:var(--tint)}
 #{id} .ledge{stroke:var(--rule);stroke-width:2;fill:none;transition:stroke .25s}
 #{id} .ledge.on{stroke:var(--accent)}
 #{id} .steps{list-style:none;margin:0;padding:0;counter-reset:s}
@@ -93,7 +98,7 @@ LOOP_CSS = """
 #{id} .steps li::before{content:counter(s);position:absolute;left:4px;top:10px;width:24px;height:24px;border-radius:50%;
   border:1.5px solid var(--rule);display:grid;place-items:center;font-size:12.5px;font-weight:800;color:var(--ink2)}
 #{id} .steps li.on{color:var(--ink)}
-#{id} .steps li.on::before{background:var(--accent);border-color:var(--accent);color:#fff}
+#{id} .steps li.on::before{background:var(--navy);border-color:var(--navy);color:#fff}
 #{id} .steps b{display:block;font-size:15.5px;color:var(--ink);font-weight:800}
 #{id} .steps p{font-size:14px;margin:4px 0 0;display:none}
 #{id} .steps li.on p{display:block}
@@ -159,9 +164,9 @@ def loop(nodes: dict, edges: dict, steps: list, *, back_edge: str | None = None,
 SEQ_CSS = """
 #{id} .sl{stroke:var(--rule);stroke-width:2;transition:stroke .25s,stroke-width .25s}
 #{id} .sl.on{stroke:var(--accent);stroke-width:3}
-#{id} .sb rect{fill:var(--surface);stroke:var(--ink);stroke-width:1.5}
+#{id} .sb rect{fill:var(--surface);stroke:var(--navy);stroke-width:1.5}
 #{id} .sb.soft rect{stroke:var(--rule)}
-#{id} .sb.on rect{stroke:var(--accent);stroke-width:2.5;fill:#EEF5FD}
+#{id} .sb.on rect{stroke:var(--accent);stroke-width:2.5;fill:var(--tint)}
 #{id} .sb text{font-size:13px;font-weight:700;text-anchor:middle}
 #{id} .sb .sub{font-size:11px;font-weight:500;fill:var(--ink2)}
 #{id} .tag rect{fill:#F1F3F6;stroke:var(--rule);stroke-width:1}
@@ -301,39 +306,88 @@ def mcp_a2a(title: str | None = "도구와 에이전트를 잇는 공통 규격"
     return sequence(boxes, links, flows, groups=groups, notes=notes, title=title)
 
 
-# ---------------------------------------------------------------- 편 표지 (title_card)
+# ---------------------------------------------------------------- 로고와 편 표지 (logo, title_card)
 
-TITLE_CSS = """
-#{id}{background:#15181d;color:#fff;padding:0;overflow:hidden;position:relative}
-#{id} .bg{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
-#{id} .bg text{font:600 15px ui-monospace,Menlo,Consolas,monospace;fill:#3a3f4b}
-#{id} .bg text.hot{fill:#FFC94A}
-#{id} .inner{position:relative;padding:26px 30px 22px}
-#{id} .brand{font-size:13.5px;font-weight:700;color:#aab0b8;letter-spacing:.02em}
-#{id} .brand a{color:#fff;text-decoration:none;border-bottom:1px solid #555}
-#{id} .ep{font-size:56px;font-weight:900;color:#FFC94A;line-height:1;margin-top:18px}
-#{id} .ttl{font-size:34px;font-weight:900;margin-top:8px;line-height:1.25}
-#{id} .sub{font-size:15px;color:#c8ccd2;margin-top:8px}
-#{id} .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:20px}
-#{id} .chip{border:1px solid #4a505b;border-radius:999px;padding:3px 11px;font-size:12.5px;color:#dfe3e8;background:#1d2128}
+def _logo_svg(size: int = 160, cls: str = "lg") -> str:
+    """육각형 위를 지나는 S 모양의 SuanLab 로고를 SVG 문자열로 돌려줍니다."""
+    c, R = 100, 76
+    h = R * 0.8660
+    P = dict(R=(c + R, c), TR=(c + R / 2, c - h), TL=(c - R / 2, c - h), L=(c - R, c),
+             BL=(c - R / 2, c + h), BR=(c + R / 2, c + h), C=(c, c))
+    f = lambda k: f"{P[k][0]:.1f},{P[k][1]:.1f}"
+    dashed = ["TR R", "TL L", "L BL", "C TR", "C L", "C BL", "C BR"]
+    d = "".join(f'<line class="dz" x1="{P[a][0]:.1f}" y1="{P[a][1]:.1f}" x2="{P[b][0]:.1f}" y2="{P[b][1]:.1f}"/>'
+                for a, b in (x.split() for x in dashed))
+    path = f'<path class="sp" d="M{f("TR")} L{f("TL")} L{f("C")} L{f("R")} L{f("BR")} L{f("BL")}"/>'
+    nodes = "".join(f'<circle class="nd" cx="{P[k][0]:.1f}" cy="{P[k][1]:.1f}" r="11"/>'
+                    for k in ["TR", "TL", "C", "R", "BR", "BL"])
+    gray = f'<circle class="ng" cx="{P["L"][0]:.1f}" cy="{P["L"][1]:.1f}" r="11"/>'
+    return (f'<svg class="{cls}" viewBox="0 0 200 200" style="width:{size}px;height:{size}px" aria-label="SuanLab 로고">'
+            f'<g class="dzg">{d}</g>{gray}{path}{nodes}</svg>')
+
+
+LOGO_CSS = """
+#{id} .lg .dz{stroke:#A2A2A2;stroke-width:6;stroke-dasharray:7 7;stroke-linecap:round}
+#{id} .lg .sp{fill:none;stroke:#003096;stroke-width:13;stroke-linejoin:round;stroke-linecap:round}
+#{id} .lg .nd{fill:#fff;stroke:#003096;stroke-width:7}
+#{id} .lg .ng{fill:#fff;stroke:#A2A2A2;stroke-width:6}
+"""
+
+
+def logo(size: int = 160) -> HTML:
+    """SuanLab 로고를 그립니다."""
+    return _render("logo", LOGO_CSS + "#{id}{background:transparent;padding:0}", _logo_svg(size), "", {})
+
+
+TITLE_CSS = LOGO_CSS + """
+#{id}{background:#fff;padding:0;overflow:hidden;position:relative;border:1px solid #E3E9F6;border-radius:16px;max-width:1100px}
+#{id} .bg{position:absolute;inset:0;width:100%;height:100%}
+#{id} .bg text{font:700 14px ui-monospace,Menlo,Consolas,monospace;fill:#EDF1F9}
+#{id} .bg text.k1{fill:#BFD3FB}#{id} .bg text.k2{fill:#D9C6EC}#{id} .bg text.k3{fill:#FFE38A}
+#{id} .fade{position:absolute;inset:0;background:radial-gradient(ellipse 70% 90% at 42% 50%,rgba(255,255,255,.96) 45%,rgba(255,255,255,.55) 80%,rgba(255,255,255,0))}
+#{id} .inner{position:relative;display:grid;grid-template-columns:auto 1fr;gap:30px;align-items:center;padding:30px 34px 34px}
+@media (max-width:640px){#{id} .inner{grid-template-columns:1fr;gap:12px}#{id} .lgbox svg{width:96px;height:96px}}
+#{id} .brand{font-size:16.5px;font-weight:800;letter-spacing:.01em}
+#{id} .brand a{text-decoration:none}
+#{id} .brand .sl{color:#003096}#{id} .brand .dot{color:#A2A2A2;margin:0 6px}
+#{id} .k-sky{color:#427EF0}#{id} .k-navy{color:#003096}#{id} .k-purple{color:#6D319E}
+#{id} .row{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap}
+#{id} .ep{background:#003096;color:#fff;font-size:30px;font-weight:900;border-radius:12px;padding:4px 16px 6px;line-height:1.2;
+  box-shadow:5px 5px 0 #FCC000}
+#{id} .ttl{font-size:38px;font-weight:900;line-height:1.2;color:#003096;letter-spacing:-.01em}
+#{id} .sub{font-size:15.5px;color:#555d70;margin-top:10px}
+#{id} .sub b{color:#6D319E}
+#{id} .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
+#{id} .chip{border:1px solid #CFDDFB;border-radius:999px;padding:3px 12px;font-size:12.5px;font-weight:700;color:#003096;background:#EEF4FE}
+#{id} .stripe{position:absolute;left:0;right:0;bottom:0;height:7px;display:grid;grid-template-columns:1fr 1fr 1fr}
+#{id} .stripe i{display:block}
 #{id} .rise{opacity:0;transform:translateY(12px);transition:opacity .6s,transform .6s}
 #{id} .rise.in{opacity:1;transform:none}
 #{id} .bar{position:absolute;right:16px;top:14px;padding:0}
-#{id} .btn.ghost{color:#c8ccd2;border-color:#4a505b}
+#{id} .lg .nd,#{id} .lg .ng{transform-box:fill-box;transform-origin:center;transition:transform .35s cubic-bezier(.3,1.6,.6,1)}
+#{id} .lg.pre .nd,#{id} .lg.pre .ng{transform:scale(0)}
+#{id} .lg .dzg{transition:opacity .8s}#{id} .lg.pre .dzg{opacity:0}
 """
 
 TITLE_JS = """
-const bg=S('svg',{class:'bg',viewBox:'0 0 1100 360',preserveAspectRatio:'xMidYMid slice'});
+const bg=S('svg',{class:'bg',viewBox:'0 0 1100 340',preserveAspectRatio:'xMidYMid slice'});
 root.insertBefore(bg,root.firstChild);
-const cols=46,rows=14,cellsT=[];
-for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-  const t=S('text',{x:12+c*24,y:22+r*25},bg,Math.random()<.5?'0':'1');cellsT.push(t);}
-let flip=null;
-function tick(){for(let k=0;k<18;k++){const t=cellsT[Math.floor(Math.random()*cellsT.length)];
-  t.textContent=t.textContent==='0'?'1':'0';t.classList.toggle('hot',Math.random()<.18);}}
-function play(){$$('.rise').forEach(e=>e.classList.remove('in'));
-  clearInterval(flip);flip=setInterval(tick,140);
-  $$('.rise').forEach((e,i)=>setTimeout(()=>e.classList.add('in'),250+i*170));}
+const fade=H('div',{class:'fade'});root.insertBefore(fade,bg.nextSibling);
+const cellsT=[];
+for(let r=0;r<14;r++)for(let c=0;c<48;c++)cellsT.push(S('text',{x:8+c*23,y:20+r*24},bg,Math.random()<.5?'0':'1'));
+function tick(){for(let k=0;k<16;k++){const t=cellsT[Math.floor(Math.random()*cellsT.length)];
+  t.textContent=t.textContent==='0'?'1':'0';const q=Math.random();t.setAttribute('class',q<.12?'k1':q<.2?'k2':q<.25?'k3':'');}}
+const lg=$('.lg'),sp=lg.querySelector('.sp'),L=sp.getTotalLength(),nodes=[...lg.querySelectorAll('.ng,.nd')];
+let flip=null,timers=[],stopA=()=>{};
+function play(){timers.forEach(clearTimeout);timers=[];stopA();
+  $$('.rise').forEach(e=>e.classList.remove('in'));lg.classList.add('pre');
+  sp.style.strokeDasharray=L;sp.style.strokeDashoffset=L;
+  clearInterval(flip);flip=setInterval(tick,150);
+  timers.push(setTimeout(()=>lg.classList.remove('pre'),150));
+  nodes.forEach(n=>n.style.transform='scale(0)');
+  timers.push(setTimeout(()=>{stopA=animate(1300,k=>{const e=1-Math.pow(1-k,3);sp.style.strokeDashoffset=L*(1-e);});},350));
+  nodes.forEach((n,i)=>timers.push(setTimeout(()=>{n.style.transform='scale(1)';},400+i*190)));
+  $$('.rise').forEach((e,i)=>timers.push(setTimeout(()=>e.classList.add('in'),700+i*170)));}
 $('.restart').addEventListener('click',play);
 play();
 """
@@ -341,15 +395,18 @@ play();
 
 def title_card(ep: str, title: str, stage: str = "", subtitle: str = "One-Shot Learning 2027",
                chapters=()) -> HTML:
-    """편 첫머리에 두는 움직이는 표지입니다. 배경의 0과 1이 계속 깜빡이고 글자가 차례로 떠오릅니다."""
+    """편 첫머리에 두는 움직이는 표지입니다. 로고가 그려지고 글자가 차례로 떠오르며, 배경의 0과 1이 계속 깜빡입니다."""
     chips = "".join(f'<span class="chip">{c}</span>' for c in chapters)
-    body = ('<div class="inner">'
-            '<div class="brand rise"><a href="https://suanlab.com" target="_blank">SuanLab</a> · '
-            '<a href="https://www.youtube.com/@suanlab" target="_blank">이수안컴퓨터연구소</a></div>'
-            f'<div class="ep rise">#{ep}</div><div class="ttl rise">{title}</div>'
-            f'<div class="sub rise">{subtitle}{" · " + stage if stage else ""}</div>'
+    body = ('<div class="inner"><div class="lgbox">' + _logo_svg(150) + '</div><div>'
+            '<div class="brand rise"><a class="sl" href="https://suanlab.com" target="_blank">SuanLab</a>'
+            '<span class="dot">·</span><a href="https://www.youtube.com/@suanlab" target="_blank">'
+            '<span class="k-sky">이수안</span> <span class="k-navy">컴퓨터</span> <span class="k-purple">연구소</span></a></div>'
+            f'<div class="row rise"><span class="ep">#{ep}</span><span class="ttl">{title}</span></div>'
+            f'<div class="sub rise"><b>{subtitle}</b>{" · " + stage if stage else ""}</div>'
             + (f'<div class="chips rise">{chips}</div>' if chips else "")
-            + '</div><div class="bar"><button class="btn ghost restart" type="button">다시 재생</button></div>')
+            + '</div></div><div class="stripe"><i style="background:#427EF0"></i><i style="background:#003096"></i>'
+              '<i style="background:#6D319E"></i></div>'
+              '<div class="bar"><button class="btn ghost restart" type="button">다시 재생</button></div>')
     return _render("title", TITLE_CSS, body, TITLE_JS, {})
 
 
@@ -359,8 +416,8 @@ TL_CSS = """
 #{id} .axis{stroke:var(--rule);stroke-width:3;stroke-linecap:round}
 #{id} .prog{stroke:var(--accent);stroke-width:3;stroke-linecap:round}
 #{id} .ev circle{fill:var(--surface);stroke:var(--rule);stroke-width:2.5;cursor:pointer;transition:all .3s}
-#{id} .ev.seen circle{stroke:var(--ink)}
-#{id} .ev.on circle{fill:#FFC94A;stroke:var(--ink);r:11}
+#{id} .ev.seen circle{stroke:var(--navy)}
+#{id} .ev.on circle{fill:var(--yellow);stroke:var(--navy);r:11}
 #{id} .ev text{text-anchor:middle;opacity:.35;transition:opacity .3s}
 #{id} .ev.seen text,#{id} .ev.on text{opacity:1}
 #{id} .ev .when{font-size:12px;font-weight:800;fill:var(--accent)}
@@ -415,8 +472,8 @@ PIPE_CSS = """
 #{id} .box text{text-anchor:middle;font-size:14px;font-weight:800}
 #{id} .box .sub{font-size:11.5px;font-weight:500;fill:var(--ink2)}
 #{id} .box .num{font-size:11px;font-weight:800;fill:var(--ink3)}
-#{id} .box.done rect{stroke:var(--ink)}
-#{id} .box.on rect{stroke:var(--accent);stroke-width:2.5;fill:#EEF5FD}
+#{id} .box.done rect{stroke:var(--navy)}
+#{id} .box.on rect{stroke:var(--accent);stroke-width:2.5;fill:var(--tint)}
 #{id} .arr{stroke:var(--rule);stroke-width:2;fill:none}
 #{id} .arr.on{stroke:var(--accent)}
 #{id} .caption{min-height:3em;margin:4px 10px 6px;font-size:15px;font-weight:700}
@@ -477,7 +534,7 @@ STACK_CSS = """
 #{id} .layer{display:grid;grid-template-columns:200px 1fr;gap:16px;align-items:center;border:1.5px solid var(--rule);
   border-radius:10px;padding:12px 16px;background:var(--surface);transition:all .35s;opacity:.45}
 #{id} .layer.seen{opacity:1}
-#{id} .layer.on{opacity:1;border-color:var(--accent);background:#EEF5FD;box-shadow:0 0 0 3px #d6e7fa}
+#{id} .layer.on{opacity:1;border-color:var(--accent);background:var(--tint);box-shadow:0 0 0 3px var(--ring)}
 #{id} .layer b{display:block;font-size:15.5px}
 #{id} .layer span{font-size:12.5px;color:var(--ink2)}
 #{id} .layer code{font:600 14px ui-monospace,Menlo,Consolas,monospace;white-space:pre;color:var(--ink);overflow-x:auto}
@@ -523,7 +580,7 @@ BARS_CSS = """
 #{id} .lab b{display:block;font-size:14.5px}
 #{id} .lab span{font-size:12px;color:var(--ink2)}
 #{id} .track{height:26px;background:#eef1f5;border-radius:6px;overflow:hidden}
-#{id} .fill{height:100%;width:0;border-radius:6px;background:var(--c,#2E86DE)}
+#{id} .fill{height:100%;width:0;border-radius:6px;background:var(--c,#427EF0)}
 #{id} .val{font-size:13.5px;font-weight:800}
 #{id} .val small{display:block;font-weight:500;color:var(--ink2);font-size:12px}
 #{id} .note{font-size:12.5px;color:var(--ink2);margin:6px 10px 4px}
@@ -547,7 +604,7 @@ $('.restart').addEventListener('click',play);
 play();
 """
 
-PALETTE = ["#2E86DE", "#16A085", "#E67E22", "#8E44AD", "#C0392B", "#3A3F4B"]
+PALETTE = [BRAND["sky"], BRAND["navy"], BRAND["purple"], BRAND["violet"], BRAND["yellow"], "#7F8796"]
 
 
 def bars(items, *, title: str | None = None, log: bool = False, note: str = "", stagger: float = 0.45,
@@ -604,7 +661,7 @@ HASH_CSS = """
 #{id} .hx{font:600 14.5px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;margin-top:6px;word-break:break-all;line-height:1.7}
 #{id} .hx span{opacity:0;transition:opacity .15s}
 #{id} .hx span.in{opacity:1}
-#{id} .hx span.diff{background:#FFC94A;border-radius:2px}
+#{id} .hx span.diff{background:#FFE58A;border-radius:2px}
 #{id} .hx span.same{color:var(--ink3)}
 """
 
