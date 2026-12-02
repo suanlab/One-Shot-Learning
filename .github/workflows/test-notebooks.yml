@@ -1,0 +1,27 @@
+name: 노트북 실행 검사
+
+on:
+  pull_request:
+    paths: ["episodes/**"]
+  push:
+    branches: [main]
+    paths: ["episodes/**"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: 공통 패키지 설치
+        run: uv sync --group dev
+      - name: Colab 표시 규칙 검사 (제목 셀 분리, 물결표 띄어쓰기)
+        run: uv run scripts/colab_format.py --check episodes templates README.md docs
+      - name: 변경된 편의 노트북 실행
+        run: |
+          for nb in $(git diff --name-only HEAD~1 -- 'episodes/*/notebook*.ipynb' || true); do
+            dir=$(dirname "$nb")
+            if [ -s "$dir/requirements.txt" ]; then uv pip install -r "$dir/requirements.txt"; fi
+            uv run pytest --nbmake "$nb" --nbmake-timeout=900
+          done

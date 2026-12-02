@@ -1,0 +1,70 @@
+# 한번에 끝내기 · One-Shot Learning 2027
+
+**[이수안컴퓨터연구소](https://www.youtube.com/@suanlab) · [SuanLab](https://suanlab.com)**의 2027년 강의 시리즈 「한번에 끝내기」의 공식 실습 저장소입니다.
+모든 편은 「~ 한번에 끝내기」라는 이름으로, 주제 하나를 나누지 않고 한 영상에서 끝냅니다.
+컴퓨터 기초부터 최신 AI 연구까지 9단계 54편을 매주 한 편씩 공개합니다.
+
+- YouTube: [이수안컴퓨터연구소](https://www.youtube.com/@suanlab)
+- 홈페이지: [suanlab.com](https://suanlab.com)
+
+## 실습 환경
+
+모든 노트북은 **Google Colab**과 **로컬(uv)** 환경에서 똑같이 실행됩니다.
+
+**Colab**: 각 편 README의 「Colab에서 열기」 버튼을 누르세요.
+
+**로컬**
+```bash
+# uv 설치: https://docs.astral.sh/uv/
+git clone https://github.com/suanlab/One-Shot-Learning.git
+cd One-Shot-Learning
+uv sync                      # 공통 패키지 설치
+uv sync --group dl           # 단계별 추가 패키지 (data, ml, dl, llm)
+uv run jupyter lab
+```
+
+## 커리큘럼
+
+| 단계 | 편 | 공개 기간 |
+| --- | --- | --- |
+| 1. 컴퓨터·프로그래밍 기초 | #01 ~ #05 | 2027년 1월 ~ 2월 |
+| 2. 컴퓨터 과학 핵심 | #06 ~ #12 | 2월 ~ 3월 |
+| 3. 웹·DB·클라우드·데이터 엔지니어링 | #13 ~ #17 | 3월 말 ~ 4월 |
+| 4. AI 수학·데이터 과학 | #18 ~ #25 | 5월 ~ 6월 |
+| 5. 머신러닝 | #26 ~ #28 | 6월 ~ 7월 |
+| 6. 딥러닝 | #29 ~ #36 | 7월 ~ 8월 |
+| 7. AI 응용 분야 | #37 ~ #41 | 8월 ~ 9월 |
+| 8. LLM과 에이전트 | #42 ~ #48 | 10월 ~ 11월 |
+| 9. 최신 연구 | #49 ~ #54 | 11월 ~ 12월 |
+
+편별 목록은 [episodes/](episodes/)에 있습니다.
+
+## 저장소 구조
+
+```
+One-Shot-Learning/
+├── episodes/
+│   ├── 01-computer-intro/
+│   │   ├── README.md          편 소개, 학습 목표, 챕터
+│   │   ├── notebook.ipynb     강의 노트북
+│   │   ├── project/           실습 프로젝트 코드
+│   │   ├── data/              실습 데이터 (작은 파일만)
+│   │   ├── slides/            슬라이드 PDF
+│   │   └── requirements.txt   이 편의 패키지 (버전 고정)
+│   └── ...
+├── templates/notebook_template.ipynb
+├── suanviz.py            # 공용 모션 그래픽 부품
+├── examples/             # suanviz 데모 노트북
+├── scripts/new_episode.py     새 편 폴더 만들기
+├── docs/
+│   ├── STYLE_GUIDE.md         노트북·코드 작성 규칙
+│   ├── VISUAL_GUIDE.md        용도별 시각화 도구 선택
+│   └── EPISODE_CHECKLIST.md   편당 제작 체크리스트
+└── pyproject.toml
+```
+
+## 라이선스
+
+코드와 강의 내용(노트북, 슬라이드, 그림, 영상) 모두 [All Rights Reserved](LICENSE)입니다. 개인 학습 목적의 열람·실행·수정은 허용되며, 재배포, 다른 소프트웨어·서비스에 포함, 교육·상업적 이용은 사전 허락이 필요합니다.
+
+ⓒ 2027 [SuanLab](https://suanlab.com) · [이수안컴퓨터연구소](https://www.youtube.com/@suanlab)
