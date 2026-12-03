@@ -31,6 +31,7 @@ uv run scripts/colab_format.py episodes templates examples      # Colab 표시 �
 uv run scripts/render_review.py episodes/01-computer-intro/notebook.ipynb   # 검토본 만들기
 uv run pytest tests                                              # suanviz 검사
 uv run scripts/record_visual.py episodes/01-computer-intro/notebook.ipynb --cell "질문 하나의 여정" --shorts --hook "ChatGPT에 질문하면"
+uv run scripts/make_slides.py episodes/01-computer-intro --pdf   # 슬라이드 (templates/slides/에 SuanLab 템플릿 필요)
 uv run scripts/make_thumbnail.py 01 "컴퓨터 개론 한번에 끝내기" --hook "0과 1에서 ChatGPT까지"
 uv run scripts/youtube_meta.py episodes/01-computer-intro --times times.txt
 ```
@@ -72,6 +73,7 @@ One-Shot-Learning/
 │   ├── colab_format.py        Colab 표시 규칙 정리·검사
 │   ├── render_review.py       실행 결과가 담긴 검토본 HTML 만들기
 │   ├── record_visual.py       노트북 그림을 영상(mp4·gif)·PNG로 (쇼츠·슬라이드)
+│   ├── make_slides.py         노트북으로 SuanLab 템플릿 슬라이드(.pptx·PDF) 초안
 │   ├── make_thumbnail.py      유튜브 썸네일·쇼츠 표지
 │   └── youtube_meta.py        설명란 초안 (챕터 타임스탬프, 링크, 해시태그)
 ├── tests/test_suanviz.py      suanviz 부품 검사 (브라우저 포함)
