@@ -41,16 +41,18 @@ from __future__ import annotations
 import hashlib
 import html
 import json
+import re
 import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.2.1"
+__version__ = "2027.3.0"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
            "trace", "array", "sort_demo", "search_demo", "matmul", "heatmap", "graph", "bfs", "dfs",
-           "network", "tokens", "attention", "quiz", "compare", "save_html"]
+           "network", "tokens", "attention", "quiz", "compare", "slides", "chapter", "slide_css", "slide_html",
+           "save_html"]
 
 # 이수안컴퓨터연구소 채널 아트에서 뽑은 브랜드 색
 BRAND = dict(sky="#427EF0", navy="#003096", purple="#6D319E", violet="#A842EA", yellow="#FCC000",
@@ -1705,6 +1707,269 @@ def compare(rows, *, left: str = "A", right: str = "B", title: str | None = None
                      f'<div class="cl r" data-r="{i}">{_e(b)}</div></div>')
     body = _title(title) + f'<div class="panel"><div class="cg">{"".join(cells)}</div>' + _controls(False) + "</div>"
     return _render("cmp", CMP_CSS, body, CMP_JS, {}, autoplay=autoplay)
+
+
+# ---------------------------------------------------------------- 셀 안 슬라이드 (slides · chapter)
+
+def _md(s) -> str:
+    """한 줄 마크다운(**굵게**, `코드`, 줄바꿈)을 HTML로 바꿉니다."""
+    out = []
+    for part in re.split(r"(\*\*[^*]+\*\*|`[^`]+`)", "" if s is None else str(s)):
+        if part.startswith("**") and part.endswith("**") and len(part) > 4:
+            out.append(f"<b>{_e(part[2:-2])}</b>")
+        elif part.startswith("`") and part.endswith("`") and len(part) > 2:
+            out.append(f"<code>{_e(part[1:-1])}</code>")
+        else:
+            out.append(_e(part).replace("\n", "<br>"))
+    return "".join(out)
+
+
+def chapter(n, title: str, sub: str = "", *, note: str = "") -> dict:
+    """챕터 표지 슬라이드. sv.slides([sv.chapter(2, "정보의 표현", "핵심 문장"), ...])처럼 씁니다."""
+    return dict(kind="chapter", n=n, title=title, sub=sub, note=note)
+
+
+# 슬라이드 내용 CSS. 노트북에서는 #{id} 아래에, HTML 덱에서는 덱의 선택자 아래에 붙습니다.
+SLIDE_BODY_CSS = """
+SC .ss{position:absolute;inset:0;display:none;flex-direction:column;padding:46px 64px 54px;background:#fff;color:#1A1F36;
+  font-family:FONT;line-height:1.5;word-break:keep-all;overflow:hidden}
+SC .ss.on{display:flex}
+SC .ss .s-lb{position:absolute;left:0;top:0;bottom:0;width:8px;background:linear-gradient(#427EF0,#003096 60%,#6D319E)}
+SC .ss .s-wm{position:absolute;top:22px;right:30px;font:800 14px FONT;color:#003096;opacity:.85}
+SC .ss .s-h{margin:0 0 6px;padding-right:120px;font-size:36px;line-height:1.22;font-weight:800;color:#003096;letter-spacing:-.5px}
+SC .ss .s-sub{font-size:19px;color:#555d70;margin-bottom:6px}
+SC .ss .s-bd{flex:1;min-height:0;display:flex;flex-direction:column;gap:18px;margin-top:18px}
+SC .ss .s-split{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.15fr;gap:32px;align-items:stretch}
+SC .ss .s-split>*{min-width:0;min-height:0;display:flex;flex-direction:column;gap:16px}
+SC .ss b:not(.s-fig *){font-weight:800;color:#003096}
+SC .ss code:not(.s-fig *){font-family:MONO;font-size:.88em;background:#EEF4FE;color:#6D319E;border-radius:5px;padding:1px 6px}
+SC .ss .s-pts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+SC .ss .s-pts li{position:relative;padding:11px 16px 11px 38px;font-size:24px;line-height:1.5;border-radius:10px}
+SC .ss .s-pts li:nth-child(odd){background:#F4F7FD}
+SC .ss .s-pts li::before{content:"";position:absolute;left:15px;top:25px;width:10px;height:10px;border-radius:50%;background:#427EF0}
+SC .ss .s-pts li .s2{display:block;font-size:19px;color:#555d70;margin-top:2px}
+SC .ss .s-split .s-pts li{font-size:21px;padding:9px 14px 9px 34px}SC .ss .s-split .s-pts li::before{top:21px;left:13px}
+SC .ss .s-tbl{width:100%;border-collapse:collapse;font-size:20px}
+SC .ss .s-tbl th{background:#003096;color:#fff;text-align:left;padding:11px 15px;font-weight:700;font-size:17px}
+SC .ss .s-tbl th:first-child{border-radius:9px 0 0 0}SC .ss .s-tbl th:last-child{border-radius:0 9px 0 0}
+SC .ss .s-tbl th,SC .ss .s-tbl td{text-align:left!important}SC .ss .s-tbl td{padding:11px 15px;border-bottom:1px solid #E3E9F6;vertical-align:top}
+SC .ss .s-tbl tr:nth-child(even) td{background:#EEF4FE}SC .ss .s-tbl td:first-child{font-weight:700;color:#003096}
+SC .ss .s-cds{display:grid;gap:18px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+SC .ss .s-cd{border:1px solid #CFDDFB;border-top:5px solid var(--c);border-radius:12px;padding:16px 18px;background:#fff}
+SC .ss .s-cd .s-k{font-size:15px;font-weight:800;color:var(--c);letter-spacing:.02em}
+SC .ss .s-cd .s-v{font-size:27px;font-weight:900;color:#1A1F36;margin:4px 0 6px;line-height:1.25}
+SC .ss .s-cd .s-n{font-size:17px;color:#555d70;line-height:1.5}
+SC .ss .s-cols{display:grid;gap:22px;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:start}
+SC .ss .s-col{border:1px solid #CFDDFB;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+SC .ss .s-col .s-ch{background:var(--c);color:#fff;font-weight:800;font-size:21px;padding:12px 20px}
+SC .ss .s-col .s-pts{padding:12px}SC .ss .s-col .s-pts li{font-size:20px;padding:7px 12px 7px 32px;background:none}
+SC .ss .s-col .s-pts li::before{top:19px;left:12px;background:var(--c)}
+SC .ss .s-big{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;text-align:center}
+SC .ss .s-big .s-num{font-size:104px;font-weight:900;color:#003096;line-height:1;letter-spacing:-3px}
+SC .ss .s-big .s-num small{font-size:.45em;margin-left:6px}
+SC .ss .s-big .s-cap{font-size:22px;font-weight:700;margin-top:16px}SC .ss .s-big .s-cap2{font-size:17px;color:#555d70;margin-top:6px}
+SC .ss .s-qt{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+SC .ss .s-qt .s-q{font-size:46px;font-weight:800;color:#003096;line-height:1.35;letter-spacing:-1px}
+SC .ss .s-qt .s-q::before{content:"“";display:block;font-size:110px;line-height:.6;color:#427EF0;height:50px}
+SC .ss .s-qt .s-by{font-size:19px;color:#555d70;margin-top:22px}
+SC .ss .s-call{border-left:5px solid #FCC000;background:#FFF8DC;border-radius:0 12px 12px 0;padding:13px 18px;font-size:20px;line-height:1.5}
+SC .ss .s-call .s-cl{font-size:13px;font-weight:800;letter-spacing:1px;color:#9A6B00;margin-bottom:2px}
+SC .ss pre.s-code{margin:0;background:#0B1A3F;color:#E6ECFA;border-radius:14px;padding:20px 24px;font:400 20px/1.6 MONO;white-space:pre-wrap;border-left:5px solid #FCC000}
+SC .ss .s-fig{flex:1;min-height:0;position:relative}
+SC .ss .s-fh{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
+SC .ss .s-fh>*{transform-origin:top center;width:100%;flex:none;margin:0!important}
+SC .ss .s-fh .sv>.title{display:none}SC .ss .s-fh img{max-width:100%;height:auto}
+SC .ss.s-chap{background:radial-gradient(ellipse 90% 120% at 18% 30%,#2A3FB0 0,#1B2D8F 40%,#120F4E 100%);color:#fff;justify-content:center}
+SC .ss.s-chap::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(143,181,255,.28) 1.5px,transparent 1.6px);
+  background-size:26px 26px;-webkit-mask-image:linear-gradient(100deg,transparent 45%,#000);mask-image:linear-gradient(100deg,transparent 45%,#000)}
+SC .ss.s-chap>*{position:relative;z-index:1}
+SC .ss.s-chap .s-kick{color:#BFD3FB;font-size:15px;font-weight:800;letter-spacing:3px;margin-bottom:16px}
+SC .ss.s-chap .s-ct{font-size:66px;line-height:1.14;font-weight:900;letter-spacing:-1.8px;max-width:860px;margin:0 0 20px}
+SC .ss.s-chap .s-cs{font-size:24px;color:#D6E2FD;max-width:780px;line-height:1.5;margin-bottom:26px}
+SC .ss.s-chap .s-cs b{color:#fff}SC .ss.s-chap .s-cs code{background:rgba(255,255,255,.14);color:#FFE38A}
+SC .ss.s-chap .s-acc{width:84px;height:5px;background:#FCC000;border-radius:3px}
+SC .ss.s-chap .s-bn{position:absolute;right:56px;bottom:30px;z-index:1;font:900 230px/1 FONT;color:transparent;
+  -webkit-text-stroke:2px rgba(191,211,251,.45);letter-spacing:-8px}
+SC .ss.on .an{animation:ssup .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i)*70ms + 60ms)}
+@keyframes ssup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){SC .ss.on .an{animation:none}}
+""".replace("FONT", FONT).replace("MONO", MONO)
+
+
+def slide_css(scope: str) -> str:
+    """슬라이드 내용 CSS를 scope 선택자 아래로 돌려줍니다. (HTML 덱 생성기가 씁니다)"""
+    return SLIDE_BODY_CSS.replace("SC ", scope + " ")
+
+
+SLIDES_CSS = """
+#{id}{padding:10px;max-width:1280px}
+#{id} .s-stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#fff;
+  box-shadow:0 6px 24px rgba(0,48,150,.12);border:1px solid #E3E9F6}
+#{id} .s-frame{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+#{id} .s-prog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(207,221,251,.5);z-index:5}
+#{id} .s-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#427EF0,#003096);transition:width .25s}
+#{id} .bar .cnt{font:700 13px FONT;color:var(--ink2);font-variant-numeric:tabular-nums;margin:0 6px}
+#{id} .bar .sp{flex:1}
+#{id} .s-notes{display:none;margin:4px 6px 2px;padding:10px 14px;border-left:4px solid #FCC000;background:#FFF8DC;border-radius:0 8px 8px 0;
+  font-size:14px;white-space:pre-wrap;color:var(--ink)}
+#{id}.shownote .s-notes{display:block}
+#{id}:fullscreen{background:#0B1A3F;padding:0;max-width:none;display:flex;flex-direction:column;justify-content:center}
+#{id}:fullscreen .s-stage{width:min(100vw,calc((100vh - 52px) * 16 / 9));margin:0 auto;border-radius:0}
+#{id}:fullscreen .bar{justify-content:center}#{id}:fullscreen .bar .cnt{color:#BFD3FB}
+#{id}.svbig{position:fixed;inset:0;z-index:9999;max-width:none;background:#0B1A3F;border-radius:0;display:flex;flex-direction:column;justify-content:center}
+#{id}.svbig .s-stage{width:min(100%,calc((100vh - 52px) * 16 / 9));margin:0 auto}
+#{id}:not(.js) .s-stage{aspect-ratio:auto;overflow:visible;box-shadow:none;border:0}
+#{id}:not(.js) .s-frame{position:static;width:auto;height:auto;transform:none}
+#{id}:not(.js) .ss{display:flex;position:relative;inset:auto;min-height:420px;margin-bottom:14px;border:1px solid #E3E9F6;border-radius:10px}
+""".replace("FONT", FONT) + SLIDE_BODY_CSS.replace("SC ", "#{id} ")
+
+SLIDES_JS = """
+const sl=$$('.ss'),n=sl.length,frame=$('.s-frame'),stage=$('.s-stage'),notes=$('.s-notes');let cur=-1;
+function scale(w){frame.style.transform='scale('+((w||stage.clientWidth)/1280)+')';}
+scale();onResize(stage,scale);
+function mount(s){const f=s.querySelector('.s-fig');if(!f)return;const host=f.querySelector('.s-fh');if(host.childElementCount)return;
+  host.innerHTML=f.querySelector('template').innerHTML;
+  host.querySelectorAll('script').forEach(o=>{const x=document.createElement('script');for(const a of o.attributes)x.setAttribute(a.name,a.value);
+    x.text=o.text;o.replaceWith(x);});
+  const el=host.firstElementChild;if(!el)return;
+  /* 그림을 자리에 꼭 맞게: 배율 k로 그릴 때 폭을 w/k로 주어 글자도 함께 커지게 하고, 맞는 가장 큰 k를 찾습니다 */
+  function fit(){const h=host.clientHeight,w=host.clientWidth;if(!h||!w||!el.isConnected)return;let lo=.4,hi=1.6,i=0;
+    const set=k=>{el.style.width=(w/k)+'px';el.style.transform='scale('+k.toFixed(4)+')';},ok=k=>(el.scrollHeight||1)*k<=h+1;
+    set(hi);(function loop(){requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!el.isConnected)return;
+      if(i===0&&ok(hi))return;const k=(lo+hi)/2;if(i>0){if(ok(k))lo=k;else hi=k;}
+      if(++i<8){set((lo+hi)/2);loop();return;}set(lo);}));})();}
+  [60,900].forEach(t=>later(fit,t));}
+function unmount(s){s.querySelectorAll('.s-fh').forEach(h=>h.innerHTML='');}
+function step(){const r=cur>=0&&sl[cur].querySelector('.s-fh .sv');return r&&r._svStep||null;}
+function show(i){i=Math.max(0,Math.min(n-1,i));if(i===cur)return;if(cur>=0){sl[cur].classList.remove('on');unmount(sl[cur]);}
+  cur=i;sl[i].classList.add('on');mount(sl[i]);$('.cnt').textContent=(i+1)+' / '+n;
+  $('.s-prog i').style.width=((i+1)/n*100)+'%';notes.textContent=D.notes[i]||'(노트 없음)';}
+function fwd(){const a=step();if(a&&a.cur+1<a.n){a.stop();a.show(a.cur+1,'next');return;}show(cur+1);}
+function back(){const a=step();if(a&&a.cur>0){a.stop();a.show(a.cur-1,'jump');return;}show(cur-1);}
+$('.sprev').addEventListener('click',back);$('.snext').addEventListener('click',fwd);
+$('.snote').addEventListener('click',()=>root.classList.toggle('shownote'));
+$('.sbig').addEventListener('click',()=>{const done=()=>later(()=>scale(),120);
+  if(document.fullscreenElement){document.exitFullscreen().then(done,done);return;}
+  if(root.classList.contains('svbig')){root.classList.remove('svbig');done();return;}
+  try{root.requestFullscreen().then(done,()=>{root.classList.add('svbig');done();});}catch(e){root.classList.add('svbig');done();}});
+document.addEventListener('fullscreenchange',()=>{if(alive())later(()=>scale(),120);});
+root.tabIndex=0;
+root.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const t=e.target,k=e.key;
+  if(t.closest&&t.closest('input,textarea,select'))return;if((k===' '||k==='Enter')&&t.tagName==='BUTTON')return;
+  let hit=true;if(k==='ArrowRight'||k===' '||k==='PageDown')fwd();else if(k==='ArrowLeft'||k==='PageUp')back();
+  else if(k==='Home')show(0);else if(k==='End')show(n-1);else if(k==='Escape'&&root.classList.contains('svbig')){root.classList.remove('svbig');later(()=>scale(),60);}
+  else hit=false;if(hit){e.preventDefault();e.stopPropagation();}},true);
+sl.forEach(s=>{let i=0;s.querySelectorAll('.an').forEach(e=>e.style.setProperty('--i',i++));});
+show(0);
+"""
+
+
+def _pts(items) -> str:
+    li = []
+    for it in items:
+        if isinstance(it, (list, tuple)):
+            main, *rest = it
+            li.append(f'<li class="an">{_md(main)}' + "".join(f'<span class="s2">{_md(r)}</span>' for r in rest) + "</li>")
+        else:
+            li.append(f'<li class="an">{_md(it)}</li>')
+    return '<ul class="s-pts">' + "".join(li) + "</ul>"
+
+
+def _slide_body(s: dict) -> str:
+    """슬라이드 하나의 본문 HTML (챕터 표지가 아닌 것)."""
+    parts = []
+    if s.get("points"):
+        parts.append(_pts(s["points"]))
+    if s.get("table"):
+        rows = s["table"]
+        parts.append('<table class="s-tbl an"><thead><tr>' + "".join(f"<th>{_md(c)}</th>" for c in rows[0]) + "</tr></thead><tbody>"
+                     + "".join("<tr>" + "".join(f"<td>{_md(c)}</td>" for c in r) + "</tr>" for r in rows[1:]) + "</tbody></table>")
+    if s.get("cards"):
+        cs = [_norm(c) if isinstance(c, dict) else dict(zip(("title", "value", "desc"), c)) for c in s["cards"]]
+        parts.append(f'<div class="s-cds" style="--n:{min(len(cs), int(s.get("per_row", 4)))}">' + "".join(
+            f'<div class="s-cd an" style="--c:{PALETTE[i % len(PALETTE)]}"><div class="s-k">{_md(c.get("title"))}</div>'
+            f'<div class="s-v">{_md(c.get("value"))}</div><div class="s-n">{_md(c.get("desc", ""))}</div></div>'
+            for i, c in enumerate(cs)) + "</div>")
+    if s.get("columns"):
+        cols = s["columns"]
+        parts.append(f'<div class="s-cols" style="--n:{len(cols)}">' + "".join(
+            f'<div class="s-col an" style="--c:{PALETTE[(i * 2) % len(PALETTE)] if i < 2 else PALETTE[i % len(PALETTE)]}">'
+            f'<div class="s-ch">{_md(name)}</div>{_pts(items)}</div>' for i, (name, items) in enumerate(cols)) + "</div>")
+    if s.get("code"):
+        parts.append(f'<pre class="s-code an">{_e(s["code"])}</pre>')
+    if s.get("callout"):
+        c = s["callout"]
+        label, text = (c if isinstance(c, (list, tuple)) else ("핵심", c))
+        parts.append(f'<div class="s-call an"><div class="s-cl">{_e(label)}</div>{_md(text)}</div>')
+    side = ""
+    if s.get("figure") is not None:
+        f = s["figure"]
+        fig = f.data if hasattr(f, "data") else str(f)
+        if 'class="btn ghost toggle"' in fig:      # 단계 그림은 발표자가 → 로 넘깁니다
+            fig = fig.replace('"autoplay": true', '"autoplay": false').replace('"repeat": true', '"repeat": false')
+        side = f'<div class="s-fig an"><template>{fig}</template><div class="s-fh"></div></div>'
+    elif s.get("big"):
+        b = s["big"]
+        b = b if isinstance(b, (list, tuple)) else (b,)
+        num, cap, cap2 = (list(b) + ["", "", ""])[:3]
+        side = (f'<div class="s-big an"><div class="s-num">{_md(num)}</div>'
+                + (f'<div class="s-cap">{_md(cap)}</div>' if cap else "") + (f'<div class="s-cap2">{_md(cap2)}</div>' if cap2 else "") + "</div>")
+    if s.get("quote"):
+        return f'<div class="s-qt"><div class="s-q an">{_md(s["quote"])}</div>' + (f'<div class="s-by an">— {_md(s.get("by", ""))}</div>' if s.get("by") else "") + "</div>"
+    main = "".join(parts)
+    if side and any(s.get(k) for k in ("points", "table", "cards", "columns", "code")):
+        return f'<div class="s-split"><div>{main}</div><div>{side}</div></div>'
+    return side + main          # 그림 + 강조 문장만 있으면 그림 아래에 강조 문장
+
+
+def slide_html(s: dict, *, chrome: bool = True) -> tuple[str, str]:
+    """슬라이드 하나를 (class, 안쪽 HTML)로 돌려줍니다. chrome=False면 왼쪽 띠와 로고 글자를 빼고 만듭니다."""
+    if s.get("kind") == "chapter":
+        n = s.get("n", "")
+        num = f"{n:02d}" if isinstance(n, int) else _e(n)
+        kick = f"챕터 {num}" if isinstance(n, int) else num
+        return "s-chap", (f'<div class="s-kick an">{kick}</div><h2 class="s-ct an">{_md(s["title"])}</h2>'
+                        + (f'<div class="s-cs an">{_md(s["sub"])}</div>' if s.get("sub") else "")
+                        + '<div class="s-acc an"></div>'
+                        + (f'<div class="s-bn" aria-hidden="true">{num}</div>' if isinstance(n, int) else ""))
+    head = (f'<h2 class="s-h an">{_md(s.get("title", ""))}</h2>' if s.get("title") else "") + \
+           (f'<div class="s-sub an">{_md(s["sub"])}</div>' if s.get("sub") else "")
+    deco = '<div class="s-lb"></div><div class="s-wm">SuanLab</div>' if chrome else ""
+    return "", deco + head + f'<div class="s-bd">{_slide_body(s)}</div>'
+
+
+def slides(items, *, title: str | None = None) -> HTML:
+    """이론 설명을 셀 안의 슬라이드로 보여 줍니다. ◀ ▶ 또는 ← → 로 넘기고, 「크게 보기」로 전체 화면이 됩니다.
+
+    items의 각 dict (한 장):
+      title, sub          제목과 부제
+      points              글머리표 목록. 항목을 ("본문", "보충 설명")처럼 주면 둘째 줄이 작게 붙습니다
+      table               [[머리글...], [행...], ...]
+      cards               [{"title", "value", "desc"}] 또는 (title, value, desc) 튜플. per_row로 한 줄 개수
+      columns             [("왼쪽 제목", [글머리표...]), ("오른쪽 제목", [...])]  비교할 때
+      figure              다른 suanviz 그림 (예: sv.loop(...)). 단계 그림은 → 키로 단계부터 넘어갑니다
+      big                 ("8비트", "= 1바이트", "보충")  큰 숫자 하나
+      quote, by           한 문장 강조
+      callout             "강조 문장" 또는 ("라벨", "문장")
+      code                짧은 의사 코드 (실행할 코드는 슬라이드가 아니라 코드 셀에 둡니다)
+      note                발표자 노트 (「노트」 버튼, HTML 덱의 N 키)
+    챕터 표지는 sv.chapter(번호, 제목, 핵심 문장)으로 만듭니다.
+    """
+    items = [dict(i) for i in items]
+    secs, spec = [], []
+    for s in items:
+        cls, inner = slide_html(s)
+        secs.append(f'<section class="ss {cls}">{inner}</section>')
+        spec.append(dict(kind=s.get("kind", "slide"), n=s.get("n"), title=s.get("title", ""), sub=s.get("sub", ""),
+                         note=s.get("note", ""), cls=cls, html=slide_html(s, chrome=False)[1]))
+    body = (_title(title) + '<div class="s-stage"><div class="s-frame">' + "".join(secs) + '</div><div class="s-prog"><i></i></div></div>'
+            '<div class="bar needjs"><button class="btn ghost sprev" type="button" aria-label="이전 슬라이드">◀</button>'
+            '<button class="btn ghost snext" type="button" aria-label="다음 슬라이드">▶</button><span class="cnt"></span>'
+            '<span class="hint">← → 키로 넘깁니다</span><span class="sp"></span>'
+            '<button class="btn ghost snote" type="button">노트</button><button class="btn ghost sbig" type="button">크게 보기</button></div>'
+            '<div class="s-notes" aria-live="polite"></div>'
+            f'<script type="application/json" class="sv-slides-spec">{_json(spec)}</script>')
+    return _render("slides", SLIDES_CSS, body, SLIDES_JS, dict(notes=[s.get("note", "") for s in items]), autoplay=False)
 
 
 # ---------------------------------------------------------------- 내보내기

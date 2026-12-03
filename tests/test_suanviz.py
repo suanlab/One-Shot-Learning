@@ -3,6 +3,7 @@
     uv run pytest tests            # 전체
     uv run pytest tests -k "not browser"   # 브라우저 없이 빠르게
 """
+import json
 import re
 import sys
 from pathlib import Path
@@ -39,6 +40,11 @@ def all_components():
         "attention": sv.attention(["나는", "밥을", "먹었다"], [[.6, .2, .2], [.1, .7, .2], [.3, .3, .4]]),
         "quiz": sv.quiz([dict(q=TRICKY, choices=["가", "나"], answer=1, explain=TRICKY)]),
         "compare": sv.compare([("방식", TRICKY, "동시에")], left="CPU", right="GPU"),
+        "slides": sv.slides([sv.chapter(1, TRICKY, TRICKY),
+                             dict(title=TRICKY, points=[TRICKY, (TRICKY, "보충")], table=[["가", "나"], [TRICKY, "x"]]),
+                             dict(title="카드", cards=[("CPU", "전문가", TRICKY), ("GPU", "계산원", "")]),
+                             dict(title="비교", columns=[("왼쪽", [TRICKY]), ("오른쪽", ["b"])], callout=TRICKY),
+                             dict(title="숫자", points=["a"], big=("256", "가지", TRICKY)), dict(quote=TRICKY, by="누구")]),
     }
 
 
@@ -201,6 +207,33 @@ def test_browser_keyboard_steps(browser):
     assert pg.inner_text(".caption").startswith("2.")
 
 
+def test_slides_in_cell(browser):
+    """셀 안 슬라이드: → 는 그림 단계를 먼저 넘기고, 노트와 슬라이드 정의(JSON)가 함께 들어갑니다."""
+    h = sv.slides([sv.chapter(2, "정보의 표현", "핵심 문장", note="표지 노트"),
+                   dict(title="세 단계", figure=sv.pipeline([dict(title=t) for t in "가나다"]), note="그림 노트"),
+                   dict(title="끝", points=["**굵게**"])]).data
+    spec = json.loads(re.search(r'class="sv-slides-spec">(.*?)</script>', h, re.S).group(1))
+    assert [x["kind"] for x in spec] == ["chapter", "slide", "slide"] and spec[1]["note"] == "그림 노트"
+    pg, errors = page_for(browser, h)
+    pg.click(".s-stage")
+    assert pg.inner_text(".cnt") == "1 / 3"
+    pg.keyboard.press("ArrowRight")
+    pg.wait_for_timeout(300)
+    assert pg.inner_text(".cnt") == "2 / 3"
+    assert pg.evaluate("document.querySelector('.s-fh .sv')._svStep.cur") == 0
+    pg.keyboard.press("ArrowRight")
+    pg.keyboard.press("ArrowRight")
+    assert pg.inner_text(".cnt") == "2 / 3"      # 그림의 단계가 먼저 넘어갑니다
+    assert pg.evaluate("document.querySelector('.s-fh .sv')._svStep.cur") == 2
+    pg.keyboard.press("ArrowRight")
+    assert pg.inner_text(".cnt") == "3 / 3" and pg.locator(".s-fh .sv").count() == 0   # 나가면 그림을 뗍니다
+    pg.click(".snote")
+    assert pg.is_visible(".s-notes")
+    assert not errors
+    pg, _ = page_for(browser, h, js=False)         # 자바스크립트가 없으면 모든 장을 차례로 보여 줍니다
+    assert pg.locator(".ss").count() == 3 and pg.is_visible("text=끝")
+
+
 def _slides_notebook(path):
     """그림 셀(저장된 출력)과 코드 셀이 있는 작은 강의 노트북."""
     import nbformat
@@ -210,11 +243,17 @@ def _slides_notebook(path):
                         outputs=[new_output("display_data", data={"text/html": sv.pipeline(
                             [dict(title=t, desc=f"{t} 설명") for t in ("입력", "처리", "출력")]).data})])
     code = new_code_cell("# 더하기\nprint(1 + 2)", outputs=[new_output("stream", name="stdout", text="3\n")])
+    deck = new_code_cell('#@title 슬라이드 { display-mode: "form" }\nsv.slides([...])',
+                         metadata={"cellView": "form", "tags": ["hide-input"]},
+                         outputs=[new_output("display_data", data={"text/html": sv.slides([
+                             sv.chapter(1, "첫 챕터", "핵심 문장입니다."),
+                             dict(title="슬라이드 이론", points=["이론 설명"], note="이론 노트")]).data})])
     nb = new_notebook(cells=[
         new_markdown_cell("# #99 테스트 한번에 끝내기\n**0단계 · 시험**"),
         new_markdown_cell("## 학습 목표\n- 슬라이드를 만든다"),
-        new_markdown_cell("## 첫 챕터\n<!-- chapter: 1 -->\n> **이 챕터의 핵심**: 핵심 문장입니다.\n\n"
-                          "### 요점\n- **굵게** 첫째\n- `code` 둘째\n\n설명 문단은 노트로 갑니다."),
+        new_markdown_cell("## 첫 챕터\n<!-- chapter: 1 -->\n> **이 챕터의 핵심**: 핵심 문장입니다."),
+        deck,
+        new_markdown_cell("### 요점\n- **굵게** 첫째\n- `code` 둘째\n\n설명 문단은 노트로 갑니다."),
         fig, code,
         new_markdown_cell("## 정리\n<!-- chapter: 2 -->\n| 개념 | 뜻 |\n|---|---|\n| 비트 | 0 또는 1 |"),
     ])
@@ -229,6 +268,7 @@ def test_make_slides_html(tmp_path, browser):
     out = make_slides.build(nb, tmp_path / "deck.html", run=False)
     html = out.read_text(encoding="utf-8")
     assert html.count("<section ") >= 8
+    assert html.count("챕터 01") == 1 and 'class="s-raw"' in html and "슬라이드 이론" in html   # 표지는 한 장으로 합쳐짐
     pg = browser.new_page(viewport={"width": 1280, "height": 800})
     errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
