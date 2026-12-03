@@ -60,6 +60,17 @@
 | `sv.hash_compare(texts)` | 해시가 얼마나 바뀌는지 비교 | 비밀번호 해시(#01, #12) |
 | `sv.sequence(boxes, links, flows)` | 구성 요소 사이를 오가는 메시지 | MCP·A2A, HTTP 요청, TCP 핸드셰이크 |
 | `sv.agent_loop()`, `sv.mcp_a2a()` | 미리 만든 에이전트 그림 | #46 LLM 앱 개발, #47 AI 에이전트 |
+| `sv.trace(코드 또는 함수, *인자)` | 한 줄씩 실행하며 지금 줄·변수 변화·출력 보기 | 파이썬(#03), C(#06), 자료구조(#07), 알고리즘(#08) |
+| `sv.sort_demo(data, algo)`, `sv.search_demo(data, x)` | 버블·선택·삽입 정렬, 이진·순차 탐색 | 알고리즘(#08), 자료구조(#07) |
+| `sv.array(frames, cells=True)` | 직접 만든 배열 변화 (스택, 큐, 투 포인터 등) | 자료구조(#07), NumPy(#21) |
+| `sv.matmul(A, B)` | 행렬 곱셈을 칸 하나씩 | 선형대수(#18), 딥러닝(#29), 트랜스포머(#32) |
+| `sv.heatmap(M, rows, cols)` | 값의 크기를 색으로 | 어텐션 가중치(#32), 혼동 행렬(#26), 상관계수(#20) |
+| `sv.graph(nodes, edges, steps)`, `sv.bfs`, `sv.dfs` | 트리·그래프와 탐색, 상태 전이, 지도 | 자료구조(#07), 알고리즘(#08), 네트워크(#11), GNN(#35) |
+| `sv.network(layers)` | 신경망 순전파·역전파 | 딥러닝(#29), 파이토치(#30) |
+| `sv.tokens(pieces, ids)`, `sv.attention(tokens, weights)` | 토큰화, 어텐션이 어디를 보는지 | 자연어처리(#38), LLM(#42), 트랜스포머(#32) |
+| `sv.quiz(questions)` | 눌러서 바로 채점되는 퀴즈 | 모든 편의 챕터 끝·정리 |
+| `sv.compare(rows, left, right)` | 두 대상을 항목별로 나란히 | CPU vs GPU, 컴파일러 vs 인터프리터, SQL vs NoSQL |
+| `sv.save_html(그림, 경로)` | 그림 하나를 웹 페이지 파일로 저장 | 슬라이드·쇼츠 재료 |
 
 ### 쓰는 법
 
@@ -98,3 +109,17 @@ sv.pipeline([
 - 바꾼 뒤에는 `uv run pytest tests`로 부품 검사를 돌립니다. 같은 검사가 CI에서도 돕니다.
 
 사용 예는 `examples/suanviz_demo.ipynb`, 모든 부품을 실제로 쓴 편은 `episodes/01-computer-intro`를 봅니다.
+
+### 영상·슬라이드·썸네일로 다시 쓰기
+
+노트북의 그림은 그대로 영상 재료가 됩니다.
+
+| 만들 것 | 명령 |
+| --- | --- |
+| 본편 인서트·슬라이드용 가로 영상 (1920×1080) | `uv run scripts/record_visual.py 노트북 --cell "그림 이름" --seconds 15` |
+| 쇼츠 세로 영상 (1080×1920, 위에 훅, 아래에 편 제목) | `... --shorts --hook "GPU가 AI에 강한 이유"` |
+| 단계를 일정 간격으로 넘기며 녹화 | `... --step-every 2.5` |
+| 슬라이드·썸네일에 넣을 PNG (여백 자동 제거) | `... --format png --at 5` |
+| 유튜브 썸네일 A안·B안, 쇼츠 표지 | `uv run scripts/make_thumbnail.py 01 "제목" --hook "훅" [--variant B] [--image 그림.png] [--shorts]` |
+
+녹화본에는 조작 버튼이 보이지 않습니다 (`--controls`로 표시). 결과는 편 폴더의 `media/`, `thumbnails/`에 저장되며 저장소에는 올리지 않습니다.

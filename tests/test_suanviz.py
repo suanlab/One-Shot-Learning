@@ -27,6 +27,18 @@ def all_components():
         "bars": sv.bars([dict(title="A", value=1, value_text="1"), dict(t="B", v=1e6, vt="100만", note=TRICKY)], log=True),
         "cards": sv.cards([dict(title="CPU", value="전문가", desc=TRICKY), dict(k="GPU", v="계산원", n="예전 키")]),
         "hash": sv.hash_compare(["suanlab", "suanlab!", "suanlab"]),
+        "trace": sv.trace("total = 0\nfor i in range(3):\n    total += i\n    print(i, '" + TRICKY.replace("'", "") + "')\n"),
+        "sort": sv.sort_demo([5, 2, 9, 1, 6], "insertion"),
+        "search": sv.search_demo([1, 3, 5, 7, 9, 11], 9),
+        "matmul": sv.matmul([[1, 2], [3, 4]], [[5, 6], [7, 8]]),
+        "heatmap": sv.heatmap([[0.7, 0.3], [0.2, 0.8]], rows=[TRICKY, "b"], cols=["x", "y"]),
+        "bfs": sv.bfs(list("ABCDEF"), [("A", "B"), ("A", "C"), ("B", "D"), ("C", "E"), ("E", "F")], "A", layout="tree", root="A"),
+        "graph": sv.graph(["서울", "대전", "부산"], [("서울", "대전", 140), ("대전", "부산", 200)], directed=True),
+        "network": sv.network([4, 6, 3]),
+        "tokens": sv.tokens(["안녕", "하세요", TRICKY], [1, 2, 3], text="안녕하세요"),
+        "attention": sv.attention(["나는", "밥을", "먹었다"], [[.6, .2, .2], [.1, .7, .2], [.3, .3, .4]]),
+        "quiz": sv.quiz([dict(q=TRICKY, choices=["가", "나"], answer=1, explain=TRICKY)]),
+        "compare": sv.compare([("방식", TRICKY, "동시에")], left="CPU", right="GPU"),
     }
 
 
@@ -113,7 +125,43 @@ def test_browser_timeline_labels_inside(browser):
     assert bad == 0
 
 
-@pytest.mark.parametrize("name", ["title", "pipeline", "bars", "cards", "hash"])
+def test_trace_records_lines_and_values():
+    h = sv.trace("x = 1\nx = x + 41\nprint(x)").data
+    assert '"x", "42"' in h and "42\\n" in h
+
+
+def test_trace_function_and_errors():
+    src = "def f(n):\n    s = 0\n    for i in range(n):\n        s += i\n    return s\n"
+    ns = {}
+    exec(compile(src, "<f>", "exec"), ns)
+    with pytest.raises(ValueError):
+        sv.trace(ns["f"], 3)            # 소스를 찾을 수 없는 함수는 친절한 오류
+    assert "ZeroDivisionError" in sv.trace("a = 1\nb = a / 0").data
+
+
+def test_sort_demo_ends_sorted():
+    for algo in ("bubble", "selection", "insertion"):
+        frames = sv._sort_frames([5, 2, 9, 1, 6, 3], algo)
+        assert frames[-1]["values"] == [1, 2, 3, 5, 6, 9], algo
+
+
+def test_matmul_result():
+    assert '"C": [["19", "22"], ["43", "50"]]' in sv.matmul([[1, 2], [3, 4]], [[5, 6], [7, 8]]).data
+    with pytest.raises(ValueError):
+        sv.matmul([[1, 2]], [[1, 2]])
+
+
+def test_youtube_meta(tmp_path):
+    import subprocess
+    root = Path(__file__).resolve().parents[1]
+    out = tmp_path / "y.md"
+    subprocess.run([sys.executable, str(root / "scripts/youtube_meta.py"), str(root / "episodes/01-computer-intro"),
+                    "-o", str(out)], check=True)
+    text = out.read_text(encoding="utf-8")
+    assert "0:00 오프닝" in text and "#한번에끝내기" in text and "을(를)" not in text
+
+
+@pytest.mark.parametrize("name", ["title", "pipeline", "bars", "cards", "hash", "quiz", "compare", "tokens"])
 def test_browser_without_javascript_still_shows_text(browser, name):
     pg, _ = page_for(browser, all_components()[name].data, js=False)
     text = pg.evaluate("document.body.innerText")
@@ -126,6 +174,21 @@ def test_browser_timers_stop_when_removed(browser):
       await new Promise(r=>setTimeout(r,400));let c=0;const o=window.setTimeout;window.setTimeout=(f,t)=>{c++;return o(f,t)};
       await new Promise(r=>o(r,3000));return c}""")
     assert n == 0
+
+
+def test_browser_quiz_scores(browser):
+    pg, _ = page_for(browser, sv.quiz([dict(q="1+1?", choices=["1", "2"], answer=1)]).data)
+    pg.click(".ch button >> nth=1")
+    assert "정답 1개" in pg.inner_text(".score")
+
+
+def test_thumbnail_tool(tmp_path):
+    import subprocess
+    root = Path(__file__).resolve().parents[1]
+    out = tmp_path / "t.png"
+    subprocess.run([sys.executable, str(root / "scripts/make_thumbnail.py"), "01", "컴퓨터 개론 한번에 끝내기",
+                    "--hook", "0과 1에서 ChatGPT까지", "-o", str(out)], check=True)
+    assert out.stat().st_size > 20000
 
 
 def test_browser_keyboard_steps(browser):

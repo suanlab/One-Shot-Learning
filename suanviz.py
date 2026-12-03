@@ -18,6 +18,15 @@ Colab과 Jupyter 셀 안에서 바로 재생되는 SVG·JavaScript 애니메이�
     sv.hash_compare(texts)                      # 해시 비교
     sv.agent_loop(), sv.mcp_a2a()               # 미리 만든 에이전트 그림
 
+    sv.trace(code_or_func, *args)               # 코드를 한 줄씩 실행하며 변수·출력 보기
+    sv.array(frames), sv.sort_demo(data), sv.search_demo(data, x)   # 배열·정렬·탐색
+    sv.matmul(A, B), sv.heatmap(M)              # 행렬 곱셈, 값의 크기를 색으로
+    sv.graph(nodes, edges, steps), sv.bfs(...), sv.dfs(...)          # 그래프·트리·탐색
+    sv.network([4, 6, 3])                       # 신경망 순전파·역전파
+    sv.tokens(pieces, ids), sv.attention(tokens, weights)            # 토큰화, 어텐션
+    sv.quiz(questions), sv.compare(rows)        # 눌러서 푸는 퀴즈, 두 대상 비교
+    sv.save_html(그림, "파일.html")             # 그림 하나를 웹 페이지 파일로 저장
+
 항목의 키 이름은 모든 부품에서 같습니다.
     title(이름) · sub(짧은 부제) · desc(설명) · value(값) · value_text(값 표시) · note(작은 글씨)
 예전 이름(t, s, p, h, k, v, n, vt)도 그대로 받습니다.
@@ -36,10 +45,12 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.1.0"
+__version__ = "2027.2.0"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
-           "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a"]
+           "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
+           "trace", "array", "sort_demo", "search_demo", "matmul", "heatmap", "graph", "bfs", "dfs",
+           "network", "tokens", "attention", "quiz", "compare", "save_html"]
 
 # 이수안컴퓨터연구소 채널 아트에서 뽑은 브랜드 색
 BRAND = dict(sky="#427EF0", navy="#003096", purple="#6D319E", violet="#A842EA", yellow="#FCC000",
@@ -850,3 +861,861 @@ def mcp_a2a(title: str | None = "도구와 에이전트를 잇는 공통 규격"
     notes = [(380, 334, "격리 실행은 OpenSandbox, 모델 연결은 Open Responses, 학습·평가는 OpenEnv", "t2"),
              (380, 356, "모두 Agentic AI Foundation(리눅스 재단) 소속 프로젝트", "t3")]
     return sequence(boxes, links, flows, groups=groups, notes=notes, title=title, **kw)
+
+
+# ================================================================ 2027.2.0에서 더한 부품
+# 코드 추적 · 배열과 정렬 · 행렬 곱셈과 히트맵 · 그래프와 탐색 · 신경망 · 토큰과 어텐션 · 퀴즈 · 비교
+
+def _num(v) -> str:
+    if isinstance(v, bool):
+        return str(v)
+    if isinstance(v, int):
+        return str(v)
+    if isinstance(v, float):
+        return f"{v:.2f}".rstrip("0").rstrip(".") if abs(v) < 1e6 else f"{v:.3g}"
+    return str(v)
+
+
+# ---------------------------------------------------------------- 코드 추적 (trace)
+
+TRACE_CSS = """
+#{id} .tw{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+@media (max-width:720px){#{id} .tw{grid-template-columns:1fr}}
+#{id} .code{font:500 14px/1.65 MONO;background:#fff;border:1px solid var(--rule);border-radius:10px;padding:8px 0;max-height:420px;overflow:auto}
+#{id} .ln{display:grid;grid-template-columns:38px 1fr;white-space:pre;padding:0 10px 0 0;border-left:4px solid transparent}
+#{id} .ln i{font-style:normal;color:var(--ink3);text-align:right;padding-right:10px;user-select:none}
+#{id} .ln.prev{background:var(--tint)}
+#{id} .ln.cur{background:#FFF4C2;border-left-color:var(--yellow)}
+#{id} .side{display:flex;flex-direction:column;gap:10px}
+#{id} .box{background:#fff;border:1px solid var(--rule);border-radius:10px;padding:8px 10px}
+#{id} .box h4{margin:0 0 6px;font-size:13px;color:var(--navy)}
+#{id} table{border-collapse:collapse;width:100%;font:500 13.5px MONO}
+#{id} td{border-top:1px solid #eef1f5;padding:3px 6px;vertical-align:top;word-break:break-all}
+#{id} td:first-child{color:var(--purple);font-weight:700;width:34%}
+#{id} tr.chg td{background:#FFF4C2}
+#{id} pre.out{margin:0;font:500 13px/1.5 MONO;white-space:pre-wrap;min-height:2.6em;max-height:140px;overflow:auto}
+""".replace("MONO", MONO)
+
+TRACE_JS = """
+const code=$('.code'),tb=$('tbody'),out=$('.out');
+const lines=D.lines.map((s,i)=>{const d=H('div',{class:'ln'},code);H('i',{},d).textContent=i+1;H('span',{},d).textContent=s||' ';return d;});
+function go(i){const s=D.steps[i],p=D.steps[i-1];
+  lines.forEach((d,j)=>{d.classList.toggle('cur',j===s.l-1);d.classList.toggle('prev',!!p&&j===p.l-1&&p.l!==s.l);});
+  const c=lines[s.l-1];if(c){const top=c.offsetTop-code.offsetTop;if(top<code.scrollTop||top>code.scrollTop+code.clientHeight-30)code.scrollTop=top-60;}
+  tb.innerHTML='';s.vars.forEach(([k,v,ch])=>{const r=H('tr',{class:ch?'chg':''},tb);H('td',{},r).textContent=k;H('td',{},r).textContent=v;});
+  if(!s.vars.length)H('tr',{},tb,'<td colspan=2>(아직 없음)</td>');
+  out.textContent=s.out;
+  const ev=s.ev==='return'?` · 반환값 ${s.ret}`:s.ev==='exception'?` · 오류 ${s.ret}`:'';
+  $('.caption').innerHTML=`${i+1} / ${D.steps.length} 단계 · ${esc(s.fn)} · ${s.l}번째 줄${esc(ev)}<small>${esc(s.note||'')}</small>`;}
+stepper(D.steps.length,go);
+"""
+
+
+class _TraceLimit(Exception):
+    pass
+
+
+def _short(v, n=60) -> str:
+    try:
+        r = repr(v)
+    except Exception:
+        r = f"<{type(v).__name__}>"
+    return r if len(r) <= n else r[: n - 1] + "…"
+
+
+def _run_trace(src: str, call=None, max_steps: int = 200):
+    import contextlib
+    import io
+    import sys
+    import types
+
+    fname = "<suanviz-trace>"
+    code = compile(src, fname, "exec")
+    ns = dict(call[2]) if call else {}
+    ns.setdefault("__name__", "__suanviz__")
+    steps, buf, last = [], io.StringIO(), {}
+
+    def snapshot(frame):
+        items = []
+        for k, v in frame.f_locals.items():
+            if k.startswith("__") or isinstance(v, (types.ModuleType, types.FunctionType, type)):
+                continue
+            items.append((k, _short(v)))
+        return items
+
+    def tracer(frame, event, arg):
+        if frame.f_code.co_filename != fname:
+            return None
+        if event in ("line", "return", "exception"):
+            if len(steps) >= max_steps:
+                raise _TraceLimit
+            fn = frame.f_code.co_name
+            fn = "전체 코드" if fn == "<module>" else f"{fn}()"
+            vs = snapshot(frame)
+            prev = last.get(fn, {})
+            row = [[k, v, k not in prev or prev[k] != v] for k, v in vs]
+            last[fn] = dict(vs)
+            step = dict(l=frame.f_lineno, fn=fn, vars=row, out=buf.getvalue()[-1500:], ev=event, ret="")
+            if event == "return":
+                step["ret"] = _short(arg)
+            if event == "exception":
+                step["ret"] = f"{arg[0].__name__}: {arg[1]}"
+            if steps and steps[-1]["ev"] == "line" and event == "return" and steps[-1]["l"] == step["l"]:
+                steps[-1] = step
+            else:
+                steps.append(step)
+        return tracer
+
+    old = sys.gettrace()
+    note = ""
+    try:
+        with contextlib.redirect_stdout(buf):
+            sys.settrace(tracer)
+            try:
+                if call:
+                    exec(code, ns)                       # 함수 정의만 (추적하지 않을 줄은 아래에서 지움)
+                    steps.clear()
+                    last.clear()
+                    ns[call[0]](*call[1])
+                else:
+                    exec(code, ns)
+            finally:
+                sys.settrace(old)
+    except _TraceLimit:
+        note = f"단계가 많아 처음 {max_steps}단계만 보여 줍니다"
+    except Exception as e:  # 코드의 오류도 추적 결과로 보여 줍니다
+        note = f"{type(e).__name__}: {e}"
+    if steps:
+        steps[-1]["out"] = buf.getvalue()[-1500:]
+        if note.startswith("단계가 많아"):
+            steps[-1]["note"] = note
+        elif note:
+            while len(steps) > 1 and steps[-1]["ev"] == "return" and steps[-2]["ev"] in ("exception", "line"):
+                steps.pop()                    # 오류 뒤에 따라오는 「반환」 단계는 지웁니다
+            steps[-1].update(ev="exception", ret=note, out=buf.getvalue()[-1500:])
+    return steps
+
+
+def trace(code, *args, title: str | None = None, max_steps: int = 200, interval: float = 1.2,
+          autoplay: bool | None = None, repeat: bool | None = False) -> HTML:
+    """코드를 한 줄씩 실행하며 지금 줄, 변수 값의 변화, 출력을 함께 보여 줍니다.
+
+    code: 실행할 코드 문자열, 또는 함수 (함수면 args를 넣어 호출합니다)
+        sv.trace('''total = 0\\nfor i in range(4):\\n    total += i\\nprint(total)''')
+        sv.trace(binary_search, [1, 3, 5, 7, 9], 7)
+    """
+    import inspect
+    import textwrap
+
+    if callable(code):
+        try:
+            src = textwrap.dedent(inspect.getsource(code))
+        except (OSError, TypeError):
+            raise ValueError("함수의 소스 코드를 찾을 수 없습니다. 노트북 셀이나 .py 파일에 정의한 함수를 넘기거나, 코드를 문자열로 넘기세요") from None
+        steps = _run_trace(src, call=(code.__name__, args, getattr(code, "__globals__", {})), max_steps=max_steps)
+    else:
+        src = textwrap.dedent(str(code)).strip("\n")
+        steps = _run_trace(src, max_steps=max_steps)
+    lines = src.split("\n")
+    if not steps:
+        steps = [dict(l=1, fn="전체 코드", vars=[], out="", ev="line", ret="")]
+    body = (_title(title) + '<div class="panel needjs"><div class="tw"><div class="code"></div><div class="side">'
+            '<div class="box"><h4>변수</h4><table><tbody></tbody></table></div>'
+            '<div class="box"><h4>출력</h4><pre class="out"></pre></div></div></div>'
+            '<p class="caption" aria-live="polite"></p>' + _controls() + '</div>')
+    fb = "".join(f"<li><code>{_e(s)}</code></li>" for s in lines)
+    return _render("trace", TRACE_CSS, body, TRACE_JS, dict(lines=lines, steps=steps, interval=int(interval * 1000)),
+                   fallback=fb, autoplay=autoplay, repeat=repeat)
+
+
+# ---------------------------------------------------------------- 배열과 정렬 (array, sort_demo, search_demo)
+
+ARR_CSS = """
+#{id} .arr{display:flex;align-items:flex-end;gap:6px;height:230px;padding:10px 8px 0}
+#{id} .arr.cells{height:auto;align-items:stretch}
+#{id} .it{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+#{id} .bx{width:100%;background:#DCE6FB;border:1.5px solid #9DB8F5;border-radius:6px 6px 2px 2px;transition:height .35s,background .25s,border-color .25s;
+  display:flex;align-items:flex-start;justify-content:center;font:800 13px FONT;color:var(--navy);padding-top:3px;overflow:hidden}
+#{id} .cells .bx{height:54px!important;border-radius:8px;align-items:center;font-size:18px;padding:0}
+#{id} .it.hi .bx{background:#FFE58A;border-color:var(--yellow)}
+#{id} .it.sw .bx{background:#E5D6F3;border-color:var(--purple)}
+#{id} .it.ok .bx{background:var(--navy);border-color:var(--navy);color:#fff}
+#{id} .it.dim .bx{opacity:.35}
+#{id} .idx{font:600 11px MONO;color:var(--ink3);margin-top:3px}
+#{id} .ptr{font:800 12px FONT;color:var(--purple);min-height:18px}
+""".replace("FONT", FONT).replace("MONO", MONO)
+
+ARR_JS = """
+const box=$('.arr');if(D.cells)box.classList.add('cells');
+const n=Math.max(...D.frames.map(f=>f.values.length));
+const items=[...Array(n)].map((_,i)=>{const it=H('div',{class:'it'},box);const b=H('div',{class:'bx'},it);
+  H('div',{class:'idx'},it).textContent=i;const p=H('div',{class:'ptr'},it);return{it,b,p};});
+const hi=Math.max(1,...D.frames.flatMap(f=>f.values.map(v=>Math.abs(+v)||0)));
+function go(i){const f=D.frames[i],S=k=>new Set(f[k]||[]);const h=S('hi'),w=S('sw'),o=S('ok'),dm=S('dim');
+  items.forEach((e,j)=>{const v=f.values[j];e.it.style.visibility=v===undefined?'hidden':'visible';
+    e.b.textContent=v===undefined?'':v;if(!D.cells)e.b.style.height=Math.max(8,92*Math.abs(+v||0)/hi)+'%';
+    e.it.className='it'+(h.has(j)?' hi':'')+(w.has(j)?' sw':'')+(o.has(j)?' ok':'')+(dm.has(j)?' dim':'');
+    e.p.textContent=Object.entries(f.ptr||{}).filter(([k,x])=>x===j).map(([k])=>k).join(' ');});
+  $('.caption').innerHTML=`${i+1} / ${D.frames.length} · ${esc(f.title||'')}<small>${esc(f.desc||'')}</small>`;}
+stepper(D.frames.length,go);
+"""
+
+
+def array(frames, *, title: str | None = None, cells: bool = False, interval: float = 0.9,
+          autoplay: bool | None = None, repeat: bool | None = False) -> HTML:
+    """배열이 단계마다 어떻게 바뀌는지 보여 줍니다. 정렬·탐색·스택·큐에 씁니다.
+
+    frames: [{"values": [...], "hi": 비교 중인 칸, "sw": 바뀐 칸, "ok": 확정된 칸, "dim": 흐리게 할 칸,
+              "ptr": {"i": 2, "j": 3}, "title": 짧은 제목, "desc": 설명}]
+    cells=True면 막대 대신 숫자 칸으로 그립니다 (탐색, 스택·큐에 알맞음).
+    """
+    frames = [_norm(dict(f)) for f in frames]
+    body = _title(title) + '<div class="panel needjs"><div class="arr"></div><p class="caption" aria-live="polite"></p>' \
+        + _controls() + '</div>'
+    fb = _li("처음", ", ".join(map(str, frames[0]["values"]))) + _li("끝", ", ".join(map(str, frames[-1]["values"])))
+    return _render("arr", ARR_CSS, body, ARR_JS, dict(frames=frames, cells=cells, interval=int(interval * 1000)),
+                   fallback=fb, autoplay=autoplay, repeat=repeat)
+
+
+def _sort_frames(data, algo: str, limit: int = 400):
+    a = list(data)
+    n = len(a)
+    F = [dict(values=list(a), title="시작", desc=f"{n}개의 수를 {dict(bubble='버블', selection='선택', insertion='삽입')[algo]} 정렬합니다")]
+    add = lambda **k: F.append(dict(values=list(a), **k)) if len(F) < limit else None
+    done = []
+    if algo == "bubble":
+        for i in range(n - 1):
+            swapped = False
+            for j in range(n - 1 - i):
+                add(hi=[j, j + 1], ok=list(done), title="비교", desc=f"{a[j]}와 {a[j + 1]}를 비교합니다")
+                if a[j] > a[j + 1]:
+                    a[j], a[j + 1] = a[j + 1], a[j]
+                    swapped = True
+                    add(sw=[j, j + 1], ok=list(done), title="교환", desc="앞이 더 크므로 자리를 바꿉니다")
+            done.insert(0, n - 1 - i)
+            add(ok=list(done), title=f"{i + 1}회전 끝", desc=f"가장 큰 수 {a[n - 1 - i]}가 맨 뒤로 갔습니다")
+            if not swapped:
+                done = list(range(n))
+                add(ok=done, title="일찍 끝", desc="한 번도 바꾸지 않았으니 이미 정렬되어 있습니다")
+                break
+    elif algo == "selection":
+        for i in range(n - 1):
+            m = i
+            for j in range(i + 1, n):
+                add(hi=[m, j], ok=list(done), ptr=dict(최소=m, j=j), title="최솟값 찾기", desc=f"지금까지 최솟값 {a[m]}와 {a[j]}를 비교합니다")
+                if a[j] < a[m]:
+                    m = j
+            a[i], a[m] = a[m], a[i]
+            done.append(i)
+            add(sw=[i, m] if i != m else [i], ok=list(done), title="자리 확정", desc=f"최솟값 {a[i]}를 {i}번 칸에 놓습니다")
+    elif algo == "insertion":
+        done = [0]
+        for i in range(1, n):
+            j = i
+            add(hi=[i], ok=list(range(i)), title="꺼내기", desc=f"{a[i]}를 앞쪽 정렬된 부분에 끼워 넣습니다")
+            while j > 0 and a[j - 1] > a[j]:
+                a[j - 1], a[j] = a[j], a[j - 1]
+                j -= 1
+                add(sw=[j, j + 1], ok=list(range(i + 1)), title="한 칸 앞으로", desc="앞의 수가 더 크므로 바꿉니다")
+    else:
+        raise ValueError("algo는 bubble, selection, insertion 중 하나입니다")
+    F.append(dict(values=list(a), ok=list(range(n)), title="정렬 완료", desc=f"비교·교환 단계 {len(F) - 1}번"))
+    return F
+
+
+def sort_demo(data, algo: str = "bubble", *, title: str | None = None, **kw) -> HTML:
+    """정렬 과정을 막대로 보여 줍니다. algo: "bubble", "selection", "insertion"."""
+    name = dict(bubble="버블 정렬", selection="선택 정렬", insertion="삽입 정렬")[algo]
+    return array(_sort_frames(data, algo), title=title or name, **kw)
+
+
+def search_demo(data, target, *, binary: bool = True, title: str | None = None, **kw) -> HTML:
+    """탐색 과정을 칸으로 보여 줍니다. binary=True면 이진 탐색(정렬된 배열), False면 순차 탐색."""
+    a = list(data)
+    F = []
+    if binary:
+        lo, hi = 0, len(a) - 1
+        while lo <= hi:
+            mid = (lo + hi) // 2
+            dim = [k for k in range(len(a)) if k < lo or k > hi]
+            F.append(dict(values=a, hi=[mid], dim=dim, ptr=dict(lo=lo, mid=mid, hi=hi), title="가운데 확인",
+                          desc=f"가운데 값 {a[mid]}와 찾는 값 {target}을 비교합니다"))
+            if a[mid] == target:
+                F.append(dict(values=a, ok=[mid], dim=dim, title="찾음", desc=f"{mid}번 칸에서 찾았습니다. 비교 {len(F)}번"))
+                break
+            if a[mid] < target:
+                lo = mid + 1
+                F.append(dict(values=a, dim=[k for k in range(len(a)) if k < lo or k > hi], title="오른쪽 절반",
+                              desc=f"{a[mid]} < {target}이므로 왼쪽 절반은 버립니다"))
+            else:
+                hi = mid - 1
+                F.append(dict(values=a, dim=[k for k in range(len(a)) if k < lo or k > hi], title="왼쪽 절반",
+                              desc=f"{a[mid]} > {target}이므로 오른쪽 절반은 버립니다"))
+        else:
+            F.append(dict(values=a, dim=list(range(len(a))), title="없음", desc=f"{target}은 배열에 없습니다"))
+    else:
+        for i, v in enumerate(a):
+            F.append(dict(values=a, hi=[i], dim=list(range(i)), ptr=dict(i=i), title="하나씩 확인", desc=f"{v} == {target} ?"))
+            if v == target:
+                F.append(dict(values=a, ok=[i], title="찾음", desc=f"{i + 1}번 비교해서 찾았습니다"))
+                break
+        else:
+            F.append(dict(values=a, dim=list(range(len(a))), title="없음", desc=f"{len(a)}번 모두 비교했지만 없습니다"))
+    return array(F, title=title or ("이진 탐색" if binary else "순차 탐색"), cells=True, **kw)
+
+
+# ---------------------------------------------------------------- 행렬 곱셈과 히트맵 (matmul, heatmap)
+
+MAT_CSS = """
+#{id} .mw{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:8px}
+#{id} .op{font:800 22px FONT;color:var(--ink3)}
+#{id} .mt{display:flex;flex-direction:column;align-items:center;gap:4px}
+#{id} .mt b{font-size:13px;color:var(--navy)}
+#{id} table.m{border-collapse:separate;border-spacing:3px}
+#{id} table.m td{min-width:40px;height:36px;text-align:center;font:700 14px MONO;background:#fff;border:1.5px solid var(--rule);border-radius:6px;padding:0 6px;transition:background .25s,border-color .25s}
+#{id} table.m td.r{background:#E7EFFD;border-color:var(--accent)}
+#{id} table.m td.c{background:#EFE5F8;border-color:var(--purple)}
+#{id} table.m td.now{background:#FFE58A;border-color:var(--yellow)}
+#{id} table.m td.done{background:var(--tint);color:var(--navy)}
+#{id} table.m td.empty{color:transparent}
+""".replace("FONT", FONT).replace("MONO", MONO)
+
+MAT_JS = """
+const w=$('.mw');
+function tbl(name,M){const d=H('div',{class:'mt'},w);H('b',{},d).textContent=name;const t=H('table',{class:'m'},d);
+  return M.map(r=>{const tr=H('tr',{},t);return r.map(v=>{const td=H('td',{},tr);td.textContent=v;return td;});});}
+const A=tbl(D.names[0],D.A);H('span',{class:'op'},w,'×');const B=tbl(D.names[1],D.B);H('span',{class:'op'},w,'=');const C=tbl(D.names[2],D.C);
+function go(k){const s=D.steps[k];
+  A.forEach((r,i)=>r.forEach(td=>td.className=i===s.i?'r':''));
+  B.forEach(r=>r.forEach((td,j)=>td.className=j===s.j?'c':''));
+  C.forEach((r,i)=>r.forEach((td,j)=>{const idx=i*D.C[0].length+j,me=s.i*D.C[0].length+s.j;
+    td.className=idx===me?'now':idx<me?'done':'empty';}));
+  $('.caption').innerHTML=`${esc(D.names[2])}[${s.i}, ${s.j}] = ${esc(s.expr)}<small>${esc(D.names[0])}의 ${s.i}번 행과 ${esc(D.names[1])}의 ${s.j}번 열을 짝지어 곱하고 모두 더합니다</small>`;}
+stepper(D.steps.length,go);
+"""
+
+
+def matmul(A, B, *, names=("A", "B", "C"), title: str | None = "행렬 곱셈", interval: float = 1.6,
+           autoplay: bool | None = None, repeat: bool | None = None) -> HTML:
+    """행렬 곱셈 C = A × B를 칸 하나씩 계산하며 보여 줍니다. (행렬은 6×6 이하를 권장)"""
+    A = [list(r) for r in A]
+    B = [list(r) for r in B]
+    if len(A[0]) != len(B):
+        raise ValueError(f"A의 열 수({len(A[0])})와 B의 행 수({len(B)})가 같아야 합니다")
+    m, k, n = len(A), len(B), len(B[0])
+    C, steps = [[0] * n for _ in range(m)], []
+    for i in range(m):
+        for j in range(n):
+            terms = [(A[i][t], B[t][j]) for t in range(k)]
+            C[i][j] = sum(a * b for a, b in terms)
+            steps.append(dict(i=i, j=j, expr=" + ".join(f"{_num(a)}×{_num(b)}" for a, b in terms) + f" = {_num(C[i][j])}"))
+    fmt = lambda M: [[_num(v) for v in r] for r in M]
+    body = _title(title) + '<div class="panel needjs"><div class="mw"></div><p class="caption" aria-live="polite"></p>' \
+        + _controls() + '</div>'
+    fb = _li(f"{names[2]} = {names[0]} × {names[1]}", "; ".join(" ".join(r) for r in fmt(C)))
+    return _render("mat", MAT_CSS, body, MAT_JS,
+                   dict(A=fmt(A), B=fmt(B), C=fmt(C), steps=steps, names=list(names), interval=int(interval * 1000)),
+                   fallback=fb, autoplay=autoplay, repeat=repeat)
+
+
+HEAT_CSS = """
+#{id} .hw{overflow-x:auto;padding:6px}
+#{id} table.h{border-collapse:separate;border-spacing:2px;margin:0 auto}
+#{id} table.h th{font:700 12.5px FONT;color:var(--ink2);padding:2px 6px;white-space:nowrap}
+#{id} table.h th.rl{text-align:right}
+#{id} table.h td{min-width:42px;height:34px;text-align:center;font:700 12.5px MONO;border-radius:4px;padding:0 4px}
+#{id}.js table.h td{opacity:0;transition:opacity .35s}
+#{id}.js table.h td.in{opacity:1}
+#{id} .legend{display:flex;align-items:center;gap:8px;justify-content:center;font-size:12px;color:var(--ink2);margin:6px}
+#{id} .legend i{display:inline-block;width:160px;height:10px;border-radius:5px;background:linear-gradient(90deg,#F4F7FD,#427EF0,#003096)}
+""".replace("FONT", FONT).replace("MONO", MONO)
+
+HEAT_JS = """
+const tds=$$('table.h td');let ts=[];
+function reset(){ts.forEach(cancel);ts=[];tds.forEach(t=>t.classList.remove('in'));}
+function play(){reset();$('.restart').textContent='다시 재생';tds.forEach(t=>ts.push(later(()=>t.classList.add('in'),RM?0:(+t.dataset.r)*120+(+t.dataset.c)*25)));}
+revealer(play,reset);
+"""
+
+
+def _heat_color(t: float) -> tuple[str, str]:
+    stops = [(0, (244, 247, 253)), (0.6, (66, 126, 240)), (1, (0, 48, 150))]
+    t = max(0.0, min(1.0, t))
+    for (a, ca), (b, cb) in zip(stops, stops[1:]):
+        if t <= b:
+            u = (t - a) / (b - a)
+            c = tuple(round(x + (y - x) * u) for x, y in zip(ca, cb))
+            return "#%02x%02x%02x" % c, ("#fff" if t > 0.55 else "#1A1F36")
+    return "#003096", "#fff"
+
+
+def heatmap(M, *, rows=None, cols=None, title: str | None = None, fmt: str = "{:.2f}", vmin=None, vmax=None,
+            row_title: str = "", col_title: str = "", autoplay: bool | None = None) -> HTML:
+    """값의 크기를 색으로 보여 줍니다. 어텐션 가중치, 혼동 행렬, 상관계수, 거리표에 씁니다."""
+    M = [list(map(float, r)) for r in M]
+    flat = [v for r in M for v in r]
+    lo = min(flat) if vmin is None else vmin
+    hi = max(flat) if vmax is None else vmax
+    rows = rows or [str(i) for i in range(len(M))]
+    cols = cols or [str(j) for j in range(len(M[0]))]
+    head = f'<tr><th class="rl">{_e(row_title)}</th>' + "".join(f"<th>{_e(c)}</th>" for c in cols) + "</tr>"
+    trs = []
+    for i, r in enumerate(M):
+        tds = []
+        for j, v in enumerate(r):
+            bg, fg = _heat_color((v - lo) / (hi - lo) if hi > lo else 0.5)
+            tds.append(f'<td data-r="{i}" data-c="{j}" style="background:{bg};color:{fg}">{_e(fmt.format(v))}</td>')
+        trs.append(f'<tr><th class="rl">{_e(rows[i])}</th>{"".join(tds)}</tr>')
+    body = (_title(title) + f'<div class="panel"><div class="hw"><table class="h">{head}{"".join(trs)}</table></div>'
+            f'<div class="legend">{_e(fmt.format(lo))}<i></i>{_e(fmt.format(hi))}'
+            + (f" · 세로: {_e(row_title)}" if row_title else "") + (f" · 가로: {_e(col_title)}" if col_title else "")
+            + "</div>" + _controls(False) + "</div>")
+    return _render("heat", HEAT_CSS, body, HEAT_JS, {}, autoplay=autoplay)
+
+
+# ---------------------------------------------------------------- 그래프와 탐색 (graph, bfs, dfs)
+
+GRAPH_CSS = """
+#{id} .gl{stroke:#C9D3E6;stroke-width:2.2;transition:stroke .25s,stroke-width .25s}
+#{id} .gl.on{stroke:var(--accent);stroke-width:4}
+#{id} .gl.used{stroke:var(--navy);stroke-width:3}
+#{id} .gw{font:700 11.5px FONT;fill:var(--ink2);paint-order:stroke;stroke:#fff;stroke-width:4}
+#{id} .gn circle{fill:#fff;stroke:var(--navy);stroke-width:2.2;transition:fill .25s}
+#{id} .gn text{font:800 14px FONT;text-anchor:middle;dominant-baseline:central;fill:var(--navy)}
+#{id} .gn.visited circle{fill:var(--navy)}#{id} .gn.visited text{fill:#fff}
+#{id} .gn.front circle{fill:#E5D6F3;stroke:var(--purple)}
+#{id} .gn.on circle{fill:var(--yellow);stroke:var(--navy);stroke-width:3}#{id} .gn.on text{fill:var(--navy)}
+#{id} .side{font:700 13.5px FONT;color:var(--purple);margin:0 10px}
+""".replace("FONT", FONT)
+
+GRAPH_JS = """
+const st=$('.stage');let G={},E=[],ctl=null;
+function draw(W){st.innerHTML='';const Hh=D.height,pad=34;
+  const svg=S('svg',{viewBox:`0 0 ${W} ${Hh}`,role:'img','aria-label':D.title||'그래프'},st);
+  if(D.directed)S('defs',{},svg).innerHTML='<marker id="'+root.id+'-ga" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>';
+  const P=id=>{const n=D.pos[id];return[pad+n[0]*(W-2*pad),pad+n[1]*(Hh-2*pad)];};
+  E=D.edges.map(e=>{let [x1,y1]=P(e[0]),[x2,y2]=P(e[1]);if(D.directed){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1;x2-=dx/L*21;y2-=dy/L*21;}
+    const l=S('line',{x1,y1,x2,y2,class:'gl'},svg);if(D.directed)l.setAttribute('marker-end',`url(#${root.id}-ga)`);
+    if(e[2]!=null&&e[2]!=='')S('text',{x:(x1+x2)/2,y:(y1+y2)/2-4,class:'gw','text-anchor':'middle'},svg,e[2]);return{e,l};});
+  G={};D.nodes.forEach(n=>{const [x,y]=P(n.id),g=S('g',{class:'gn',transform:`translate(${x},${y})`},svg);
+    S('circle',{r:19},g);const t=S('text',{},g,n.label);fitText(t,32,14,9);G[n.id]=g;});
+  if(ctl&&ctl.cur>=0)go(ctl.cur);}
+const key=(a,b)=>D.directed?a+'>'+b:[a,b].sort().join('|');
+function go(i){const s=D.steps[i]||{},on=new Set(s.on||[]),vis=new Set(s.visited||[]),fr=new Set(s.front||[]);
+  const eo=new Set((s.edges||[]).map(e=>key(e[0],e[1]))),eu=new Set((s.used||[]).map(e=>key(e[0],e[1])));
+  for(const id in G){G[id].setAttribute('class','gn'+(vis.has(id)?' visited':'')+(fr.has(id)?' front':'')+(on.has(id)?' on':''));}
+  E.forEach(({e,l})=>{const k=key(e[0],e[1]);l.setAttribute('class','gl'+(eu.has(k)?' used':'')+(eo.has(k)?' on':''));});
+  $('.caption').innerHTML=`${D.steps.length>1?(i+1)+'. ':''}${esc(s.title||'')}<small>${esc(s.desc||'')}</small>`;
+  $('.side').textContent=s.side||'';}
+draw(Math.max(320,st.clientWidth||900));
+ctl=stepper(Math.max(1,D.steps.length),go);
+onResize(st,w=>draw(Math.max(320,w)));
+"""
+
+
+def _layout(ids, edges, layout, root):
+    import math
+    import random
+
+    n = len(ids)
+    if layout == "circle" or n <= 2:
+        return {v: (0.5 + 0.48 * math.cos(2 * math.pi * k / n - math.pi / 2),
+                    0.5 + 0.48 * math.sin(2 * math.pi * k / n - math.pi / 2)) for k, v in enumerate(ids)}
+    adj = {v: [] for v in ids}
+    for a, b, *_ in edges:
+        adj[a].append(b)
+        adj[b].append(a)
+    if layout == "tree":
+        r = root if root is not None else ids[0]
+        level, order, q = {r: 0}, [r], [r]
+        while q:
+            u = q.pop(0)
+            for w in adj[u]:
+                if w not in level:
+                    level[w] = level[u] + 1
+                    order.append(w)
+                    q.append(w)
+        for v in ids:
+            level.setdefault(v, max(level.values()) + 1)
+        depth = max(level.values()) or 1
+        pos = {}
+        for d in range(depth + 1):
+            row = [v for v in order + [x for x in ids if x not in order] if level[v] == d]
+            for k, v in enumerate(row):
+                pos[v] = ((k + 1) / (len(row) + 1), d / depth)
+        return pos
+    # 힘 기반 배치 (항상 같은 모양이 나오도록 시드 고정)
+    rnd = random.Random(2027)
+    pos = {v: [rnd.random(), rnd.random()] for v in ids}
+    kk = math.sqrt(1.0 / n)
+    t = 0.12
+    for _ in range(300):
+        disp = {v: [0.0, 0.0] for v in ids}
+        for i, a in enumerate(ids):
+            for b in ids[i + 1:]:
+                dx, dy = pos[a][0] - pos[b][0], pos[a][1] - pos[b][1]
+                d = math.hypot(dx, dy) or 1e-3
+                f = kk * kk / d
+                disp[a][0] += dx / d * f; disp[a][1] += dy / d * f
+                disp[b][0] -= dx / d * f; disp[b][1] -= dy / d * f
+        for a, b, *_ in edges:
+            dx, dy = pos[a][0] - pos[b][0], pos[a][1] - pos[b][1]
+            d = math.hypot(dx, dy) or 1e-3
+            f = d * d / kk
+            disp[a][0] -= dx / d * f; disp[a][1] -= dy / d * f
+            disp[b][0] += dx / d * f; disp[b][1] += dy / d * f
+        for v in ids:
+            dx, dy = disp[v]
+            d = math.hypot(dx, dy) or 1e-3
+            pos[v][0] += dx / d * min(d, t)
+            pos[v][1] += dy / d * min(d, t)
+        t *= 0.985
+    xs = [p[0] for p in pos.values()]
+    ys = [p[1] for p in pos.values()]
+    sx = (max(xs) - min(xs)) or 1
+    sy = (max(ys) - min(ys)) or 1
+    return {v: ((p[0] - min(xs)) / sx, (p[1] - min(ys)) / sy) for v, p in pos.items()}
+
+
+def graph(nodes, edges, steps=(), *, directed: bool = False, layout: str = "auto", root=None,
+          title: str | None = None, height: int = 360, interval: float = 1.6, autoplay: bool | None = None,
+          repeat: bool | None = False) -> HTML:
+    """그래프(노드와 간선)를 그리고, 단계마다 노드·간선을 밝힙니다. 트리, 네트워크, 상태 전이, 탐색에 씁니다.
+
+    nodes: ["A", "B", ...] 또는 [{"id", "title"(표시 이름), "x", "y"(0 ~ 1, 선택)}]
+    edges: [("A", "B"), ("A", "C", 가중치), ...]
+    steps: [{"on": [지금 노드], "visited": [방문한 노드], "front": [대기 중인 노드],
+             "edges": [지금 간선], "used": [쓴 간선], "title", "desc", "side": 오른쪽 아래 문구}]
+    layout: "auto"(힘 기반), "tree"(root부터 층층이), "circle"
+    """
+    ns = []
+    for n in nodes:
+        n = _norm(n) if isinstance(n, dict) else dict(id=n)
+        n["id"] = str(n["id"])
+        n["label"] = str(n.get("title", n["id"]))
+        ns.append(n)
+    es = [[str(e[0]), str(e[1]), _num(e[2]) if len(e) > 2 else ""] for e in edges]
+    ids = [n["id"] for n in ns]
+    if all("x" in n and "y" in n for n in ns):
+        pos = {n["id"]: (n["x"], n["y"]) for n in ns}
+    else:
+        pos = _layout(ids, es, layout, None if root is None else str(root))
+    steps = [_norm(dict(s)) for s in steps] or [dict(title=title or "", desc="")]
+    for s in steps:
+        for k in ("on", "visited", "front"):
+            s[k] = [str(x) for x in s.get(k, [])]
+        for k in ("edges", "used"):
+            s[k] = [[str(a), str(b)] for a, b, *_ in s.get(k, [])]
+    body = (_title(title) + '<div class="panel needjs"><div class="stage"></div><p class="side"></p>'
+            '<p class="caption" aria-live="polite"></p>' + (_controls() if len(steps) > 1 else "") + '</div>')
+    fb = _li("노드", ", ".join(ids)) + _li("간선", ", ".join(f"{a}-{b}" for a, b, _ in es))
+    return _render("graph", GRAPH_CSS, body, GRAPH_JS,
+                   dict(nodes=ns, edges=es, pos={k: list(v) for k, v in pos.items()}, steps=steps, directed=directed,
+                        title=title, height=height, interval=int(interval * 1000)),
+                   fallback=fb, autoplay=autoplay if len(steps) > 1 else False, repeat=repeat)
+
+
+def _search(nodes, edges, start, how, directed):
+    adj = {}
+    for n in nodes:
+        adj[str(n if not isinstance(n, dict) else n["id"])] = []
+    for a, b, *_ in edges:
+        adj[str(a)].append(str(b))
+        if not directed:
+            adj[str(b)].append(str(a))
+    for v in adj:
+        adj[v].sort()
+    start = str(start)
+    steps, visited, used = [], [], []
+    name = "큐" if how == "bfs" else "스택"
+    box = [start]
+    parent = {start: None}
+    steps.append(dict(front=[start], title="시작", desc=f"시작 노드 {start}를 {name}에 넣습니다", side=f"{name}: {start}"))
+    while box:
+        u = box.pop(0) if how == "bfs" else box.pop()
+        if u in visited:
+            continue
+        visited.append(u)
+        if parent[u] is not None:
+            used.append([parent[u], u])
+        new = [w for w in adj[u] if w not in visited and w not in box]
+        for w in (new if how == "bfs" else reversed(new)):
+            box.append(w)
+            parent.setdefault(w, u)
+            if how == "dfs":
+                parent[w] = u
+        steps.append(dict(on=[u], visited=list(visited), front=list(box), edges=[[u, w] for w in new], used=list(used),
+                          title=f"{u} 방문", desc=(f"이웃 {', '.join(new)}를 {name}에 넣습니다" if new else "새로 넣을 이웃이 없습니다"),
+                          side=f"{name}: {', '.join(box) if box else '(비었음)'} · 방문 순서: {' → '.join(visited)}"))
+    steps.append(dict(visited=list(visited), used=list(used), title="탐색 끝",
+                      desc=f"방문 순서: {' → '.join(visited)}", side=f"{name}가 비었습니다"))
+    return steps
+
+
+def bfs(nodes, edges, start, *, directed: bool = False, title: str | None = "너비 우선 탐색 (BFS)", **kw) -> HTML:
+    """너비 우선 탐색을 큐와 함께 보여 줍니다. 가까운 노드부터 방문합니다."""
+    return graph(nodes, edges, _search(nodes, edges, start, "bfs", directed), directed=directed, title=title, **kw)
+
+
+def dfs(nodes, edges, start, *, directed: bool = False, title: str | None = "깊이 우선 탐색 (DFS)", **kw) -> HTML:
+    """깊이 우선 탐색을 스택과 함께 보여 줍니다. 한 방향으로 끝까지 간 뒤 돌아옵니다."""
+    return graph(nodes, edges, _search(nodes, edges, start, "dfs", directed), directed=directed, title=title, **kw)
+
+
+# ---------------------------------------------------------------- 신경망 (network)
+
+NET_CSS = """
+#{id} .ne{stroke:#D5DDEC;stroke-width:1.2}
+#{id} .ne.f{stroke:var(--accent);stroke-width:2;stroke-dasharray:6 6;animation:sv-flow .8s linear infinite}
+#{id} .ne.b{stroke:var(--purple);stroke-width:2;stroke-dasharray:6 6;animation:sv-flow .8s linear infinite reverse}
+@keyframes sv-flow{to{stroke-dashoffset:-12}}
+@media (prefers-reduced-motion:reduce){#{id} .ne.f,#{id} .ne.b{animation:none}}
+#{id} .nn{fill:#fff;stroke:var(--navy);stroke-width:2;transition:fill .3s}
+#{id} .nn.f{fill:var(--accent)}#{id} .nn.b{fill:var(--purple)}#{id} .nn.done{fill:#DCE6FB}
+#{id} .nl{font:800 13px FONT;text-anchor:middle;fill:var(--navy)}
+#{id} .nm{font:600 11.5px FONT;text-anchor:middle;fill:var(--ink3)}
+""".replace("FONT", FONT)
+
+NET_JS = """
+const st=$('.stage');let N=[],Ed=[],ctl=null;
+function draw(W){st.innerHTML='';const L=D.layers,Hh=D.height,top=34,bot=34;
+  const svg=S('svg',{viewBox:`0 0 ${W} ${Hh}`,role:'img','aria-label':'신경망'},st);
+  const xs=L.map((_,i)=>L.length===1?W/2:60+(W-120)*i/(L.length-1));
+  const P=(i,k)=>{const n=Math.min(L[i],D.maxn),sp=Math.min(46,(Hh-top-bot)/Math.max(n,1));return[xs[i],top+(Hh-top-bot)/2+(k-(n-1)/2)*sp];};
+  Ed=[];for(let i=0;i<L.length-1;i++){const g=[];for(let a=0;a<Math.min(L[i],D.maxn);a++)for(let b=0;b<Math.min(L[i+1],D.maxn);b++){
+    const [x1,y1]=P(i,a),[x2,y2]=P(i+1,b);g.push(S('line',{x1,y1,x2,y2,class:'ne'},svg));}Ed.push(g);}
+  N=L.map((c,i)=>{const g=[];const n=Math.min(c,D.maxn);for(let k=0;k<n;k++){const [x,y]=P(i,k);g.push(S('circle',{cx:x,cy:y,r:13,class:'nn'},svg));}
+    S('text',{x:xs[i],y:16,class:'nl'},svg,D.names[i]);S('text',{x:xs[i],y:Hh-10,class:'nm'},svg,c>D.maxn?`${c}개 중 ${D.maxn}개`:`${c}개`);return g;});
+  if(ctl&&ctl.cur>=0)go(ctl.cur);}
+function go(i){const s=D.steps[i];
+  N.forEach((g,l)=>g.forEach(c=>c.setAttribute('class','nn'+(l===s.node?' '+s.dir:'')+(s.done.includes(l)?' done':''))));
+  Ed.forEach((g,l)=>g.forEach(e=>e.setAttribute('class','ne'+(l===s.edge?' '+s.dir:''))));
+  $('.caption').innerHTML=`${i+1}. ${esc(s.title)}<small>${esc(s.desc)}</small>`;}
+draw(Math.max(320,st.clientWidth||900));
+ctl=stepper(D.steps.length,go);
+onResize(st,w=>draw(Math.max(320,w)));
+"""
+
+
+def network(layers, *, names=None, backward: bool = True, title: str | None = "신경망의 순전파와 역전파",
+            height: int = 340, max_nodes: int = 8, interval: float = 1.8, autoplay: bool | None = None,
+            repeat: bool | None = None) -> HTML:
+    """층별 노드 수(예: [4, 6, 6, 3])로 신경망을 그리고, 순전파(하늘색)와 역전파(보라색)를 차례로 보여 줍니다."""
+    L = list(layers)
+    names = list(names) if names else (["입력층"] + [f"은닉층 {i}" for i in range(1, len(L) - 1)] + ["출력층"])
+    steps = [dict(node=0, edge=-1, dir="f", done=[], title=f"{names[0]}에 값이 들어옵니다",
+                  desc="입력 하나하나가 노드 하나입니다. 예: 이미지의 픽셀, 표의 열")]
+    for i in range(len(L) - 1):
+        steps.append(dict(node=-1, edge=i, dir="f", done=list(range(i + 1)), title=f"{names[i]} → {names[i + 1]}",
+                          desc="값마다 가중치를 곱해 더하고 편향을 더합니다 (행렬 곱셈 한 번)"))
+        last = i + 1 == len(L) - 1
+        steps.append(dict(node=i + 1, edge=-1, dir="f", done=list(range(i + 1)), title=f"{names[i + 1]} 계산",
+                          desc="출력값과 정답을 비교해 손실을 구합니다" if last else "활성화 함수(예: ReLU)를 거쳐 다음 층으로 보냅니다"))
+    if backward:
+        for i in range(len(L) - 2, -1, -1):
+            steps.append(dict(node=-1, edge=i, dir="b", done=[], title=f"역전파: {names[i + 1]} → {names[i]}",
+                              desc="손실을 줄이려면 이 층의 가중치를 어느 쪽으로 얼마나 바꿔야 하는지(기울기) 거꾸로 계산합니다"))
+        steps.append(dict(node=-1, edge=-1, dir="b", done=list(range(len(L))), title="가중치 갱신",
+                          desc="모든 가중치를 기울기 반대 방향으로 조금씩 옮깁니다. 이것이 학습 한 번입니다"))
+    body = _title(title) + '<div class="panel needjs"><div class="stage"></div><p class="caption" aria-live="polite"></p>' \
+        + _controls() + '</div>'
+    fb = "".join(_li(s["title"], s["desc"]) for s in steps)
+    return _render("net", NET_CSS, body, NET_JS,
+                   dict(layers=L, names=names, steps=steps, height=height, maxn=max_nodes, interval=int(interval * 1000)),
+                   fallback=fb, autoplay=autoplay, repeat=repeat)
+
+
+# ---------------------------------------------------------------- 토큰과 어텐션 (tokens, attention)
+
+TOK_CSS = """
+#{id} .src{font:600 16px FONT;margin:4px 8px 10px;color:var(--ink2)}
+#{id} .toks{display:flex;flex-wrap:wrap;gap:8px;padding:4px 8px 10px}
+#{id} .tk{border-radius:8px;padding:6px 10px 4px;border:1.5px solid;display:flex;flex-direction:column;align-items:center;min-width:44px}
+#{id}.js .tk{opacity:0;transform:translateY(8px) scale(.9);transition:opacity .35s,transform .35s}
+#{id}.js .tk.in{opacity:1;transform:none}
+#{id} .tk b{font:700 16px MONO;white-space:pre}
+#{id} .tk small{font:600 11px MONO;color:var(--ink2)}
+#{id} .meta{font-size:13px;color:var(--ink2);margin:0 8px}
+""".replace("FONT", FONT).replace("MONO", MONO)
+
+TOK_JS = """
+const ts=$$('.tk');let T=[];
+function reset(){T.forEach(cancel);T=[];ts.forEach(t=>t.classList.remove('in'));}
+function play(){reset();$('.restart').textContent='다시 재생';ts.forEach((t,i)=>T.push(later(()=>t.classList.add('in'),RM?0:150+i*170)));}
+revealer(play,reset);
+"""
+
+_TOK_COLORS = [("#E7EFFD", "#427EF0"), ("#EFE5F8", "#6D319E"), ("#FFF4C2", "#FCC000"), ("#E3E9F6", "#003096"),
+               ("#F5E8FD", "#A842EA")]
+
+
+def tokens(pieces, ids=None, *, text: str | None = None, title: str | None = "문장이 토큰으로 나뉩니다",
+           autoplay: bool | None = None) -> HTML:
+    """토큰화 결과를 색깔 조각과 번호로 보여 줍니다. 공백은 ␣로 표시합니다.
+
+    pieces: ["안녕", "하세요", "!"] (토크나이저의 결과), ids: 토큰 번호 목록 (선택)
+    """
+    chips = []
+    for i, p in enumerate(pieces):
+        bg, bd = _TOK_COLORS[i % len(_TOK_COLORS)]
+        shown = str(p).replace(" ", "␣") or "∅"
+        tid = f"<small>{_e(ids[i])}</small>" if ids is not None else ""
+        chips.append(f'<span class="tk" style="background:{bg};border-color:{bd}"><b>{_e(shown)}</b>{tid}</span>')
+    src = f'<div class="src">「{_e(text)}」</div>' if text else ""
+    meta = f'<p class="meta">토큰 {len(pieces)}개' + (f" · 글자 {len(text)}자" if text else "") + "</p>"
+    body = _title(title) + f'<div class="panel">{src}<div class="toks">{"".join(chips)}</div>{meta}' + _controls(False) + "</div>"
+    return _render("tok", TOK_CSS, body, TOK_JS, {}, autoplay=autoplay)
+
+
+ATT_CSS = """
+#{id} .ak rect{fill:#fff;stroke:var(--rule);stroke-width:1.5;transition:fill .25s,stroke .25s}
+#{id} .ak text{font:700 14px MONO;text-anchor:middle;dominant-baseline:central}
+#{id} .ak.q rect{fill:#FFE58A;stroke:var(--yellow);stroke-width:2.5}
+#{id} .ak.k rect{stroke:var(--accent)}
+#{id} .aw{fill:none;stroke:var(--accent);stroke-linecap:round}
+#{id} .lab{font:700 12px FONT;fill:var(--ink3)}
+#{id} .pct{font:700 11px FONT;text-anchor:middle;fill:var(--navy)}
+""".replace("FONT", FONT).replace("MONO", MONO)
+
+ATT_JS = """
+const st=$('.stage'),n=D.tokens.length;let ctl=null,Q=[],K=[],arcs=null,pcts=null,X=()=>0,Wd=0;
+function draw(W){st.innerHTML='';Wd=W;const Hh=230,y1=46,y2=190,pad=52;
+  const svg=S('svg',{viewBox:`0 0 ${W} ${Hh}`,role:'img','aria-label':'어텐션'},st);
+  S('text',{x:8,y:y1+4,class:'lab'},svg,'질문');S('text',{x:8,y:y2+4,class:'lab'},svg,'참고');
+  const bw=Math.max(30,Math.min(90,(W-pad-12)/n-8));X=i=>n===1?(pad+W)/2:pad+bw/2+(W-pad-bw-12)*i/(n-1);
+  arcs=S('g',{},svg);pcts=S('g',{},svg);
+  const mk=(i,y,cls)=>{const g=S('g',{class:'ak '+cls,transform:`translate(${X(i)},${y})`},svg);S('rect',{x:-bw/2,y:-16,width:bw,height:32,rx:7},g);
+    const t=S('text',{},g,D.tokens[i]);fitText(t,bw-8,14,9);g.style.cursor='pointer';g.addEventListener('click',()=>{ctl.stop();ctl.show(i);});return g;};
+  Q=D.tokens.map((_,i)=>mk(i,y1,''));K=D.tokens.map((_,i)=>mk(i,y2,''));
+  if(ctl&&ctl.cur>=0)go(ctl.cur);}
+function go(i){const w=D.weights[i];Q.forEach((g,j)=>g.setAttribute('class','ak'+(j===i?' q':'')));
+  const mx=Math.max(...w);K.forEach((g,j)=>{g.setAttribute('class','ak'+(w[j]>=mx*0.5?' k':''));
+    g.querySelector('rect').style.fill=`rgba(66,126,240,${(0.08+0.6*w[j]/mx).toFixed(2)})`;});
+  arcs.innerHTML='';pcts.innerHTML='';
+  w.forEach((v,j)=>{if(v<0.02)return;const x1=X(i),x2=X(j);
+    const p=S('path',{d:`M${x1},62 C${x1},120 ${x2},110 ${x2},174`,class:'aw','stroke-width':(1+14*v/mx).toFixed(1),opacity:(0.25+0.75*v/mx).toFixed(2)},arcs);
+    S('text',{x:x2,y:222,class:'pct'},pcts,Math.round(v*100)+'%');});
+  const top=w.map((v,j)=>[v,j]).sort((a,b)=>b[0]-a[0]).slice(0,3).map(([v,j])=>`${D.tokens[j]} ${Math.round(v*100)}%`);
+  $('.caption').innerHTML=`「${esc(D.tokens[i])}」가 주목하는 토큰<small>${esc(top.join(' · '))}</small>`;}
+draw(Math.max(320,st.clientWidth||900));
+ctl=stepper(n,go);
+onResize(st,w=>draw(Math.max(320,w)));
+"""
+
+
+def attention(tokens_, weights, *, title: str | None = "어텐션: 각 토큰이 어디를 보는가", interval: float = 2.0,
+              autoplay: bool | None = None, repeat: bool | None = None) -> HTML:
+    """토큰마다 다른 토큰에 주는 어텐션 가중치를 선의 굵기로 보여 줍니다.
+
+    tokens_: 토큰 목록, weights: n×n 행렬 (i행 = i번 토큰이 각 토큰에 주는 가중치, 행의 합은 1)
+    위 줄의 토큰을 누르면 그 토큰 기준으로 바뀝니다.
+    """
+    toks = [str(t) for t in tokens_]
+    W = [list(map(float, r)) for r in weights]
+    if len(W) != len(toks) or any(len(r) != len(toks) for r in W):
+        raise ValueError("weights는 토큰 수 × 토큰 수 행렬이어야 합니다")
+    body = _title(title) + '<div class="panel needjs"><div class="stage"></div><p class="caption" aria-live="polite"></p>' \
+        + _controls() + '</div>'
+    fb = "".join(_li(t, " · ".join(f"{toks[j]} {W[i][j]:.0%}" for j in range(len(toks)))) for i, t in enumerate(toks))
+    return _render("att", ATT_CSS, body, ATT_JS, dict(tokens=toks, weights=W, interval=int(interval * 1000)),
+                   fallback=fb, autoplay=autoplay, repeat=repeat)
+
+
+# ---------------------------------------------------------------- 퀴즈 (quiz)
+
+QUIZ_CSS = """
+#{id} .qz{display:flex;flex-direction:column;gap:12px}
+#{id} .q{background:#fff;border:1px solid var(--rule);border-radius:10px;padding:12px 14px}
+#{id} .q h4{margin:0 0 8px;font-size:15.5px}
+#{id} .q h4 em{font-style:normal;color:var(--accent);margin-right:6px}
+#{id} .ch{display:flex;flex-direction:column;gap:6px}
+#{id} .ch button{text-align:left;font:600 14px FONT;border:1.5px solid var(--rule);background:#fff;border-radius:8px;padding:8px 12px;cursor:pointer;color:var(--ink)}
+#{id} .ch button:hover{border-color:var(--accent)}
+#{id} .ch button.right{background:#E7EFFD;border-color:var(--navy);color:var(--navy)}
+#{id} .ch button.wrong{background:#F7E9EC;border-color:#C2405A;color:#8C1D33}
+#{id} .ch button:disabled{cursor:default}
+#{id} .ex{display:none;margin-top:8px;font-size:14px;color:var(--ink2);border-left:3px solid var(--yellow);padding-left:10px}
+#{id} .q.answered .ex{display:block}
+#{id} .score{font-weight:800;color:var(--navy);margin:6px 4px}
+#{id} details{margin-top:6px;font-size:14px}
+#{id}.js details{display:none}
+""".replace("FONT", FONT)
+
+QUIZ_JS = """
+const qs=$$('.q');let right=0,done=0;const sc=$('.score');
+function upd(){sc.textContent=`${qs.length}문제 중 ${done}문제 풂 · 정답 ${right}개`;}
+qs.forEach((q,qi)=>{const ans=+q.dataset.a,bs=[...q.querySelectorAll('.ch button')];
+  bs.forEach((b,bi)=>b.addEventListener('click',()=>{if(q.classList.contains('answered'))return;
+    q.classList.add('answered');done++;if(bi===ans)right++;
+    bs.forEach((x,xi)=>{x.disabled=true;if(xi===ans)x.classList.add('right');else if(xi===bi)x.classList.add('wrong');});
+    const ex=q.querySelector('.ex');ex.textContent=(bi===ans?'정답입니다. ':'아쉽습니다. 정답은 '+(ans+1)+'번입니다. ')+(ex.dataset.t||'');upd();}));});
+$('.restart').addEventListener('click',()=>{right=0;done=0;qs.forEach(q=>{q.classList.remove('answered');
+  q.querySelectorAll('.ch button').forEach(b=>{b.disabled=false;b.className='';});});upd();});
+upd();
+"""
+
+
+def quiz(questions, *, title: str | None = "퀴즈") -> HTML:
+    """눌러서 바로 채점되는 객관식 퀴즈입니다.
+
+    questions: [{"q": 질문, "choices": [보기, ...], "answer": 정답 번호(0부터), "explain": 해설}]
+    """
+    out = []
+    for i, q in enumerate(questions):
+        ch = "".join(f'<button type="button">{k + 1}. {_e(c)}</button>' for k, c in enumerate(q["choices"]))
+        ans = int(q["answer"])
+        out.append(f'<div class="q" data-a="{ans}"><h4><em>Q{i + 1}</em>{_e(q["q"])}</h4><div class="ch">{ch}</div>'
+                   f'<p class="ex" data-t="{_e(q.get("explain", ""))}"></p>'
+                   f'<details><summary>정답 보기</summary>{ans + 1}번. {_e(q.get("explain", ""))}</details></div>')
+    body = (_title(title) + f'<div class="qz">{"".join(out)}</div><p class="score needjs"></p>'
+            '<div class="bar needjs"><button class="btn ghost restart" type="button">다시 풀기</button></div>')
+    return _render("quiz", QUIZ_CSS, body, QUIZ_JS, {})
+
+
+# ---------------------------------------------------------------- 비교 (compare)
+
+CMP_CSS = """
+#{id} .cg{display:grid;grid-template-columns:minmax(90px,.7fr) minmax(0,1fr) minmax(0,1fr);gap:6px}
+#{id} .hd{font-weight:900;font-size:16px;color:#fff;border-radius:8px;padding:8px 12px;text-align:center}
+#{id} .lb{font-weight:800;font-size:13.5px;color:var(--ink2);display:flex;align-items:center;padding:8px 6px}
+#{id} .cl{background:#fff;border:1px solid var(--rule);border-radius:8px;padding:8px 12px;font-size:14.5px}
+#{id} .cl.l{border-left:4px solid var(--accent)}#{id} .cl.r{border-left:4px solid var(--purple)}
+#{id} .rw{display:contents}
+@media (max-width:560px){#{id} .cg{grid-template-columns:1fr 1fr}#{id} .lb,#{id} .cg>.sp{grid-column:1/-1;padding:6px 2px 0}}
+"""
+
+CMP_JS = """
+const rs=$$('.rw .lb, .rw .cl');let T=[];
+function reset(){T.forEach(cancel);T=[];$$('.rw').forEach(r=>r.classList.remove('in'));rs.forEach(e=>{e.style.opacity=0;});}
+function play(){reset();$('.restart').textContent='다시 재생';
+  rs.forEach(e=>T.push(later(()=>{e.style.transition='opacity .4s';e.style.opacity=1;},RM?0:200+(+e.dataset.r)*380+(e.classList.contains('r')?180:0))));}
+revealer(play,reset);
+"""
+
+
+def compare(rows, *, left: str = "A", right: str = "B", title: str | None = None, autoplay: bool | None = None) -> HTML:
+    """두 대상을 항목별로 나란히 비교합니다. rows: [(항목, 왼쪽 값, 오른쪽 값), ...]
+
+    예: sv.compare([("계산 방식", "몇 개를 빠르게", "수천 개를 동시에")], left="CPU", right="GPU")
+    """
+    cells = ['<span class="sp"></span>', f'<div class="hd" style="background:{BRAND["sky"]}">{_e(left)}</div>',
+             f'<div class="hd" style="background:{BRAND["purple"]}">{_e(right)}</div>']
+    for i, (k, a, b) in enumerate(rows):
+        cells.append(f'<div class="rw"><div class="lb" data-r="{i}">{_e(k)}</div><div class="cl l" data-r="{i}">{_e(a)}</div>'
+                     f'<div class="cl r" data-r="{i}">{_e(b)}</div></div>')
+    body = _title(title) + f'<div class="panel"><div class="cg">{"".join(cells)}</div>' + _controls(False) + "</div>"
+    return _render("cmp", CMP_CSS, body, CMP_JS, {}, autoplay=autoplay)
+
+
+# ---------------------------------------------------------------- 내보내기
+
+def save_html(obj, path: str, *, title: str = "suanviz", width: int = 1000) -> str:
+    """그림 하나를 브라우저로 바로 열 수 있는 HTML 파일로 저장합니다. (슬라이드·쇼츠 녹화에 씁니다)"""
+    from pathlib import Path
+
+    html_ = obj.data if hasattr(obj, "data") else str(obj)
+    page = (f'<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>{_e(title)}</title>'
+            f'<meta name="viewport" content="width=device-width,initial-scale=1"></head>'
+            f'<body style="margin:0;padding:16px;background:#fff"><div style="max-width:{width}px;margin:0 auto">{html_}</div></body></html>')
+    Path(path).write_text(page, encoding="utf-8")
+    return str(path)
