@@ -1,0 +1,60 @@
+"""노트북을 실행해 검토용 HTML 한 장으로 만듭니다. 그림 셀의 코드는 감추고 결과만 보여 줍니다.
+
+사용법:
+    uv run scripts/render_review.py episodes/01-computer-intro/notebook.ipynb
+    uv run scripts/render_review.py examples/suanviz_demo.ipynb -o review/demo.html
+
+결과 HTML은 브라우저로 바로 열 수 있고, 움직이는 그림도 그대로 재생됩니다.
+슬라이더 같은 위젯과 GPU가 필요한 셀은 Colab에서만 동작합니다.
+"""
+import argparse
+import re
+from pathlib import Path
+
+import nbformat
+from nbclient import NotebookClient
+from nbconvert import HTMLExporter
+from traitlets.config import Config
+
+ROOT = Path(__file__).resolve().parents[1]
+
+BANNER = """<div style="position:sticky;top:0;z-index:50;background:#003096;color:#fff;padding:10px 18px;
+font:600 14px/1.5 'Pretendard','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;border-bottom:4px solid #FCC000">
+{title} · 검토본 <span style="color:#FCC000">(실행 결과 포함)</span>
+<span style="font-weight:500;color:#dbe4fb;margin-left:10px">그림을 그리는 코드는 감춰 두었습니다. 위젯과 GPU 셀은 Colab에서만 동작합니다.</span>
+<a href="{colab}" style="color:#FCC000;margin-left:10px">Colab에서 열기</a></div>"""
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("notebook")
+    p.add_argument("-o", "--output", help="결과 HTML 경로 (기본: review/<폴더 이름>.html)")
+    p.add_argument("--timeout", type=int, default=900, help="셀 하나의 최대 실행 시간(초)")
+    a = p.parse_args()
+
+    path = Path(a.notebook).resolve()
+    nb = nbformat.read(path, as_version=4)
+    NotebookClient(nb, timeout=a.timeout, kernel_name="python3",
+                   resources={"metadata": {"path": str(path.parent)}}).execute()
+
+    c = Config()
+    c.TagRemovePreprocessor.enabled = True
+    c.TagRemovePreprocessor.remove_input_tags = {"hide-input"}
+    body, _ = HTMLExporter(config=c).from_notebook_node(nb)
+
+    head = next((cell.source.splitlines()[0][2:].strip() for cell in nb.cells
+                 if cell.cell_type == "markdown" and cell.source.startswith("# ")), path.stem)
+    rel = path.relative_to(ROOT).as_posix()
+    colab = f"https://colab.research.google.com/github/suanlab/One-Shot-Learning/blob/main/{rel}"
+    body = re.sub(r"<link[^>]+(maxcdn|font-awesome)[^>]+>", "", body)
+    body = re.sub(r"<title>.*?</title>", f"<title>{head} 검토본</title>", body, count=1, flags=re.S)
+    body = re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + BANNER.format(title=head, colab=colab), body, count=1)
+
+    out = Path(a.output) if a.output else ROOT / "review" / f"{path.parent.name}.html"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(body, encoding="utf-8")
+    print(f"만들었습니다: {out} ({out.stat().st_size / 1e6:.1f} MB)")
+
+
+if __name__ == "__main__":
+    main()

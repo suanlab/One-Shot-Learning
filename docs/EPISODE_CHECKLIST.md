@@ -4,20 +4,24 @@
 
 ## D-6주 · 설계
 - [ ] 설계서 확정: 학습 목표, 선수 지식, 챕터 구성과 시간, 실습 프로젝트 정의
-- [ ] `uv run scripts/new_episode.py NN name "[주제] 한번에 끝내기" --stage S`로 폴더 생성
+- [ ] `uv run scripts/new_episode.py NN name "[주제] 한번에 끝내기" --stage S --chapters "챕터1, 챕터2, ..."`로 폴더 생성 (표지·목차·챕터 셀·README 표가 함께 만들어짐)
 - [ ] 주제를 나누지 않습니다. 길어지면 챕터를 늘리고, 녹화는 챕터 단위로 나눠 진행
 
 ## D-4주 · 자료 완성
 - [ ] 노트북 작성 (STYLE_GUIDE 준수)
-- [ ] `uv run scripts/colab_format.py episodes/NN-name`으로 제목 셀 분리·물결표 띄어쓰기 정리
+- [ ] 챕터마다 그림 셀을 먼저 두고 코드는 감춤 (VISUAL_GUIDE), 편 전체에 움직이는 그림 3개 이상
+- [ ] `uv run scripts/colab_format.py episodes/NN-name`으로 제목 셀 분리·물결표 띄어쓰기·그림 셀 감춤 정리
+- [ ] 첫 셀이 `sv.title_card` 표지이고 `SV_VERSION`이 지금 suanviz 버전인지 확인
+- [ ] `uv run scripts/render_review.py episodes/NN-name/notebook.ipynb`로 검토본을 만들어 그림·글자 잘림 확인
 - [ ] 노트북 처음부터 끝까지 실행 확인 (Colab, 로컬 둘 다)
 - [ ] 실습 프로젝트 코드 `project/`에 정리, 테스트 통과
-- [ ] 슬라이드 (SuanLab 템플릿, 단계 색상)
+- [ ] 슬라이드 (SuanLab 템플릿, 브랜드 색: VISUAL_GUIDE)
 - [ ] 오프닝 60초 대본, 챕터 전환 멘트
 - [ ] 최신 정보 확인 (버전, 모델, 수치에 기준 날짜 표기)
 
 ## D-3주 · 녹화
 - [ ] 녹화 환경 점검 (해상도, 글꼴 크기, 마이크, 조명)
+- [ ] 노트북 위쪽에서 `sv.config(scale=1.25, autoplay=False)` 실행 후 녹화 (그림을 → 키로 넘김)
 - [ ] 녹화 완료, 원본 백업
 
 ## D-2주 · 편집
@@ -27,7 +31,7 @@
 ## D-1주 · 공개 준비
 - [ ] 제목 3안 중 선택, 썸네일 2안 (A/B 테스트)
 - [ ] 설명란 (요약, 챕터, 노트북·GitHub 링크, 이전·다음 편)
-- [ ] 태그, 재생목록(전체 로드맵 + 단계별)
+- [ ] 태그, 재생목록(전체 + 단계별)
 - [ ] 고정 댓글 (실습 노트북 링크, 질문 안내)
 - [ ] 쇼츠 3 ~ 5개 제작, 각 쇼츠에 이 편을 관련 동영상으로 연결
 - [ ] 업로드 예약 (화요일)
