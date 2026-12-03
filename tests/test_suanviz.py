@@ -199,3 +199,16 @@ def test_browser_keyboard_steps(browser):
     assert pg.inner_text(".caption").startswith("3.")
     pg.keyboard.press("ArrowLeft")
     assert pg.inner_text(".caption").startswith("2.")
+
+
+def test_make_slides_when_template_available(tmp_path):
+    """SuanLab 슬라이드 템플릿이 있을 때만 돕니다 (템플릿은 저장소에 올리지 않음)."""
+    import subprocess
+    root = Path(__file__).resolve().parents[1]
+    if not list((root / "templates" / "slides").glob("*.pptx")):
+        pytest.skip("templates/slides/에 템플릿이 없습니다")
+    out = tmp_path / "s.pptx"
+    subprocess.run([sys.executable, str(root / "scripts/make_slides.py"), str(root / "episodes/01-computer-intro"),
+                    "-o", str(out)], check=True)
+    from pptx import Presentation
+    assert len(Presentation(str(out)).slides) > 30

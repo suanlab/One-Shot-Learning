@@ -19,3 +19,7 @@ episodes/*/media/
 episodes/*/thumbnails/
 thumbnails/
 examples/*.html
+
+# 슬라이드 템플릿과 생성된 슬라이드 (용량이 크고 개인 자산이라 올리지 않음)
+templates/slides/
+episodes/*/slides/*.pptx
