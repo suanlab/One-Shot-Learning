@@ -120,6 +120,9 @@ sv.pipeline([
 | 쇼츠 세로 영상 (1080×1920, 위에 훅, 아래에 편 제목) | `... --shorts --hook "GPU가 AI에 강한 이유"` |
 | 단계를 일정 간격으로 넘기며 녹화 | `... --step-every 2.5` |
 | 슬라이드·썸네일에 넣을 PNG (여백 자동 제거) | `... --format png --at 5` |
+| 강의 슬라이드 덱 (HTML 한 파일, 그림이 그대로 움직임) | `uv run scripts/make_slides.py episodes/NN-name [--pdf]` |
 | 유튜브 썸네일 A안·B안, 쇼츠 표지 | `uv run scripts/make_thumbnail.py 01 "제목" --hook "훅" [--variant B] [--image 그림.png] [--shorts]` |
 
 녹화본에는 조작 버튼이 보이지 않습니다 (`--controls`로 표시). 결과는 편 폴더의 `media/`, `thumbnails/`에 저장되며 저장소에는 올리지 않습니다.
+
+슬라이드 덱에서는 그림 슬라이드에 들어가면 그림이 새로 그려지고, 나가면 떼어 내 타이머가 멈춥니다. 단계가 있는 그림은 자동 진행 없이 시작하고, 발표자가 →를 누르면 단계가 먼저 넘어가며 마지막 단계 다음에 다음 슬라이드로 갑니다 (suanviz `stepper`가 그림 뿌리 요소에 `_svStep`을 달아 둡니다). 그림 제목은 슬라이드 제목과 겹치므로 덱에서는 숨깁니다.

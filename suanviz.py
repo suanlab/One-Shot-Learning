@@ -45,7 +45,7 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.2.0"
+__version__ = "2027.2.1"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
@@ -154,7 +154,7 @@ function stepper(count,go,o){o=o||{};let cur=-1,timer=null;const tog=$('.toggle'
     if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();stop();next();}
     else if(e.key==='ArrowLeft'){e.preventDefault();stop();prev();}
     else if(e.key==='Home'){e.preventDefault();restart();}});
-  const api={show,stop,play,restart,get cur(){return cur;}};
+  const api={show,stop,play,restart,next,prev,get cur(){return cur;},get n(){return n();}};root._svStep=api;
   later(()=>{show(0,'start');if(AUTO)play();else stop();},0);
   return api;}
 // 한 번에 나타나는 그림(막대·카드·해시)의 공통 조작

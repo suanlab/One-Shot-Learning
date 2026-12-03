@@ -15,7 +15,7 @@
 - [ ] `uv run scripts/render_review.py episodes/NN-name/notebook.ipynb`로 검토본을 만들어 그림·글자 잘림 확인
 - [ ] 노트북 처음부터 끝까지 실행 확인 (Colab, 로컬 둘 다)
 - [ ] 실습 프로젝트 코드 `project/`에 정리, 테스트 통과
-- [ ] 슬라이드: `uv run scripts/make_slides.py episodes/NN-name --pdf`로 초안을 만든 뒤 PowerPoint에서 다듬기 (그림 슬라이드의 발표자 노트에 단계 설명이 들어 있음)
+- [ ] 슬라이드: `uv run scripts/make_slides.py episodes/NN-name --pdf`로 HTML 덱을 만들고 브라우저에서 처음부터 끝까지 넘겨 보기 (→로 그림 단계까지 넘어가는지, N으로 발표자 노트, H로 녹화용 화면)
 - [ ] 오프닝 60초 대본, 챕터 전환 멘트
 - [ ] 챕터 끝이나 정리에 `sv.quiz` 퀴즈 3 ~ 5문제
 - [ ] 최신 정보 확인 (버전, 모델, 수치에 기준 날짜 표기)
