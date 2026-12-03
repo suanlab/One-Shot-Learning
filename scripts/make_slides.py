@@ -120,8 +120,11 @@ def chapter_items(nb):
                 core = re.search(r">\s*\*\*이 챕터의 핵심\*\*:\s*(.+)", src)
                 if title.startswith("실습 프로젝트: {{"):
                     title = "실습 프로젝트"
+                mark = re.search(r"<!-- chapter:\s*(\w+)", src)
+                num = mark.group(1) if mark else None
+                num = int(num) if num and num.isdigit() else {"V": "검증", "E": "정리"}.get(num, num)
                 items.append(dict(kind="section" if "<!-- chapter" in src else "heading", title=title,
-                                  sub=core.group(1).strip() if core else ""))
+                                  sub=core.group(1).strip() if core else "", n=num))
                 body = src.split("\n", 1)[1] if "\n" in src else ""
                 body = re.sub(r"<!--.*?-->", "", body)
                 body = re.sub(r">\s*\*\*이 챕터의 핵심\*\*:.*", "", body)
@@ -141,7 +144,9 @@ def chapter_items(nb):
                     if t.strip() != "확인해 보기":
                         items.append(dict(kind="md", title=t.strip(), src=rest))
         elif in_ch and c.cell_type == "code":
-            if c.metadata.get("cellView") == "form" or "hide-input" in c.metadata.get("tags", []):
+            if "sv.slides(" in src:
+                items.append(dict(kind="slides", cell=i))
+            elif c.metadata.get("cellView") == "form" or "hide-input" in c.metadata.get("tags", []):
                 t = re.sub(r"\{.*\}", "", src.split("\n", 1)[0].replace("#@title", "")).strip()
                 items.append(dict(kind="figure", title=re.sub(r"^그림:\s*", "", t) or "그림", cell=i))
             elif sum(l.strip().startswith("assert") for l in src.splitlines()) >= 1 and len(src.splitlines()) <= 14:
@@ -179,6 +184,17 @@ def figure_html(cell) -> tuple[str, str]:
     return "", ""
 
 
+def slide_specs(cell) -> list:
+    """sv.slides 셀의 출력에 들어 있는 슬라이드 정의(JSON)를 읽습니다."""
+    for o in cell.get("outputs", []):
+        h = o.get("data", {}).get("text/html")
+        h = "".join(h) if isinstance(h, list) else h
+        m = h and re.search(r'<script type="application/json" class="sv-slides-spec">(.*?)</script>', h, re.S)
+        if m:
+            return json.loads(m.group(1))
+    return []
+
+
 def code_output(cell, limit=MAX_OUT) -> tuple[str, str]:
     """(텍스트 결과, 그림 결과 HTML)."""
     texts, img = [], ""
@@ -210,11 +226,7 @@ def highlight(src: str) -> str:
 
 @functools.lru_cache(maxsize=None)
 def logo_svg(cls="lg") -> str:
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("suanviz", ROOT / "suanviz.py")
-    sv = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(sv)
-    return sv._logo_svg(48, cls).replace('style="width:48px;height:48px" ', "")
+    return _sv()._logo_svg(48, cls).replace('style="width:48px;height:48px" ', "")
 
 
 def header(title, sub=""):
@@ -301,14 +313,17 @@ class Deck:
             self.add("c", header("이 강의에서 만들 것과 학습 목표") +
                      f'<div class="sb"><div class="cards c{len(cards)}">{"".join(cards)}</div></div>', title="학습 목표")
 
-    def section(self, title, sub):
+    def section(self, title, sub, n=None):
+        """n: 챕터 번호(정수) 또는 「오프닝」 같은 이름. 노트북의 <!-- chapter --> 표시를 그대로 씁니다."""
         self.ch += 1
         self.chapters.append(title)
-        words = [f"{self.ch + 1:02d}"] + keywords(title)
+        n = self.ch + 1 if n is None else n
+        label = f"{n:02d}" if isinstance(n, int) else str(n)
+        words = [label] + keywords(title)
         self.add("part", (
             '<canvas class="bgc" data-fx="field" aria-hidden="true"></canvas>'
             f'<canvas class="mor" data-fx="morph" data-words="{html.escape(json.dumps(words, ensure_ascii=False))}" aria-hidden="true"></canvas>'
-            f'<div class="kick an">챕터 {self.ch + 1:02d}</div><h1 class="an">{md_html(title)}</h1>'
+            f'<div class="kick an">{"챕터 " + label if isinstance(n, int) else html.escape(label)}</div><h1 class="an">{md_html(title)}</h1>'
             + (f'<div class="cv-sub an">{md_html(sub)}</div>' if sub else "") + '<div class="acc an"></div>'),
             title=title)
 
@@ -339,6 +354,11 @@ class Deck:
         self.add("c", header(title) + f'<div class="sb"><div class="codewrap{" two" if res else ""}">{code}{res}</div></div>',
                  list(notes) + ["코드 전체:\n" + src], title=title)
 
+    def raw(self, spec):
+        """노트북 슬라이드 셀의 한 장을 그대로 넣습니다 (같은 디자인, 같은 그림)."""
+        self.add("raw", f'<div class="ss on {spec.get("cls", "")}">{spec["html"]}</div>', spec.get("note", ""),
+                 title=plain(spec.get("title", "")) or "슬라이드")
+
     def end(self, ep, title, nxt=""):
         self.add("end", (
             '<canvas class="bgc" data-fx="field" aria-hidden="true"></canvas>'
@@ -358,12 +378,31 @@ def build_deck(nb) -> tuple[Deck, str, str]:
     deck.cover(ep, title, stage, [it["title"] for it in items if it["kind"] == "section"])
     deck.toc([it["title"] for it in items if it["kind"] == "section"])
     deck.goals(intro)
-    last_title, pending, nxt = "", [], ""
+    last_title, pending, nxt, sec = "", [], "", None
+
+    def flush():
+        nonlocal sec
+        if sec:
+            deck.section(*sec)
+            sec = None
+
     for n_it, it in enumerate(items):
         k = it["kind"]
+        if k != "section" and not (k == "md" and not it["src"].strip()) and k != "slides":
+            flush()
         if k == "section":
-            deck.section(it["title"], it["sub"])
+            flush()
+            sec = (it["title"], it["sub"], it.get("n"))   # 바로 뒤 슬라이드 셀의 챕터 표지와 합칩니다
             last_title = it["title"]
+        elif k == "slides":
+            for sp in slide_specs(nb.cells[it["cell"]]):
+                if sp.get("kind") == "chapter":
+                    t, sb, num = sec if sec else (plain(sp["title"]), "", None)
+                    deck.section(t, sb or plain(sp.get("sub", "")), sp.get("n", num))
+                    sec = None
+                else:
+                    flush()
+                    deck.raw(sp)
         elif k == "heading":
             last_title = it["title"]
         elif k == "md":
@@ -395,6 +434,7 @@ def build_deck(nb) -> tuple[Deck, str, str]:
             out, img = code_output(nb.cells[it["cell"]])
             deck.code(t, body, out, img, pending)
             pending = []
+    flush()
     deck.end(ep, title, nxt)
     return deck, ep, title
 
@@ -519,7 +559,7 @@ S.forEach(function(s,i){var c=+s.dataset.ch,h='';
   var n=0;[].forEach.call(s.querySelectorAll('.an,.sh,.sb>*,.pts>li,.toc>li,.tbl tbody tr'),function(e){e.classList.add('an');e.style.setProperty('--i',n++)});
 });
 /* ---------- 그림: 보이는 슬라이드에만 붙였다 떼기 (suanviz는 떼면 타이머를 스스로 멈춥니다) ---------- */
-function mount(s,final){[].forEach.call(s.querySelectorAll('.fig'),function(f){var host=f.querySelector('.fig-host');if(host.childElementCount)return;
+function mount(s,final){[].forEach.call(s.querySelectorAll('.fig,.s-fig'),function(f){var host=f.querySelector('.fig-host,.s-fh');if(host.childElementCount)return;
   host.innerHTML=f.querySelector('template').innerHTML;
   [].forEach.call(host.querySelectorAll('script'),function(o){var n=document.createElement('script');[].forEach.call(o.attributes,function(a){n.setAttribute(a.name,a.value)});n.text=o.text;o.replaceWith(n)});
   var el=host.firstElementChild;if(!el)return;var sv=el.querySelector('.sv');
@@ -538,8 +578,8 @@ function mount(s,final){[].forEach.call(s.querySelectorAll('.fig'),function(f){v
   if(final)setTimeout(function(){var a=step(s);if(a&&a.n)a.show(a.n-1,'jump')},120);})}
 function shrink(s){[].forEach.call(s.querySelectorAll('pre.code,.out'),function(e){var fs=parseFloat(getComputedStyle(e).fontSize),t=e.matches('.out')?e.querySelector('pre'):e;
   if(!t)return;fs=parseFloat(getComputedStyle(t).fontSize);while(e.scrollHeight>e.clientHeight+1&&fs>10.5){fs-=.5;t.style.fontSize=fs+'px'}})}
-function unmount(s){[].forEach.call(s.querySelectorAll('.fig-host'),function(h){h.innerHTML=''})}
-function step(s){var r=s.querySelector('.fig-host .sv');return r&&r._svStep||null}
+function unmount(s){[].forEach.call(s.querySelectorAll('.fig-host,.s-fh'),function(h){h.innerHTML=''})}
+function step(s){var r=s.querySelector('.fig-host .sv,.s-fh .sv');return r&&r._svStep||null}
 /* ---------- 캔버스: 점 들판과 글자로 모이는 점 ---------- */
 var FF='"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif',TAU=6.2832;
 function E(x){return x<=0?0:x>=1?1:1-Math.pow(1-x,3)}
@@ -605,6 +645,19 @@ if(document.fonts&&document.fonts.load)document.fonts.load('800 40px "Noto Sans 
 """
 
 
+@functools.lru_cache(maxsize=None)
+def _sv():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("suanviz", ROOT / "suanviz.py")
+    sv = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sv)
+    return sv
+
+
+def slide_css() -> str:
+    return _sv().slide_css(".deck>section") + ".deck>section.s-raw{padding:0}.deck>section.s-raw .ss{z-index:0}"
+
+
 def render(deck: Deck, ep: str, title: str) -> str:
     secs = []
     for s in deck.slides:
@@ -624,7 +677,7 @@ def render(deck: Deck, ep: str, title: str) -> str:
 <title>{html.escape(full)} · One-Shot Learning 2027</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<style>{CSS}</style>
+<style>{CSS}{slide_css()}</style>
 </head>
 <body>
 <!-- ⓒ SuanLab · 이수안컴퓨터연구소. All Rights Reserved. -->

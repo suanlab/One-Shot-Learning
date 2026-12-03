@@ -9,7 +9,8 @@
 
 ## D-4주 · 자료 완성
 - [ ] 노트북 작성 (STYLE_GUIDE 준수)
-- [ ] 챕터마다 그림 셀을 먼저 두고 코드는 감춤 (VISUAL_GUIDE), 편 전체에 움직이는 그림 3개 이상
+- [ ] 이론은 챕터마다 슬라이드 셀(`sv.slides`)로, 실습 · 코드 설명은 마크다운으로 (STYLE_GUIDE 2절). 편 전체에 움직이는 그림 3개 이상
+- [ ] 슬라이드마다 `note=`에 발표할 말
 - [ ] `uv run scripts/colab_format.py episodes/NN-name`으로 제목 셀 분리·물결표 띄어쓰기·그림 셀 감춤 정리
 - [ ] 첫 셀이 `sv.title_card` 표지이고 `SV_VERSION`이 지금 suanviz 버전인지 확인
 - [ ] `uv run scripts/render_review.py episodes/NN-name/notebook.ipynb`로 검토본을 만들어 그림·글자 잘림 확인
