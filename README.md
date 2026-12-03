@@ -23,6 +23,15 @@ uv sync --group dl           # 단계별 추가 패키지 (data, ml, dl, llm)
 uv run jupyter lab
 ```
 
+**제작용 도구**
+```bash
+uv sync --group dev && uv run playwright install chromium
+uv run scripts/new_episode.py 02 dev-env "개발 환경 한번에 끝내기" --stage 1 --chapters "터미널, 파이썬 설치, VS Code"
+uv run scripts/colab_format.py episodes templates examples      # Colab 표시 규칙 정리
+uv run scripts/render_review.py episodes/01-computer-intro/notebook.ipynb   # 검토본 만들기
+uv run pytest tests                                              # suanviz 검사
+```
+
 ## 커리큘럼
 
 | 단계 | 편 | 공개 기간 |
@@ -53,9 +62,13 @@ One-Shot-Learning/
 │   │   └── requirements.txt   이 편의 패키지 (버전 고정)
 │   └── ...
 ├── templates/notebook_template.ipynb
-├── suanviz.py            # 공용 모션 그래픽 부품
-├── examples/             # suanviz 데모 노트북
-├── scripts/new_episode.py     새 편 폴더 만들기
+├── suanviz.py                 공용 모션 그래픽 부품 (버전마다 v태그)
+├── examples/suanviz_demo.ipynb  suanviz 사용 예
+├── scripts/
+│   ├── new_episode.py         새 편 폴더 만들기 (--chapters로 챕터까지)
+│   ├── colab_format.py        Colab 표시 규칙 정리·검사
+│   └── render_review.py       실행 결과가 담긴 검토본 HTML 만들기
+├── tests/test_suanviz.py      suanviz 부품 검사 (브라우저 포함)
 ├── docs/
 │   ├── STYLE_GUIDE.md         노트북·코드 작성 규칙
 │   ├── VISUAL_GUIDE.md        용도별 시각화 도구 선택

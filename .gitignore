@@ -10,3 +10,6 @@ __pycache__/
 *.safetensors
 *.onnx
 episodes/*/data/large/
+
+# 검토용 HTML (scripts/render_review.py 결과)
+review/

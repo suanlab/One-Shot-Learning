@@ -2,26 +2,80 @@ name: 노트북 실행 검사
 
 on:
   pull_request:
-    paths: ["episodes/**"]
   push:
     branches: [main]
-    paths: ["episodes/**"]
+    paths:
+      - "episodes/**"
+      - "examples/**"
+      - "templates/**"
+      - "scripts/**"
+      - "tests/**"
+      - "suanviz.py"
+      - "pyproject.toml"
+      - ".github/workflows/**"
+  workflow_dispatch:
+    inputs:
+      all:
+        description: "모든 편의 노트북을 실행합니다"
+        type: boolean
+        default: false
 
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # 바뀐 파일을 찾으려면 이전 커밋이 필요합니다
+
       - uses: astral-sh/setup-uv@v5
+
       - name: 공통 패키지 설치
-        run: uv sync --group dev
-      - name: Colab 표시 규칙 검사 (제목 셀 분리, 물결표 띄어쓰기)
-        run: uv run scripts/colab_format.py --check episodes templates README.md docs
-      - name: 변경된 편의 노트북 실행
         run: |
-          for nb in $(git diff --name-only HEAD~1 -- 'episodes/*/notebook*.ipynb' || true); do
+          uv sync --group dev
+          uv run playwright install --with-deps chromium
+
+      - name: Colab 표시 규칙 검사 (제목 셀 분리, 물결표 띄어쓰기, 그림 셀 감춤)
+        run: uv run scripts/colab_format.py --check episodes templates examples README.md docs
+
+      - name: suanviz 부품 검사 (안전한 HTML, 브라우저 렌더링, 타이머, 키보드)
+        run: uv run pytest tests -q
+
+      - name: 실행할 노트북 고르기
+        id: pick
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base="${{ github.event.pull_request.base.sha }}"
+          else
+            base="${{ github.event.before }}"
+          fi
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            base="$(git rev-list --max-parents=0 HEAD | tail -1)"
+          fi
+          changed="$(git diff --name-only "$base" HEAD)"
+          echo "바뀐 파일:"; echo "$changed"
+          {
+            # 바뀐 편의 노트북
+            echo "$changed" | grep -E '^episodes/[^/]+/' | cut -d/ -f1-2 | sort -u | while read d; do
+              ls "$d"/notebook*.ipynb 2>/dev/null; done
+            # suanviz나 템플릿이 바뀌면 예제와 가장 최근 편을 함께 실행합니다
+            if echo "$changed" | grep -qE '^(suanviz\.py|templates/|examples/)'; then
+              ls examples/*.ipynb; ls -d episodes/*/ | sort | tail -1 | xargs -I{} sh -c 'ls {}notebook*.ipynb'
+            fi
+            if [ "${{ inputs.all }}" = "true" ]; then ls episodes/*/notebook*.ipynb examples/*.ipynb; fi
+          } | sort -u > notebooks.txt
+          echo "실행할 노트북:"; cat notebooks.txt
+
+      - name: 노트북 실행
+        run: |
+          status=0
+          while read nb; do
+            [ -f "$nb" ] || continue
             dir=$(dirname "$nb")
             if [ -s "$dir/requirements.txt" ]; then uv pip install -r "$dir/requirements.txt"; fi
-            uv run pytest --nbmake "$nb" --nbmake-timeout=900
-          done
+            echo "::group::$nb"
+            uv run pytest --nbmake "$nb" --nbmake-timeout=900 || status=1
+            echo "::endgroup::"
+          done < notebooks.txt
+          exit $status
