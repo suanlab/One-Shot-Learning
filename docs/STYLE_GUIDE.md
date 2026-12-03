@@ -68,6 +68,6 @@
 
 - 편 폴더: `NN-영문-이름` (예: `01-computer-intro`)
 - 노트북: `notebook.ipynb` 하나만 둡니다. 보조 노트북이 필요하면 `notebook-부제.ipynb`
-- 슬라이드: `scripts/make_slides.py`로 만든 `slides/NN-영문-이름.pptx`(저장소에 올리지 않음)와 공개용 `slides/NN-영문-이름.pdf`
-- 슬라이드 템플릿: `templates/slides/SuanLab Template v3.pptx` (각자 복사해 둠, 저장소에 올리지 않음)
+- 슬라이드: `scripts/make_slides.py`로 만든 HTML 덱 `slides/NN-영문-이름.html`(파일 하나, 저장소에 올리지 않음)과 인쇄용 `slides/NN-영문-이름.pdf`
+- 덱 디자인: 1280×720 무대, 채널 색(navy · sky · purple · yellow)과 육각형 S 로고, 챕터 슬라이드는 어두운 남색, 그림은 suanviz 출력을 그대로 넣어 움직임
 - 슬라이드로 잘 옮겨지게 하려면: 챕터 안에서 `###` 소제목 하나가 슬라이드 한 장이 되도록 쓰고, 글머리표는 7줄 이내로 둡니다

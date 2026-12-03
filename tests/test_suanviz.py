@@ -201,14 +201,56 @@ def test_browser_keyboard_steps(browser):
     assert pg.inner_text(".caption").startswith("2.")
 
 
-def test_make_slides_when_template_available(tmp_path):
-    """SuanLab 슬라이드 템플릿이 있을 때만 돕니다 (템플릿은 저장소에 올리지 않음)."""
-    import subprocess
-    root = Path(__file__).resolve().parents[1]
-    if not list((root / "templates" / "slides").glob("*.pptx")):
-        pytest.skip("templates/slides/에 템플릿이 없습니다")
-    out = tmp_path / "s.pptx"
-    subprocess.run([sys.executable, str(root / "scripts/make_slides.py"), str(root / "episodes/01-computer-intro"),
-                    "-o", str(out)], check=True)
-    from pptx import Presentation
-    assert len(Presentation(str(out)).slides) > 30
+def _slides_notebook(path):
+    """그림 셀(저장된 출력)과 코드 셀이 있는 작은 강의 노트북."""
+    import nbformat
+    from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook, new_output
+    fig = new_code_cell('#@title 그림: 세 단계 { display-mode: "form" }\nsv.pipeline(...)',
+                        metadata={"cellView": "form", "tags": ["hide-input"]},
+                        outputs=[new_output("display_data", data={"text/html": sv.pipeline(
+                            [dict(title=t, desc=f"{t} 설명") for t in ("입력", "처리", "출력")]).data})])
+    code = new_code_cell("# 더하기\nprint(1 + 2)", outputs=[new_output("stream", name="stdout", text="3\n")])
+    nb = new_notebook(cells=[
+        new_markdown_cell("# #99 테스트 한번에 끝내기\n**0단계 · 시험**"),
+        new_markdown_cell("## 학습 목표\n- 슬라이드를 만든다"),
+        new_markdown_cell("## 첫 챕터\n<!-- chapter: 1 -->\n> **이 챕터의 핵심**: 핵심 문장입니다.\n\n"
+                          "### 요점\n- **굵게** 첫째\n- `code` 둘째\n\n설명 문단은 노트로 갑니다."),
+        fig, code,
+        new_markdown_cell("## 정리\n<!-- chapter: 2 -->\n| 개념 | 뜻 |\n|---|---|\n| 비트 | 0 또는 1 |"),
+    ])
+    nbformat.write(nb, path)
+
+
+def test_make_slides_html(tmp_path, browser):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import make_slides
+    nb = tmp_path / "notebook.ipynb"
+    _slides_notebook(nb)
+    out = make_slides.build(nb, tmp_path / "deck.html", run=False)
+    html = out.read_text(encoding="utf-8")
+    assert html.count("<section ") >= 8
+    pg = browser.new_page(viewport={"width": 1280, "height": 800})
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto(out.as_uri())
+    n = pg.evaluate("SuanDeck.N")
+    fig = next(i for i in range(n) if pg.evaluate(f"SuanDeck.go({i}),!!document.querySelector('section.active .fig')"))
+    pg.wait_for_timeout(400)
+    assert pg.locator("section.active .fig-host .sv").count() == 1
+    assert pg.evaluate("document.querySelector('section.active .fig-host .sv')._svStep.cur") == 0
+    pg.keyboard.press("ArrowRight")           # 그림의 단계가 먼저 넘어갑니다
+    pg.keyboard.press("ArrowRight")
+    assert pg.evaluate("SuanDeck.cur") == fig
+    assert pg.evaluate("document.querySelector('section.active .fig-host .sv')._svStep.cur") == 2
+    pg.keyboard.press("ArrowRight")           # 마지막 단계 다음은 다음 슬라이드
+    assert pg.evaluate("SuanDeck.cur") == fig + 1
+    assert pg.evaluate(f"document.querySelectorAll('.deck>section')[{fig}].querySelector('.fig-host').childElementCount") == 0
+    pg.keyboard.press("n")
+    assert pg.is_visible("#notes") and "print(1 + 2)" in pg.inner_text("#notes")
+    pg.emulate_media(reduced_motion="reduce")
+    for i in range(n):                        # 어떤 슬라이드도 넘치지 않습니다
+        pg.evaluate(f"SuanDeck.go({i})")
+        pg.wait_for_timeout(600 if i == fig else 100)
+        assert pg.evaluate("(()=>{const b=document.querySelector('section.active .sb');return !b||b.scrollHeight<=b.clientHeight+2})()"), i
+    assert not errs
+    pg.close()

@@ -1,77 +1,66 @@
-"""강의 노트북으로 SuanLab 템플릿 슬라이드(.pptx) 초안을 만듭니다. PDF도 함께 만들 수 있습니다.
+"""강의 노트북으로 HTML 슬라이드 덱을 만듭니다. 파일 하나로 열리고, 그림은 살아 움직입니다.
 
 사용법:
     uv run scripts/make_slides.py episodes/01-computer-intro
-    uv run scripts/make_slides.py episodes/01-computer-intro --pdf          # LibreOffice가 있으면 PDF도
-    uv run scripts/make_slides.py episodes/01-computer-intro --template "D:/SuanLab Template v3.pptx"
+    uv run scripts/make_slides.py episodes/01-computer-intro --pdf        # 인쇄용 PDF도 (Chromium)
+    uv run scripts/make_slides.py episodes/01-computer-intro --no-exec    # 노트북에 저장된 출력을 그대로 씀
 
-템플릿 찾는 순서: --template → 환경 변수 SUANLAB_SLIDE_TEMPLATE → templates/slides/*.pptx
-(템플릿 파일은 저장소에 올리지 않습니다. templates/slides/에 복사해 두세요.)
+결과: episodes/NN-name/slides/NN-name.html  (저장소에는 올리지 않습니다)
+
+덱 조작
+- → · Space · PageDown · 클릭(오른쪽): 다음. 단계가 있는 그림은 단계를 먼저 넘기고, 마지막 단계에서 다음 슬라이드로
+- ← · PageUp · 클릭(왼쪽 28%): 이전   Home · End: 처음 · 끝
+- N: 발표자 노트   H: 상단 바 숨기기 (녹화용)   F: 전체 화면   #s12: 12번 슬라이드로 바로
+- 인쇄(Ctrl+P)하면 한 장에 한 슬라이드씩, 그림은 마지막 단계의 모습으로 나옵니다
 
 노트북에서 슬라이드로 옮기는 규칙
-- 표지: 템플릿 1번 슬라이드에 편 제목과 「#NN · One-Shot Learning 2027 · 단계」
-- 목차: 챕터 이름 (두 단)
-- 이 강의에서 만들 것 · 학습 목표: 한 장
-- 챕터(`## 제목` + `<!-- chapter -->`): 섹션 슬라이드, 「이 챕터의 핵심」 문장을 부제로
-- `###` 소제목마다: 글머리표 슬라이드 (7줄이 넘으면 나눔), 표는 표 슬라이드
-- 그림 셀(코드를 감춘 셀): 그림 슬라이드. 단계가 있는 그림은 마지막 단계의 모습을 넣고, 단계 설명은 발표자 노트로
-- 코드 셀: 코드 슬라이드 (출력도 함께). 확인용 assert 셀은 넣지 않음
+- 표지 → 목차 → 이 강의에서 만들 것 · 학습 목표
+- 챕터(`## 제목` + `<!-- chapter -->`): 어두운 챕터 슬라이드, 「이 챕터의 핵심」 문장을 부제로
+- `###` 소제목마다 글머리표 슬라이드 (6줄이 넘으면 나눔), 표는 표 슬라이드
+- 그림 셀(코드를 감춘 셀): 그림 슬라이드에 suanviz 출력을 그대로 넣음. 단계 설명은 발표자 노트로
+- 코드 셀: 코드와 실행 결과를 나란히. 확인용 assert 셀은 넣지 않음
 - 문단 설명과 「더 깊이」 안내는 발표자 노트로
-- 정리 · 퀴즈 · 연습문제 · 다음 편 예고, 마지막에 템플릿의 채널 슬라이드
-슬라이드는 초안입니다. PowerPoint에서 다듬어 쓰세요.
 """
 import argparse
-import base64
-import copy
-import os
+import functools
+import html
+import json
 import re
-import shutil
-import subprocess
-import tempfile
 from pathlib import Path
 
 import nbformat
-from pptx import Presentation
-from pptx.dml.color import RGBColor
-from pptx.enum.shapes import MSO_SHAPE
-from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
-from pptx.oxml.ns import qn
-from pptx.util import Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
-NAVY, SKY, PURPLE, INK, GRAY = (RGBColor(0x00, 0x30, 0x96), RGBColor(0x42, 0x7E, 0xF0), RGBColor(0x6D, 0x31, 0x9E),
-                                RGBColor(0x1A, 0x1F, 0x36), RGBColor(0x55, 0x5D, 0x70))
-MAX_BULLETS, MAX_CHARS, MAX_CODE = 7, 420, 18
-
-# 템플릿 레이아웃 이름 (SuanLab Template v3)
-L_TOC, L_SECTION, L_CONTENT, L_TITLE_ONLY = "Two Content", "1_Section Header", "Title and Content", "Title Only"
+MAX_BULLETS, MAX_CHARS, MAX_CODE, MAX_OUT = 6, 330, 26, 14
 
 
 # ---------------------------------------------------------------- 노트북 읽기
 
-def md_inline(text: str):
-    """**굵게**, `코드`, [링크](url)를 (글자, 굵게, 코드) 조각으로 나눕니다."""
-    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
-    text = re.sub(r"<[^>]+>", "", text)
+def md_html(text: str) -> str:
+    """한 줄 마크다운(**굵게**, `코드`, [링크](url))을 HTML로 바꿉니다."""
+    text = re.sub(r"<(?!/?(?:b|i|br|sub|sup)\b)[^>]+>", "", text)
     out = []
-    for part in re.split(r"(\*\*[^*]+\*\*|`[^`]+`)", text):
+    for part in re.split(r"(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))", text):
         if not part:
             continue
         if part.startswith("**"):
-            out.append((part[2:-2], True, False))
+            out.append(f"<b>{html.escape(part[2:-2])}</b>")
         elif part.startswith("`"):
-            out.append((part[1:-1], False, True))
+            out.append(f"<code>{html.escape(part[1:-1])}</code>")
+        elif part.startswith("["):
+            m = re.fullmatch(r"\[([^\]]+)\]\(([^)]+)\)", part)
+            out.append(f'<a href="{html.escape(m.group(2))}" target="_blank" rel="noopener">{html.escape(m.group(1))}</a>')
         else:
-            out.append((part, False, False))
-    return out
+            out.append(html.escape(part))
+    return "".join(out).strip()
 
 
 def plain(text: str) -> str:
-    return "".join(t for t, _, _ in md_inline(text)).strip()
+    return re.sub(r"<[^>]+>", "", html.unescape(md_html(text))).strip()
 
 
 def parse_md_block(src: str):
-    """마크다운 덩어리 하나를 bullets(level, text) / table / notes로 나눕니다."""
+    """마크다운 덩어리 하나를 bullets(level, text) / tables / notes로 나눕니다."""
     bullets, tables, notes, cur_table = [], [], [], None
     for line in src.split("\n"):
         s = line.rstrip()
@@ -82,24 +71,22 @@ def parse_md_block(src: str):
             if cur_table is None:
                 cur_table = []
                 tables.append(cur_table)
-            cur_table.append([plain(c) for c in cells])
+            cur_table.append(cells)
             continue
         cur_table = None
+        ans = re.search(r"<summary>.*?</summary>(.*?)</details>", s)
         m = re.match(r"^(\s*)(?:[-*]|\d+\.)\s+(.*)", s)
         if m and not s.lstrip().startswith("<details"):
-            level = min(2, len(m.group(1)) // 2)
+            level = min(1, len(m.group(1)) // 2)
             item = re.sub(r"<details>.*", "", m.group(2)).strip()
             if item and not re.fullmatch(r"\[[ x]\]\s*", item):
                 bullets.append((level, re.sub(r"^\[[ x]\]\s*", "", item)))
-            ans = re.search(r"<summary>.*?</summary>(.*?)</details>", s)
             if ans:
                 notes.append("정답: " + plain(ans.group(1)))
             continue
-        ans = re.search(r"<summary>.*?</summary>(.*?)</details>", s)
         if ans:
             notes.append("정답: " + plain(ans.group(1)))
-            continue
-        if s.startswith(">"):
+        elif s.startswith(">"):
             notes.append(plain(s.lstrip("> ")))
         elif s.strip() and not s.startswith("<!--") and not s.startswith("#"):
             notes.append(plain(s))
@@ -117,8 +104,7 @@ def chapter_items(nb):
             m = re.search(r"\*\*(.+?)\*\*", c.source)
             stage = m.group(1) if m else ""
             break
-    intro = {}
-    items, in_ch = [], False
+    intro, items, in_ch = {}, [], False
     for i, c in enumerate(cells):
         src = c.source
         if c.cell_type == "markdown":
@@ -135,7 +121,7 @@ def chapter_items(nb):
                 if title.startswith("실습 프로젝트: {{"):
                     title = "실습 프로젝트"
                 items.append(dict(kind="section" if "<!-- chapter" in src else "heading", title=title,
-                                  sub=plain(core.group(1)) if core else ""))
+                                  sub=core.group(1).strip() if core else ""))
                 body = src.split("\n", 1)[1] if "\n" in src else ""
                 body = re.sub(r"<!--.*?-->", "", body)
                 body = re.sub(r">\s*\*\*이 챕터의 핵심\*\*:.*", "", body)
@@ -165,8 +151,6 @@ def chapter_items(nb):
     return head, stage, intro, items
 
 
-# ---------------------------------------------------------------- 실행과 그림 캡처
-
 def execute(nb, path: Path):
     from nbclient import NotebookClient
 
@@ -174,383 +158,542 @@ def execute(nb, path: Path):
                    resources={"metadata": {"path": str(path.parent)}}).execute()
 
 
-def capture_figures(nb, cells, workdir: Path) -> dict:
-    """그림 셀의 출력을 PNG로 만듭니다. 단계가 있는 그림은 마지막 단계까지 넘긴 모습을 찍습니다."""
-    out, todo = {}, []
-    for i in cells:
-        outs = nb.cells[i].get("outputs", [])
-        html = next((o["data"]["text/html"] for o in outs if "text/html" in o.get("data", {})), None)
-        png = next((o["data"]["image/png"] for o in outs if "image/png" in o.get("data", {})), None)
-        if html:
-            todo.append((i, html))
-        elif png:
-            p = workdir / f"fig{i}.png"
-            p.write_bytes(base64.b64decode(png))
-            out[i] = (p, "")
-    if not todo:
-        return out
+def figure_html(cell) -> tuple[str, str]:
+    """그림 셀의 출력을 (슬라이드에 넣을 HTML, 발표자 노트)로 돌려줍니다."""
+    for o in cell.get("outputs", []):
+        d = o.get("data", {})
+        if "text/html" in d:
+            h = d["text/html"]
+            h = "".join(h) if isinstance(h, list) else h
+            notes = ""
+            fb = re.search(r'<ol class="fb">(.*?)</ol>', h, re.S)
+            if fb:
+                notes = "\n".join(re.sub(r"<[^>]+>", "", html.unescape(x)).strip()
+                                  for x in re.findall(r"<li>(.*?)</li>", fb.group(1), re.S))
+            if 'class="btn ghost toggle"' in h:        # 단계 그림은 발표자가 넘깁니다
+                h = h.replace('"autoplay": true', '"autoplay": false').replace('"repeat": true', '"repeat": false')
+            return h, notes
+        if "image/png" in d:
+            return f'<img class="png" alt="" src="data:image/png;base64,{d["image/png"]}">', ""
+    return "", ""
+
+
+def code_output(cell, limit=MAX_OUT) -> tuple[str, str]:
+    """(텍스트 결과, 그림 결과 HTML)."""
+    texts, img = [], ""
+    for o in cell.get("outputs", []):
+        d = o.get("data", {})
+        if o.get("output_type") == "stream":
+            texts.append(o.get("text", ""))
+        elif "image/png" in d:
+            img = f'<img class="png" alt="" src="data:image/png;base64,{d["image/png"]}">'
+        elif "text/plain" in d and "text/html" not in d:
+            texts.append(d["text/plain"])
+        elif o.get("output_type") == "error":
+            texts.append(f'{o.get("ename")}: {o.get("evalue")}')
+    lines = "".join(texts).rstrip("\n").split("\n") if texts else []
+    return "\n".join(lines[:limit] + (["…"] if len(lines) > limit else [])), img
+
+
+# ---------------------------------------------------------------- 슬라이드 조각
+
+def highlight(src: str) -> str:
+    try:
+        from pygments import highlight as hl
+        from pygments.formatters import HtmlFormatter
+        from pygments.lexers import PythonLexer
+        return hl(src, PythonLexer(), HtmlFormatter(nowrap=True))
+    except ImportError:
+        return html.escape(src)
+
+
+@functools.lru_cache(maxsize=None)
+def logo_svg(cls="lg") -> str:
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("suanviz", ROOT / "suanviz.py")
+    sv = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sv)
+    return sv._logo_svg(48, cls).replace('style="width:48px;height:48px" ', "")
+
+
+def header(title, sub=""):
+    return (f'<header class="sh"><h2 class="st">{md_html(title)}</h2>'
+            + (f'<div class="ss">{md_html(sub)}</div>' if sub else "") + "</header>")
+
+
+def ul(items):
+    return '<ul class="pts">' + "".join(
+        f'<li class="l{lvl}">{md_html(t)}</li>' for lvl, t in items) + "</ul>"
+
+
+def table_html(rows):
+    rows = [r for r in rows if any(x.strip() for x in r)]
+    head, body = rows[0], rows[1:]
+    return ('<table class="tbl"><thead><tr>' + "".join(f"<th>{md_html(c)}</th>" for c in head)
+            + "</tr></thead><tbody>" + "".join(
+                "<tr>" + "".join(f"<td>{md_html(c)}</td>" for c in r) + "</tr>" for r in body) + "</tbody></table>")
+
+
+def chunks(items):
+    out, cur, n = [], [], 0
+    for it in items:
+        if cur and (len(cur) >= MAX_BULLETS or n + len(it[1]) > MAX_CHARS) and it[0] == 0:
+            out.append(cur)
+            cur, n = [], 0
+        cur.append(it)
+        n += len(it[1])
+    if cur:
+        out.append(cur)
+    return out
+
+
+def keywords(title: str, n=2):
+    words = [w for w in re.split(r"[\s:·,()「」/]+", title) if 1 < len(w) <= 5 and w not in ("한번에", "끝내기")]
+    return words[:n]
+
+
+def code_title(src: str, fallback: str) -> tuple[str, str]:
+    lines = src.rstrip("\n").split("\n")
+    if lines and lines[0].startswith("#"):
+        return lines[0].lstrip("# ").strip()[:48], "\n".join(lines[1:]).lstrip("\n")
+    return fallback, src.rstrip("\n")
+
+
+# ---------------------------------------------------------------- 덱 만들기
+
+class Deck:
+    def __init__(self):
+        self.slides = []      # dict(kind, html, notes, ch, title)
+        self.ch = -1
+        self.chapters = []
+
+    def add(self, kind, body, notes=(), title=""):
+        notes = [n for n in (notes if isinstance(notes, (list, tuple)) else [notes]) if n]
+        self.slides.append(dict(kind=kind, html=body, notes="\n".join(notes), ch=self.ch, title=title))
+
+    def cover(self, ep, title, stage, chapters):
+        words = [ep] + keywords(title)
+        chips = "".join(f"<span>{html.escape(c)}</span>" for c in chapters)
+        self.add("cover", (
+            f'<canvas class="bgc" data-fx="field" aria-hidden="true"></canvas>'
+            f'<canvas class="mor" data-fx="morph" data-words="{html.escape(json.dumps(words, ensure_ascii=False))}" aria-hidden="true"></canvas>'
+            f'<div class="cv-brand an">{logo_svg("lg w")}<div><a href="https://suanlab.com" target="_blank" rel="noopener">SuanLab</a>'
+            '<i>·</i><a href="https://www.youtube.com/@suanlab" target="_blank" rel="noopener">'
+            '<span class="k1">이수안</span> <span class="k2">컴퓨터</span> <span class="k3">연구소</span></a></div></div>'
+            f'<div class="kick an">한번에 끝내기 · One-Shot Learning 2027</div>'
+            f'<h1 class="an"><span class="ep">{html.escape(ep)}</span>{html.escape(title)}</h1>'
+            f'<div class="cv-sub an">{html.escape(stage)}</div><div class="acc an"></div>'
+            f'<div class="chips an">{chips}</div><div class="stripe"><i></i><i></i><i></i></div>'), title=title)
+
+    def toc(self, chapters):
+        rows = "".join(f'<li><em>{k + 1:02d}</em><span>{html.escape(t)}</span></li>' for k, t in enumerate(chapters))
+        self.add("c", header("목차", f"챕터 {len(chapters)}개 · 처음부터 끝까지 한 편에") +
+                 f'<div class="sb"><ol class="toc">{rows}</ol></div>', title="목차")
+
+    def goals(self, intro):
+        cards = []
+        for key, cls in (("이 강의에서 만들 것", "make"), ("학습 목표", "goal")):
+            if key in intro:
+                cards.append(f'<div class="card {cls}"><div class="ch">{key}</div><div class="cb">'
+                             + ul([(0, t) for _, t in intro[key][0]]) + "</div></div>")
+        if cards:
+            self.add("c", header("이 강의에서 만들 것과 학습 목표") +
+                     f'<div class="sb"><div class="cards c{len(cards)}">{"".join(cards)}</div></div>', title="학습 목표")
+
+    def section(self, title, sub):
+        self.ch += 1
+        self.chapters.append(title)
+        words = [f"{self.ch + 1:02d}"] + keywords(title)
+        self.add("part", (
+            '<canvas class="bgc" data-fx="field" aria-hidden="true"></canvas>'
+            f'<canvas class="mor" data-fx="morph" data-words="{html.escape(json.dumps(words, ensure_ascii=False))}" aria-hidden="true"></canvas>'
+            f'<div class="kick an">챕터 {self.ch + 1:02d}</div><h1 class="an">{md_html(title)}</h1>'
+            + (f'<div class="cv-sub an">{md_html(sub)}</div>' if sub else "") + '<div class="acc an"></div>'),
+            title=title)
+
+    def bullets(self, title, items, notes=()):
+        parts = chunks(items)
+        for k, part in enumerate(parts):
+            t = title + (f" ({k + 1}/{len(parts)})" if len(parts) > 1 else "")
+            self.add("c", header(t) + f'<div class="sb">{ul(part)}</div>', notes if k == 0 else (), title=t)
+
+    def table(self, title, rows, notes=()):
+        if rows:
+            self.add("c", header(title) + f'<div class="sb">{table_html(rows)}</div>', notes, title=title)
+
+    def figure(self, title, fig, notes=()):
+        self.add("c", header(title) +
+                 f'<div class="sb"><div class="fig"><template><div class="figbox">{fig}</div></template><div class="fig-host"></div></div></div>',
+                 notes, title=title)
+
+    def code(self, title, src, output, img, notes=()):
+        lines = src.split("\n")
+        shown = lines[:MAX_CODE] + (["# …"] if len(lines) > MAX_CODE else [])
+        size = "" if len(shown) <= 14 else " sm" if len(shown) <= 20 else " xs"
+        code = f'<pre class="code{size}"><span class="lb">Python</span>{highlight(chr(10).join(shown))}</pre>'
+        res = ""
+        if output or img:
+            res = ('<div class="out"><span class="lb">실행 결과</span>'
+                   + (f"<pre>{html.escape(output)}</pre>" if output else "") + img + "</div>")
+        self.add("c", header(title) + f'<div class="sb"><div class="codewrap{" two" if res else ""}">{code}{res}</div></div>',
+                 list(notes) + ["코드 전체:\n" + src], title=title)
+
+    def end(self, ep, title, nxt=""):
+        self.add("end", (
+            '<canvas class="bgc" data-fx="field" aria-hidden="true"></canvas>'
+            f'<div class="cv-brand an">{logo_svg("lg w")}<div><a href="https://suanlab.com" target="_blank" rel="noopener">SuanLab</a>'
+            '<i>·</i><a href="https://www.youtube.com/@suanlab" target="_blank" rel="noopener">'
+            '<span class="k1">이수안</span> <span class="k2">컴퓨터</span> <span class="k3">연구소</span></a></div></div>'
+            f'<div class="kick an">{html.escape(ep)} · 끝</div><h1 class="an">{html.escape(title)}</h1>'
+            + (f'<div class="cv-sub an">다음 편 · {md_html(nxt)}</div>' if nxt else "")
+            + '<div class="acc an"></div><div class="cv-by an">구독과 좋아요 · youtube.com/@suanlab · suanlab.com</div>'
+            '<div class="stripe"><i></i><i></i><i></i></div>'), title="끝")
+
+
+def build_deck(nb) -> tuple[Deck, str, str]:
+    head, stage, intro, items = chapter_items(nb)
+    ep, title = (head.split(" ", 1) + [""])[:2]
+    deck = Deck()
+    deck.cover(ep, title, stage, [it["title"] for it in items if it["kind"] == "section"])
+    deck.toc([it["title"] for it in items if it["kind"] == "section"])
+    deck.goals(intro)
+    last_title, pending, nxt = "", [], ""
+    for n_it, it in enumerate(items):
+        k = it["kind"]
+        if k == "section":
+            deck.section(it["title"], it["sub"])
+            last_title = it["title"]
+        elif k == "heading":
+            last_title = it["title"]
+        elif k == "md":
+            m = re.search(r"다음 편[^\n]*?[:：]\s*(.+)", it["src"])
+            if m:
+                nxt = plain(m.group(1))[:60]
+            bullets, tables, notes = parse_md_block(it["src"])
+            t = it["title"] or last_title
+            if bullets:
+                deck.bullets(t, bullets, pending + notes)
+                notes, pending = [], []
+            for tb in tables:
+                deck.table(t, tb, pending + notes)
+                notes, pending = [], []
+            if not bullets and not tables and notes:
+                nxt_kind = items[n_it + 1]["kind"] if n_it + 1 < len(items) else ""
+                short = [n for n in notes if len(n) < 160][:5]
+                if nxt_kind in ("figure", "code"):
+                    pending = notes          # 그림·코드 앞의 안내 문장은 그 슬라이드의 노트로
+                elif short and it["title"] != last_title:
+                    deck.bullets(t, [(0, n) for n in short], notes)
+        elif k == "figure":
+            fig, fnotes = figure_html(nb.cells[it["cell"]])
+            if fig:
+                deck.figure(it["title"], fig, pending + ([fnotes] if fnotes else []))
+                pending = []
+        elif k == "code":
+            t, body = code_title(it["src"], last_title)
+            out, img = code_output(nb.cells[it["cell"]])
+            deck.code(t, body, out, img, pending)
+            pending = []
+    deck.end(ep, title, nxt)
+    return deck, ep, title
+
+
+# ---------------------------------------------------------------- HTML
+
+CSS = r"""
+:root{--sky:#427EF0;--navy:#003096;--navy-dk:#001A5C;--purple:#6D319E;--violet:#A842EA;--yellow:#FCC000;--gray:#A2A2A2;
+--ink:#1A1F36;--soft:#555D70;--tint:#EEF4FE;--line:#CFDDFB;--line2:#E3E9F6;--bg:#fff;--bg-soft:#F4F7FD;--code-bg:#0B1A3F;--code-fg:#E6ECFA;--sc:1}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg-soft);color:var(--ink);
+font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.topbar{position:fixed;inset:0 0 auto 0;height:56px;z-index:100;background:var(--bg);border-bottom:1px solid var(--line2);padding:0 18px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;white-space:nowrap;text-decoration:none}
+.brand svg{width:30px;height:30px}.brand .sl{color:var(--navy)}.brand i{color:var(--gray);font-style:normal}
+.k1{color:var(--sky)}.k2{color:var(--navy)}.k3{color:var(--purple)}
+.tb-title{color:var(--soft);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tb-nav{margin-left:auto;display:flex;gap:7px;align-items:center;flex-shrink:0}
+.tb-stat{font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums;margin-right:4px}.tb-stat b{color:var(--ink)}
+.btn{background:none;border:1px solid var(--line);color:var(--soft);padding:6px 11px;border-radius:7px;font:inherit;font-size:12px;cursor:pointer}
+.btn:hover,.btn:focus-visible{border-color:var(--sky);color:var(--navy);outline:none}.btn.on{background:var(--tint);color:var(--navy);border-color:var(--sky)}
+.prog{position:fixed;top:56px;left:0;right:0;height:3px;background:var(--line2);z-index:50}.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sky),var(--navy));transition:width .25s}
+.deck{position:fixed;inset:59px 0 0 0;overflow:hidden}
+body.clean .topbar,body.clean .prog{display:none}body.clean .deck{inset:0}
+.deck>section{position:absolute;top:50%;left:50%;width:1280px;height:720px;padding:44px 64px 74px;background:var(--bg);overflow:hidden;
+box-shadow:0 8px 32px rgba(0,48,150,.12);border-radius:6px;transform:translate(-50%,-50%) scale(var(--sc));display:none;flex-direction:column}
+.deck>section.active{display:flex}
+canvas{display:block}.bgc{position:absolute;inset:0;width:100%;height:100%}.mor{position:absolute;right:30px;bottom:70px;width:560px;height:280px}
+.lbar{position:absolute;left:0;top:0;bottom:0;width:8px;background:linear-gradient(var(--sky),var(--navy) 60%,var(--purple))}
+.wm{position:absolute;top:24px;right:30px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;color:var(--navy);opacity:.9}.wm svg{width:24px;height:24px}
+.num{position:absolute;bottom:20px;right:30px;font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}.num b{color:var(--ink)}
+.rail{position:absolute;left:64px;right:130px;bottom:20px;display:flex;gap:5px;align-items:flex-end}
+.rail span{flex:1;min-width:0}.rail em{display:block;font-style:normal;font-size:11px;color:var(--sky);font-weight:700;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;visibility:hidden}
+.rail .now{flex:3}.rail .now em{visibility:visible}.rail i{display:block;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--sky) calc(var(--f)*100%),var(--line2) 0)}
+.sh{margin-bottom:20px;padding-right:130px}
+.st{margin:0;font-size:34px;line-height:1.22;font-weight:800;color:var(--navy);letter-spacing:-.6px}
+.ss{font-size:18px;color:var(--soft);margin-top:8px}
+.sb{flex:1;min-height:0;display:flex;flex-direction:column}
+b{font-weight:800;color:var(--navy)}
+code{font-family:'JetBrains Mono',Consolas,monospace;font-size:.88em;background:var(--tint);color:var(--purple);border-radius:5px;padding:1px 6px}
+.pts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.pts li{position:relative;padding:10px 16px 10px 36px;font-size:23px;line-height:1.5;border-radius:10px;border-left:4px solid transparent}
+.pts li::before{content:"";position:absolute;left:14px;top:24px;width:9px;height:9px;border-radius:50%;background:var(--sky)}
+.pts li.l1{margin-left:34px;font-size:20px;color:var(--soft);padding-top:4px;padding-bottom:4px}.pts li.l1::before{background:none;border:2px solid var(--gray);width:7px;height:7px;top:17px}
+.pts li:nth-child(odd):not(.l1){background:var(--bg-soft)}
+.tbl{width:100%;border-collapse:collapse;font-size:19px}
+.tbl th{background:var(--navy);color:#fff;text-align:left;padding:11px 15px;font-weight:700;font-size:16px}
+.tbl th:first-child{border-radius:9px 0 0 0}.tbl th:last-child{border-radius:0 9px 0 0}
+.tbl td{padding:11px 15px;border-bottom:1px solid var(--line2);line-height:1.45;vertical-align:top}
+.tbl tr:nth-child(even) td{background:var(--tint)}.tbl td:first-child{font-weight:700;color:var(--navy)}
+.toc{list-style:none;margin:0;padding:0;columns:2;column-gap:40px}
+.toc li{break-inside:avoid;display:flex;gap:16px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line2);font-size:22px;font-weight:600}
+.toc em{font-style:normal;font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--sky);font-size:18px}
+.cards{display:grid;gap:22px}.c1{grid-template-columns:1fr}.c2{grid-template-columns:1fr 1fr}
+.card{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.card .ch{color:#fff;font-weight:800;font-size:20px;padding:13px 20px;background:var(--navy)}.card.goal .ch{background:var(--purple)}
+.card .cb{padding:14px 16px}.card .pts li{font-size:19px;padding:6px 12px 6px 30px;background:none!important}.card .pts li::before{left:10px;top:17px}
+.fig{flex:1;min-height:0;position:relative}
+.fig-host{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
+.fig-host>*{transform-origin:top center;width:100%;flex:none;margin:0!important}.fig-host .sv>.title{display:none}.figbox{overflow:hidden}.figbox img{max-width:100%;height:auto}.figbox>.png{display:block;margin:0 auto}.fig-host>img.png,.out img.png{width:auto;max-width:100%;max-height:100%;object-fit:contain}
+.codewrap{flex:1;min-height:0;display:flex;gap:22px;align-items:flex-start}.codewrap>*{max-height:100%}.codewrap.two>pre.code{flex:1.45}
+pre{margin:0;position:relative}
+.code{flex:1;min-width:0;background:var(--code-bg);color:var(--code-fg);border-radius:14px;padding:38px 24px 20px;font:400 19px/1.62 'JetBrains Mono',Consolas,monospace;white-space:pre-wrap;overflow:hidden;border-left:5px solid var(--yellow)}
+.code.sm{font-size:16px}.code.xs{font-size:13.5px;line-height:1.5}
+.lb{position:absolute;top:10px;left:24px;font:700 11px 'Noto Sans KR',sans-serif;letter-spacing:2px;color:var(--yellow);text-transform:uppercase}
+.out{flex:1;min-width:0;background:var(--bg-soft);border:1px solid var(--line);border-radius:14px;padding:38px 20px 18px;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+.out .lb{color:var(--purple)}.out pre{font:400 16px/1.55 'JetBrains Mono',Consolas,monospace;white-space:pre-wrap;color:var(--ink)}
+.code .k,.code .kn,.code .kc,.code .kd,.code .ow{color:#7FB0FF;font-weight:600}.code .s,.code .s1,.code .s2,.code .sa,.code .si,.code .se{color:#FFD666}
+.code .sd{color:#B9C3DA}.code .c,.code .c1,.code .cm,.code .ch{color:#8B97B5;font-style:italic}.code .mi,.code .mf,.code .mh{color:#D3A6FF}
+.code .nf,.code .fm{color:#8FE3C8}.code .nb,.code .bp{color:#9CC0FF}.code .nc{color:#8FE3C8;font-weight:700}.code .o{color:#C9D4EE}
+.s-cover,.s-part,.s-end{background:radial-gradient(ellipse 90% 120% at 18% 30%,#0A3BA8 0,var(--navy) 38%,var(--navy-dk) 100%)!important;color:#fff;justify-content:center}
+.s-part{background:radial-gradient(ellipse 90% 120% at 18% 30%,#2A3FB0 0,#1B2D8F 40%,#120F4E 100%)!important}
+.s-cover>*:not(canvas):not(.rail):not(.num):not(.stripe),.s-part>*:not(canvas):not(.rail):not(.num):not(.stripe),.s-end>*:not(canvas):not(.rail):not(.num):not(.stripe){position:relative}
+.cv-brand{display:flex;align-items:center;gap:14px;font-size:19px;font-weight:800;margin-bottom:26px}
+.cv-brand svg{width:54px;height:54px}.cv-brand a{text-decoration:none;color:#fff}.cv-brand i{color:var(--gray);font-style:normal;margin:0 8px}
+.cv-brand .k1{color:#8FB5FF}.cv-brand .k2{color:#fff}.cv-brand .k3{color:#D9B6FF}
+.lg.w .dz{stroke:rgba(255,255,255,.45);stroke-width:6;stroke-dasharray:7 7;stroke-linecap:round}.lg.w .sp{fill:none;stroke:#fff;stroke-width:13;stroke-linejoin:round;stroke-linecap:round}
+.lg.w .nd{fill:var(--navy);stroke:#fff;stroke-width:7}.lg.w .ng{fill:var(--navy);stroke:var(--gray);stroke-width:6}
+.lg .dz{stroke:#A2A2A2;stroke-width:6;stroke-dasharray:7 7}.lg .sp{fill:none;stroke:#003096;stroke-width:13;stroke-linejoin:round;stroke-linecap:round}
+.lg .nd{fill:#fff;stroke:#003096;stroke-width:7}.lg .ng{fill:#fff;stroke:#A2A2A2;stroke-width:6}
+.kick{color:#BFD3FB;font-size:14px;font-weight:800;letter-spacing:3px;margin-bottom:16px}
+.s-cover h1,.s-end h1{font-size:60px;line-height:1.16;font-weight:900;margin:0 0 18px;letter-spacing:-1.5px;max-width:880px}
+.s-part h1{font-size:66px;line-height:1.14;font-weight:900;margin:0 0 20px;letter-spacing:-1.8px;max-width:820px}
+.s-part h1 b,.s-part .cv-sub b{color:#fff}
+.ep{display:inline-block;background:#fff;color:var(--navy);border-radius:12px;padding:2px 16px 6px;margin-right:18px;box-shadow:6px 6px 0 var(--yellow);font-size:.82em}
+.cv-sub{font-size:23px;font-weight:400;color:#D6E2FD;margin-bottom:26px;max-width:760px;line-height:1.5}.cv-sub code{background:rgba(255,255,255,.14);color:#FFE38A}
+.acc{width:84px;height:5px;background:var(--yellow);border-radius:3px;margin-bottom:22px}
+.cv-by{font-size:16px;color:#BFD3FB}
+.chips{display:flex;flex-wrap:wrap;gap:8px;max-width:760px}.chips span{border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:4px 13px;font-size:13px;font-weight:700;color:#E3ECFF;background:rgba(255,255,255,.07)}
+.stripe{position:absolute!important;left:0;right:0;bottom:0;height:8px;display:grid;grid-template-columns:1fr 1fr 1fr}
+.stripe i:nth-child(1){background:var(--sky)}.stripe i:nth-child(2){background:var(--yellow)}.stripe i:nth-child(3){background:var(--purple)}
+.s-part .rail em{color:#BFD3FB}.s-part .num,.s-cover .num,.s-end .num{color:#BFD3FB}.s-part .num b,.s-cover .num b,.s-end .num b{color:#fff}
+section.active .an{animation:up .6s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i)*70ms + 80ms)}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.notes{position:fixed;left:0;right:0;bottom:0;max-height:34vh;overflow:auto;z-index:120;background:rgba(11,26,63,.96);color:#E6ECFA;
+padding:14px 22px 18px;font-size:15px;line-height:1.65;white-space:pre-wrap;display:none;border-top:3px solid var(--yellow)}
+body.shownotes .notes{display:block}.notes h4{margin:0 0 6px;font-size:12px;letter-spacing:2px;color:var(--yellow)}
+.help{position:fixed;right:16px;bottom:14px;font-size:11.5px;color:var(--soft);z-index:60;opacity:.8}body.clean .help{display:none}
+@media (prefers-reduced-motion:reduce){section.active .an{animation:none}.prog i{transition:none}}
+@media (max-width:720px){.tb-title,.help,.brand span.t{display:none}}
+@media print{@page{size:1280px 720px;margin:0}
+html,body{height:auto;overflow:visible;background:#fff}.topbar,.prog,.notes,.help{display:none!important}
+.deck{position:static}.deck>section{display:flex!important;position:relative;top:auto;left:auto;transform:none;box-shadow:none;border-radius:0;page-break-after:always;break-after:page}
+.an{animation:none!important}.fig-host .bar,.fig-host .hint{display:none!important}}
+"""
+
+JS = r"""
+(function(){'use strict';
+var deck=document.getElementById('deck'),S=[].slice.call(deck.children),N=S.length,cur=-1,scale=1,raf=0,t0=0;
+var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,FV=0;
+var NOTES=JSON.parse(document.getElementById('notes-data').textContent);
+var CH=JSON.parse(document.getElementById('chapters-data').textContent);
+var first={},last={};S.forEach(function(s,i){var c=+s.dataset.ch;if(c>=0){if(first[c]==null)first[c]=i;last[c]=i}});
+S.forEach(function(s,i){var c=+s.dataset.ch,h='';
+  if(c>=0&&!s.classList.contains('s-end')){h='<div class="rail" aria-hidden="true">'+CH.map(function(n,j){var f=j<c?1:j>c?0:(i-first[j]+1)/(last[j]-first[j]+1);
+    return '<span class="'+(j===c?'now':'')+'"><em>'+n+'</em><i style="--f:'+f.toFixed(3)+'"></i></span>'}).join('')+'</div>'}
+  s.insertAdjacentHTML('beforeend',h+'<div class="num"><b>'+(i+1)+'</b> / '+N+'</div>');
+  var n=0;[].forEach.call(s.querySelectorAll('.an,.sh,.sb>*,.pts>li,.toc>li,.tbl tbody tr'),function(e){e.classList.add('an');e.style.setProperty('--i',n++)});
+});
+/* ---------- 그림: 보이는 슬라이드에만 붙였다 떼기 (suanviz는 떼면 타이머를 스스로 멈춥니다) ---------- */
+function mount(s,final){[].forEach.call(s.querySelectorAll('.fig'),function(f){var host=f.querySelector('.fig-host');if(host.childElementCount)return;
+  host.innerHTML=f.querySelector('template').innerHTML;
+  [].forEach.call(host.querySelectorAll('script'),function(o){var n=document.createElement('script');[].forEach.call(o.attributes,function(a){n.setAttribute(a.name,a.value)});n.text=o.text;o.replaceWith(n)});
+  var el=host.firstElementChild;if(!el)return;var sv=el.querySelector('.sv');
+  /* 그림을 상자에 꼭 맞게: 작으면 키우고(최대 1.7배) 크면 줄입니다. 키울 때는 그만큼 좁게 그려 글자도 함께 커집니다 */
+  /* 그림을 상자에 꼭 맞게: 배율 k로 그릴 때 폭을 w/k로 주어 글자도 함께 커지게 하고, 맞는 가장 큰 k를 이분 탐색으로 찾습니다 */
+  function fit(){var h=host.clientHeight,w=host.clientWidth,lo=.4,hi=1.7,i=0;if(!h||!w||!el.isConnected)return;
+    function set(k){el.style.width=(w/k)+'px';el.style.transform='scale('+k.toFixed(4)+')'}
+    function ok(k){return (el.scrollHeight||1)*k<=h+1}
+    set(hi);
+    (function loop(){requestAnimationFrame(function(){requestAnimationFrame(function(){if(!el.isConnected)return;
+      var k=i===0?hi:(lo+hi)/2;if(i===0&&ok(hi)){return}
+      if(i>0){if(ok(k))lo=k;else hi=k}
+      if(++i<8){set((lo+hi)/2);loop();return}
+      set(lo);requestAnimationFrame(function(){var eh=el.scrollHeight;if(eh*lo>h)el.style.transform='scale('+(h/eh).toFixed(4)+')'})})})})()}
+  [80,1200].forEach(function(t){setTimeout(fit,t)});
+  if(final)setTimeout(function(){var a=step(s);if(a&&a.n)a.show(a.n-1,'jump')},120);})}
+function shrink(s){[].forEach.call(s.querySelectorAll('pre.code,.out'),function(e){var fs=parseFloat(getComputedStyle(e).fontSize),t=e.matches('.out')?e.querySelector('pre'):e;
+  if(!t)return;fs=parseFloat(getComputedStyle(t).fontSize);while(e.scrollHeight>e.clientHeight+1&&fs>10.5){fs-=.5;t.style.fontSize=fs+'px'}})}
+function unmount(s){[].forEach.call(s.querySelectorAll('.fig-host'),function(h){h.innerHTML=''})}
+function step(s){var r=s.querySelector('.fig-host .sv');return r&&r._svStep||null}
+/* ---------- 캔버스: 점 들판과 글자로 모이는 점 ---------- */
+var FF='"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif',TAU=6.2832;
+function E(x){return x<=0?0:x>=1?1:1-Math.pow(1-x,3)}
+function rnd(s){s=s||1;return function(){return (s=s*16807%2147483647)/2147483647}}
+function dot(g,x,y,r,c,a){g.globalAlpha=a==null?1:a;g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.globalAlpha=1}
+function sample(wd,w,h,N){var c=document.createElement('canvas');c.width=w;c.height=h;var g=c.getContext('2d'),fs=h*.62;g.font='800 '+fs+'px '+FF;
+  var m=g.measureText(wd).width;if(m>w*.94){fs*=w*.94/m;g.font='800 '+fs+'px '+FF}g.textAlign='center';g.textBaseline='middle';g.fillText(wd,w/2,h/2);
+  var d=g.getImageData(0,0,w,h).data,P=[],x,y,r=rnd(wd.length*131+wd.charCodeAt(0)),o=[],i;
+  for(y=0;y<h;y+=4)for(x=0;x<w;x+=4)if(d[(y*w+x)*4+3]>128)P.push({x:x,y:y});for(i=0;i<N;i++)o.push(P.length?P[Math.floor(r()*P.length)]:{x:r()*w,y:r()*h});return o}
+var FX={field:function(g,w,h,t,c,st){var n=46,L=130,i,j,P=[];
+  if(!st.p){var r=rnd(c.seed||7);st.p=[];for(i=0;i<n;i++)st.p.push({x:r(),y:r(),a:r()*TAU,s:.4+r()*.8,r:1.5+r()*2.6,y2:r()<.12})}
+  for(i=0;i<n;i++){var p=st.p[i];P.push({x:p.x*w+Math.sin(t*.22*p.s+p.a)*30,y:p.y*h+Math.cos(t*.18*p.s+p.a*2)*30,r:p.r,y2:p.y2})}
+  g.strokeStyle='#8FB5FF';g.lineWidth=1;for(i=0;i<n;i++)for(j=i+1;j<n;j++){var dx=P[i].x-P[j].x,dy=P[i].y-P[j].y,d=Math.sqrt(dx*dx+dy*dy);
+    if(d<L){g.globalAlpha=(1-d/L)*.3;g.beginPath();g.moveTo(P[i].x,P[i].y);g.lineTo(P[j].x,P[j].y);g.stroke()}}
+  for(i=0;i<n;i++)dot(g,P[i].x,P[i].y,P[i].r,P[i].y2?'#FCC000':'#8FB5FF',.6)},
+ morph:function(g,w,h,t,c,st){w=Math.round(w);h=Math.round(h);var N=560,W=c.words,cy=3.4,j;
+  if(st.fv!==FV||st.w!==w){st.fv=FV;st.w=w;st.T=W.map(function(x){return sample(x,w,h,N)});var r=rnd(3);st.R=[];for(j=0;j<N;j++)st.R.push({x:r()*w,y:r()*h})}
+  var i=Math.floor(t/cy)%W.length,k=E((t%cy)/1.4),A=t<cy?st.R:st.T[(i+W.length-1)%W.length],B=st.T[i];
+  for(j=0;j<N;j++){var a=A[j],b=B[j];dot(g,a.x+(b.x-a.x)*k+Math.sin(t*1.3+j)*1.5,a.y+(b.y-a.y)*k+Math.cos(t*1.1+j*1.7)*1.5,1.9,j%9?'#BFD3FB':'#FCC000',.85)}}};
+var CV=S.map(function(s,i){return [].map.call(s.querySelectorAll('canvas[data-fx]'),function(c){
+  return {c:c,fx:c.dataset.fx,o:{words:c.dataset.words?JSON.parse(c.dataset.words):[],seed:5+i},st:{}}})});
+function draw(now){var t=RM?60:Math.max(0,(now-t0)/1000);
+  CV[cur].forEach(function(s){var c=s.c,w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
+    var r=Math.min(3,(window.devicePixelRatio||1)*Math.max(1,scale)),W=Math.round(w*r),H=Math.round(h*r);if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+    var g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);FX[s.fx](g,w,h,t,s.o,s.st)});
+  if(!RM&&CV[cur].length)raf=requestAnimationFrame(draw)}
+/* ---------- 이동 ---------- */
+function go(n){n=Math.max(0,Math.min(N-1,n));if(n===cur)return;
+  if(cur>=0){S[cur].classList.remove('active');unmount(S[cur])}cur=n;S[cur].classList.add('active');mount(S[cur]);shrink(S[cur]);
+  document.getElementById('stat').innerHTML='<b>'+(n+1)+'</b> / '+N;document.getElementById('bar').style.width=((n+1)/N*100)+'%';
+  var nt=document.getElementById('notes');nt.innerHTML='<h4>발표자 노트 · '+(n+1)+'</h4>';nt.appendChild(document.createTextNode(NOTES[n]||'(노트 없음)'));
+  try{history.replaceState(null,'','#s'+(n+1))}catch(e){}
+  cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(draw)}
+function fwd(){var a=step(S[cur]);if(a&&a.cur+1<a.n){a.stop();a.show(a.cur+1,'next');return}go(cur+1)}
+function back(){var a=step(S[cur]);if(a&&a.cur>0){a.stop();a.show(a.cur-1,'jump');return}go(cur-1)}
+function fit(){var top=document.body.classList.contains('clean')?0:59;scale=Math.min(innerWidth/1280,(innerHeight-top)/720)*(top?.97:1);
+  document.documentElement.style.setProperty('--sc',scale)}
+function full(){try{var p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(function(){})}catch(e){}}
+function tog(c,b){document.body.classList.toggle(c);if(b)document.getElementById(b).classList.toggle('on');fit()}
+document.getElementById('bPrev').onclick=back;document.getElementById('bNext').onclick=fwd;
+document.getElementById('bNotes').onclick=function(){tog('shownotes','bNotes')};document.getElementById('bFull').onclick=full;
+deck.addEventListener('click',function(e){if(e.target.closest('a,button,input,select,textarea,label,.sv'))return;var r=deck.getBoundingClientRect();((e.clientX-r.left)<r.width*.28?back:fwd)()});
+var tsx=null;deck.addEventListener('touchstart',function(e){tsx=e.touches[0].clientX},{passive:true});
+deck.addEventListener('touchend',function(e){if(tsx==null)return;var dx=e.changedTouches[0].clientX-tsx;tsx=null;if(Math.abs(dx)>50)(dx<0?fwd:back)()});
+window.addEventListener('keydown',function(e){if(e.metaKey||e.ctrlKey||e.altKey)return;var k=e.key,tg=e.target;
+  if(tg.closest&&tg.closest('input,textarea,select'))return;
+  if((k===' '||k==='Enter')&&tg.closest&&tg.closest('a,button'))return;
+  var hit=true;
+  if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='ArrowDown')fwd();
+  else if(k==='ArrowLeft'||k==='PageUp'||k==='ArrowUp'||k==='Backspace')back();
+  else if(k==='Home')go(0);else if(k==='End')go(N-1);
+  else if(k==='n'||k==='N')tog('shownotes','bNotes');else if(k==='h'||k==='H')tog('clean');else if(k==='f'||k==='F')full();
+  else hit=false;
+  if(hit){e.preventDefault();e.stopPropagation()}},true);
+window.addEventListener('resize',fit);
+window.addEventListener('hashchange',function(){var m=/^#s(\d+)$/.exec(location.hash);if(m)go(+m[1]-1)});
+window.addEventListener('beforeprint',function(){S.forEach(function(s){mount(s,true)})});
+window.addEventListener('afterprint',function(){S.forEach(function(s,i){if(i!==cur)unmount(s)})});
+window.SuanDeck={go:go,fwd:fwd,back:back,mountAll:function(){S.forEach(function(s){mount(s,true)})},get cur(){return cur},N:N};
+fit();var m0=/^#s(\d+)$/.exec(location.hash);go(m0?+m0[1]-1:0);
+if(document.fonts&&document.fonts.load)document.fonts.load('800 40px "Noto Sans KR"',JSON.stringify(CH)).then(function(){FV++},function(){});
+})();
+"""
+
+
+def render(deck: Deck, ep: str, title: str) -> str:
+    secs = []
+    for s in deck.slides:
+        body = s["html"]
+        if s["kind"] == "c":
+            body = ('<div class="lbar"></div><div class="wm" aria-hidden="true">' + logo_svg()
+                    + "SuanLab</div>" + body)
+        secs.append(f'<section class="s-{s["kind"]}" data-ch="{s["ch"]}" aria-label="{html.escape(s["title"])}">{body}</section>')
+    notes = json.dumps([s["notes"] for s in deck.slides], ensure_ascii=False).replace("</", "<\\/")
+    chs = json.dumps([html.escape(c) for c in deck.chapters], ensure_ascii=False).replace("</", "<\\/")
+    full = f"{ep} {title}"
+    return f"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(full)} · One-Shot Learning 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>{CSS}</style>
+</head>
+<body>
+<!-- ⓒ SuanLab · 이수안컴퓨터연구소. All Rights Reserved. -->
+<div class="topbar">
+  <a class="brand" href="https://suanlab.com" target="_blank" rel="noopener">{logo_svg()}<span class="t"><span class="sl">SuanLab</span> <i>·</i> <span class="k1">이수안</span><span class="k2">컴퓨터</span><span class="k3">연구소</span></span></a>
+  <div class="tb-title">{html.escape(full)}</div>
+  <div class="tb-nav">
+    <span class="tb-stat" id="stat"></span>
+    <button class="btn" id="bPrev" aria-label="이전">◀</button>
+    <button class="btn" id="bNext" aria-label="다음">▶</button>
+    <button class="btn" id="bNotes" title="N">노트</button>
+    <button class="btn" id="bFull" title="F">전체 화면</button>
+  </div>
+</div>
+<div class="prog"><i id="bar"></i></div>
+<main class="deck" id="deck">
+{chr(10).join(secs)}
+</main>
+<div class="notes" id="notes" aria-live="polite"></div>
+<div class="help">← → 넘기기 · N 노트 · H 바 숨기기 · F 전체 화면</div>
+<script type="application/json" id="notes-data">{notes}</script>
+<script type="application/json" id="chapters-data">{chs}</script>
+<script>{JS}</script>
+</body>
+</html>
+"""
+
+
+def to_pdf(html_path: Path) -> Path:
     from playwright.sync_api import sync_playwright
 
+    out = html_path.with_suffix(".pdf")
     with sync_playwright() as pw:
         try:
             b = pw.chromium.launch()
         except Exception:
             b = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
-        pg = b.new_page(viewport={"width": 1100, "height": 900}, device_scale_factor=2)
-        for i, html in todo:
-            stepper = 'class="btn ghost toggle"' in html
-            if stepper:
-                html = html.replace('"autoplay": true', '"autoplay": false').replace('"repeat": true', '"repeat": false')
-            pg.set_content('<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#fff}'
-                           '.sv .bar.needjs,.sv .bar .hint{display:none!important}</style>'
-                           f'<div id="shot" style="width:1040px;padding:10px">{html}</div>')
-            pg.wait_for_timeout(500)
-            notes = ""
-            if stepper:
-                pg.focus(".sv")
-                for _ in range(60):
-                    pg.keyboard.press("ArrowRight")
-                pg.wait_for_timeout(900)
-                notes = pg.evaluate("[...document.querySelectorAll('.sv .fb li')].map(l=>l.innerText).join('\\n')")
-            else:
-                pg.evaluate("""()=>{document.querySelectorAll('button').forEach(b=>{const t=(b.getAttribute('title')||'')
-                  +(b.getAttribute('onclick')||'');if(/play_animation/.test(t)&&!/reverse/i.test(t))b.click();});}""")
-                pg.wait_for_timeout(3500)
-            p = workdir / f"fig{i}.png"
-            pg.locator("#shot").screenshot(path=str(p))
-            trim(p)
-            out[i] = (p, notes)
+        pg = b.new_page(viewport={"width": 1280, "height": 720})
+        pg.goto(html_path.as_uri())
+        pg.evaluate("SuanDeck.mountAll()")
+        pg.wait_for_timeout(4500)
+        pg.emulate_media(media="print", reduced_motion="reduce")
+        pg.pdf(path=str(out), width="1280px", height="720px", print_background=True)
         b.close()
     return out
 
 
-def trim(path: Path, margin: int = 20) -> None:
-    """그림 둘레의 흰 여백을 잘라 슬라이드에 크게 들어가게 합니다."""
-    from PIL import Image, ImageChops
-
-    im = Image.open(path).convert("RGB")
-    box = ImageChops.difference(im, Image.new("RGB", im.size, "white")).point(lambda v: 255 if v > 6 else 0).getbbox()
-    if box:
-        l, t, r, b = box
-        im.crop((max(0, l - margin), max(0, t - margin), min(im.width, r + margin), min(im.height, b + margin))).save(path)
-
-
-def code_output(cell, limit=8) -> str:
-    texts = []
-    for o in cell.get("outputs", []):
-        if o.get("output_type") == "stream":
-            texts.append(o.get("text", ""))
-        elif "text/plain" in o.get("data", {}) and "text/html" not in o.get("data", {}):
-            texts.append(o["data"]["text/plain"])
-        elif o.get("output_type") == "error":
-            texts.append(f'{o.get("ename")}: {o.get("evalue")}')
-    lines = "".join(texts).rstrip("\n").split("\n") if texts else []
-    return "\n".join(lines[:limit] + (["…"] if len(lines) > limit else []))
-
-
-# ---------------------------------------------------------------- 슬라이드 만들기
-
-class Deck:
-    def __init__(self, template: Path, footer: str):
-        self.prs = Presentation(str(template))
-        self.footer = footer
-        self.layout = {l.name: l for l in self.prs.slide_layouts}
-        for name in (L_TOC, L_SECTION, L_CONTENT, L_TITLE_ONLY):
-            if name not in self.layout:
-                raise SystemExit(f"템플릿에 「{name}」 레이아웃이 없습니다. SuanLab Template v3를 쓰세요")
-        slides = list(self.prs.slides)
-        self.cover, self.end = slides[0], slides[-1]
-        for s in slides[1:-1]:
-            self._drop(s)
-        # 새 슬라이드와 파일 이름이 겹치지 않도록 남긴 두 장의 이름을 잠시 바꿉니다
-        from pptx.opc.packuri import PackURI
-        self.cover.part.partname = PackURI("/ppt/slides/slide9001.xml")
-        self.end.part.partname = PackURI("/ppt/slides/slide9002.xml")
-
-    def _drop(self, slide):
-        lst = self.prs.slides._sldIdLst
-        for sid in list(lst):
-            if self.prs.part.related_part(sid.rId) is slide.part:
-                self.prs.part.drop_rel(sid.rId)
-                lst.remove(sid)
-
-    def finish(self, path: Path):
-        lst = self.prs.slides._sldIdLst
-        ids = list(lst)
-        end_id = next(sid for sid in ids if self.prs.part.related_part(sid.rId) is self.end.part)
-        lst.remove(end_id)
-        lst.append(end_id)
-        from pptx.opc.packuri import PackURI
-        parts = [self.prs.part.related_part(sid.rId) for sid in lst]
-        for k, part in enumerate(parts, 1):           # 순서대로 slide1.xml, slide2.xml … 로 정리
-            part.partname = PackURI(f"/ppt/slides/tmp{k}.xml")
-        for k, part in enumerate(parts, 1):
-            part.partname = PackURI(f"/ppt/slides/slide{k}.xml")
-        self.prs.save(str(path))
-
-    def _slide(self, layout, title=None):
-        s = self.prs.slides.add_slide(self.layout[layout])
-        for ph in self.layout[layout].placeholders:
-            if ph.placeholder_format.idx in (11, 12):
-                el = copy.deepcopy(ph._element)
-                s.shapes._spTree.append(el)
-        for ph in s.placeholders:
-            if ph.placeholder_format.idx == 11:
-                ph.text_frame.text = self.footer
-        if title is not None and s.shapes.title is not None:
-            s.shapes.title.text_frame.text = title
-        return s
-
-    @staticmethod
-    def notes(s, text):
-        text = "\n".join(t for t in text if t) if isinstance(text, (list, tuple)) else text
-        if text:
-            s.notes_slide.notes_text_frame.text = text
-
-    @staticmethod
-    def _runs(p, text, size=None, color=None):
-        for t, bold, code in md_inline(text):
-            r = p.add_run()
-            r.text = t
-            if bold:
-                r.font.bold = True
-            if code:
-                r.font.name = "Consolas"
-            if size:
-                r.font.size = Pt(size)
-            if color:
-                r.font.color.rgb = color
-
-    def cover_slide(self, title, sub):
-        tf = self.cover.shapes.title.text_frame
-        runs = tf.paragraphs[0].runs
-        runs[0].text = title
-        runs[-1].text = sub
-        if len(sub) > 26:
-            runs[-1].font.size = Pt(28)
-        for r in runs[1:-1]:
-            r.text = ""
-
-    def toc(self, chapters):
-        s = self._slide(L_TOC, "목차")
-        cols = [p for p in s.placeholders if p.placeholder_format.idx in (1, 2)]
-        half = (len(chapters) + 1) // 2
-        for k, (ph, part) in enumerate(zip(cols, (chapters[:half], chapters[half:]))):
-            tf = ph.text_frame
-            tf.clear()
-            for j, name in enumerate(part):
-                p = tf.paragraphs[0] if j == 0 else tf.add_paragraph()
-                pPr = p._p.get_or_add_pPr()
-                pPr.set("marL", "457200")
-                pPr.set("indent", "-457200")
-                bu = pPr.makeelement(qn("a:buAutoNum"), {"type": "arabicPeriod", "startAt": str(k * half + 1)})
-                pPr.append(bu)
-                self._runs(p, name)
-
-    def section(self, title, sub=""):
-        s = self._slide(L_SECTION, title)
-        for ph in s.placeholders:
-            if ph.placeholder_format.idx == 1:
-                ph.text_frame.text = sub
-        return s
-
-    def bullets(self, title, items, notes=()):
-        chunks, cur, n = [], [], 0
-        for it in items:
-            if cur and (len(cur) >= MAX_BULLETS or n + len(it[1]) > MAX_CHARS):
-                chunks.append(cur)
-                cur, n = [], 0
-            cur.append(it)
-            n += len(it[1])
-        if cur:
-            chunks.append(cur)
-        for k, chunk in enumerate(chunks):
-            s = self._slide(L_CONTENT, title + (f" ({k + 1}/{len(chunks)})" if len(chunks) > 1 else ""))
-            body = next(p for p in s.placeholders if p.placeholder_format.idx == 1)
-            tf = body.text_frame
-            tf.clear()
-            for j, (lvl, text) in enumerate(chunk):
-                p = tf.paragraphs[0] if j == 0 else tf.add_paragraph()
-                p.level = lvl
-                self._runs(p, text)
-            self.notes(s, notes if k == 0 else ())
-
-    def table(self, title, rows, notes=()):
-        rows = [r for r in rows if any(r)]
-        if not rows:
-            return
-        s = self._slide(L_TITLE_ONLY, title)
-        ncol = max(len(r) for r in rows)
-        nrow = min(len(rows), 12)
-        h = min(Inches(0.5) * nrow, Inches(5.8))
-        shape = s.shapes.add_table(nrow, ncol, Inches(0.6), Inches(1.15), Inches(12.1), h)
-        tbl = shape.table
-        for i, r in enumerate(rows[:nrow]):
-            for j in range(ncol):
-                cell = tbl.cell(i, j)
-                cell.text = ""
-                p = cell.text_frame.paragraphs[0]
-                self._runs(p, r[j] if j < len(r) else "", size=14, color=RGBColor(255, 255, 255) if i == 0 else INK)
-                if i == 0:
-                    p.runs and setattr(p.runs[0].font, "bold", True)
-                    cell.fill.solid()
-                    cell.fill.fore_color.rgb = NAVY
-                else:
-                    cell.fill.solid()
-                    cell.fill.fore_color.rgb = RGBColor(0xFF, 0xFF, 0xFF) if i % 2 else RGBColor(0xEE, 0xF4, 0xFE)
-        self.notes(s, notes)
-
-    def figure(self, title, png: Path, notes=""):
-        from PIL import Image
-
-        s = self._slide(L_TITLE_ONLY, title)
-        im = Image.open(png)
-        box_x, box_y, box_w, box_h = Inches(0.6), Inches(1.05), Inches(12.1), Inches(5.85)
-        scale = min(box_w / im.width, box_h / im.height)
-        w, h = int(im.width * scale), int(im.height * scale)
-        s.shapes.add_picture(str(png), box_x + (box_w - w) // 2, box_y + (box_h - h) // 2, w, h)
-        self.notes(s, notes)
-
-    def code(self, title, src, output="", notes=()):
-        s = self._slide(L_TITLE_ONLY, title)
-        lines = src.rstrip("\n").split("\n")
-        if lines and lines[0].startswith("#") and title.startswith("코드: ") and lines[0].lstrip("# ").strip()[:40] == title[4:]:
-            lines = lines[1:]
-            while lines and not lines[0].strip():
-                lines = lines[1:]
-        shown = lines[:MAX_CODE] + (["# …"] if len(lines) > MAX_CODE else [])
-        out_lines = output.split("\n") if output else []
-        code_h = Inches(min(5.6 if not out_lines else 4.0, 0.3 * len(shown) + 0.4))
-        box = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.6), Inches(1.1), Inches(12.1), code_h)
-        box.adjustments[0] = 0.04
-        box.fill.solid()
-        box.fill.fore_color.rgb = RGBColor(0xF4, 0xF7, 0xFD)
-        box.line.color.rgb = RGBColor(0xCF, 0xDD, 0xFB)
-        tf = box.text_frame
-        tf.word_wrap = True
-        tf.margin_left = tf.margin_right = Inches(0.25)
-        for j, line in enumerate(shown):
-            p = tf.paragraphs[0] if j == 0 else tf.add_paragraph()
-            p.alignment = PP_ALIGN.LEFT
-            r = p.add_run()
-            r.text = line or " "
-            r.font.name = "Consolas"
-            r.font.size = Pt(15 if len(shown) <= 12 else 13)
-            r.font.color.rgb = NAVY if not line.lstrip().startswith("#") else GRAY
-        tf.vertical_anchor = MSO_ANCHOR.TOP
-        if out_lines:
-            top = Inches(1.1) + code_h + Inches(0.2)
-            ob = s.shapes.add_textbox(Inches(0.6), top, Inches(12.1), Inches(6.9) - top)
-            otf = ob.text_frame
-            otf.word_wrap = True
-            p = otf.paragraphs[0]
-            r = p.add_run()
-            r.text = "실행 결과"
-            r.font.bold = True
-            r.font.size = Pt(13)
-            r.font.color.rgb = PURPLE
-            for line in out_lines:
-                p = otf.add_paragraph()
-                r = p.add_run()
-                r.text = line or " "
-                r.font.name = "Consolas"
-                r.font.size = Pt(13)
-                r.font.color.rgb = INK
-        self.notes(s, list(notes) + ["코드:\n" + src])
-
-
-def find_template(arg: str | None) -> Path:
-    cands = [arg, os.environ.get("SUANLAB_SLIDE_TEMPLATE")] + sorted(map(str, (ROOT / "templates" / "slides").glob("*.pptx")))
-    for c in cands:
-        if c and Path(c).exists():
-            return Path(c)
-    raise SystemExit("슬라이드 템플릿을 찾지 못했습니다. SuanLab Template v3.pptx를 templates/slides/에 복사하거나 "
-                     "--template로 경로를 알려 주세요")
-
-
-def code_title(src: str, fallback: str) -> str:
-    first = src.strip().split("\n", 1)[0]
-    if first.startswith("#"):
-        return "코드: " + first.lstrip("# ").strip()[:40]
-    return f"코드: {fallback}"
-
-
-def build(nb_path: Path, template: Path, out: Path, pdf: bool) -> Path:
+def build(nb_path: Path, out: Path, run: bool = True, pdf: bool = False) -> Path:
     nb = nbformat.read(nb_path, as_version=4)
-    head, stage, intro, items = chapter_items(nb)
-    ep, title = (head.split(" ", 1) + [""])[:2]
-    print("노트북 실행 중 (그림과 코드 결과를 넣기 위해)…")
-    execute(nb, nb_path)
-    with tempfile.TemporaryDirectory() as tmp:
-        figs = capture_figures(nb, [it["cell"] for it in items if it["kind"] == "figure"], Path(tmp))
-        deck = Deck(template, f"{title}  -  {ep}  ·  One-Shot Learning 2027")
-        deck.cover_slide(title, f"{ep} · One-Shot Learning 2027" + (f" · {stage}" if stage else ""))
-        deck.toc([it["title"] for it in items if it["kind"] == "section"])
-        if intro:
-            b = []
-            for key in ("이 강의에서 만들 것", "학습 목표"):
-                if key in intro:
-                    b.append((0, f"**{key}**"))
-                    b += [(1, t) for _, t in intro[key][0]]
-            deck.bullets("이 강의에서 만들 것과 학습 목표", b)
-        last_title, pending = "", []
-        for n_it, it in enumerate(items):
-            k = it["kind"]
-            if k == "section":
-                deck.section(it["title"], it["sub"])
-                last_title = it["title"]
-            elif k == "heading":
-                last_title = it["title"]
-            elif k == "md":
-                bullets, tables, notes = parse_md_block(it["src"])
-                t = it["title"] or last_title
-                if bullets:
-                    deck.bullets(t, bullets, notes)
-                    notes = []
-                for tb in tables:
-                    deck.table(t, tb, notes)
-                    notes = []
-                if not bullets and not tables and notes:
-                    nxt = items[n_it + 1]["kind"] if n_it + 1 < len(items) else ""
-                    short = [n for n in notes if len(n) < 160][:5]
-                    if nxt in ("figure", "code"):
-                        pending = notes          # 그림·코드 앞의 안내 문장은 그 슬라이드의 노트로
-                    elif short and it["title"] != last_title:
-                        deck.bullets(t, [(0, n) for n in short], notes)
-            elif k == "figure" and it["cell"] in figs:
-                png, fnotes = figs[it["cell"]]
-                deck.figure(it["title"], png, pending + ([fnotes] if fnotes else []))
-                pending = []
-            elif k == "code":
-                deck.code(code_title(it["src"], last_title), it["src"], code_output(nb.cells[it["cell"]]), pending)
-                pending = []
-        out.parent.mkdir(parents=True, exist_ok=True)
-        deck.finish(out)
-    n = len(Presentation(str(out)).slides)
-    print(f"만들었습니다: {out} (슬라이드 {n}장)")
+    if run:
+        print("노트북 실행 중 (그림과 코드 결과를 넣기 위해)…")
+        execute(nb, nb_path)
+    deck, ep, title = build_deck(nb)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(render(deck, ep, title), encoding="utf-8")
+    print(f"만들었습니다: {out} (슬라이드 {len(deck.slides)}장, {out.stat().st_size // 1024} KB)")
     if pdf:
-        soffice = shutil.which("soffice") or shutil.which("libreoffice")
-        if not soffice:
-            print("LibreOffice가 없어 PDF는 만들지 않았습니다. PowerPoint에서 「PDF로 내보내기」를 쓰세요")
-        else:
-            subprocess.run([soffice, "--headless", "--convert-to", "pdf", "--outdir", str(out.parent), str(out)],
-                           check=True, stdout=subprocess.DEVNULL, timeout=600)
-            print(f"만들었습니다: {out.with_suffix('.pdf')}")
+        print(f"만들었습니다: {to_pdf(out)}")
     return out
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("episode", help="편 폴더 또는 노트북 경로")
-    ap.add_argument("--template")
-    ap.add_argument("--pdf", action="store_true", help="PDF도 만듭니다 (LibreOffice 필요)")
+    ap.add_argument("--pdf", action="store_true", help="인쇄용 PDF도 만듭니다 (playwright)")
+    ap.add_argument("--no-exec", action="store_true", help="노트북을 실행하지 않고 저장된 출력을 씁니다")
     ap.add_argument("-o", "--output")
     a = ap.parse_args()
     p = Path(a.episode).resolve()
     nb_path = p / "notebook.ipynb" if p.is_dir() else p
     folder = nb_path.parent
-    out = Path(a.output) if a.output else folder / "slides" / f"{folder.name}.pptx"
-    build(nb_path, find_template(a.template), out, a.pdf)
+    out = Path(a.output) if a.output else folder / "slides" / f"{folder.name}.html"
+    build(nb_path, out, run=not a.no_exec, pdf=a.pdf)
 
 
 if __name__ == "__main__":

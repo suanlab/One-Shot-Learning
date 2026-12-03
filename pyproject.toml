@@ -14,7 +14,7 @@ dependencies = [
 # 단계별 추가 패키지: uv sync --group <이름>
 # 버전은 각 편의 녹화 직전에 고정합니다 (uv lock).
 [dependency-groups]
-dev = ["nbmake", "pytest", "ruff", "nbformat", "nbclient", "nbconvert", "playwright", "psutil", "python-pptx"]
+dev = ["nbmake", "pytest", "ruff", "nbformat", "nbclient", "nbconvert", "playwright", "psutil", "pygments"]
 web = ["fastapi", "uvicorn", "sqlalchemy", "psycopg[binary]", "httpx"]
 data = ["pandas", "polars", "duckdb", "seaborn", "plotly", "scipy", "requests", "beautifulsoup4", "playwright", "streamlit"]
 ml = ["scikit-learn", "xgboost", "lightgbm", "catboost", "shap", "statsmodels", "umap-learn"]
