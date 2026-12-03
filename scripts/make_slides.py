@@ -284,19 +284,13 @@ class Deck:
         notes = [n for n in (notes if isinstance(notes, (list, tuple)) else [notes]) if n]
         self.slides.append(dict(kind=kind, html=body, notes="\n".join(notes), ch=self.ch, title=title))
 
+    def brand_cover(self, spec, title):
+        """편 표지 · 챕터 표지 · 끝: 노트북 슬라이드의 챕터 표지와 같은 디자인 (suanviz)."""
+        self.add("raw", f'<div class="ss on s-chap">{_sv()._cover_html(spec)}</div>', spec.get("note", ""), title=title)
+
     def cover(self, ep, title, stage, chapters):
-        words = [ep] + keywords(title)
-        chips = "".join(f"<span>{html.escape(c)}</span>" for c in chapters)
-        self.add("cover", (
-            f'<canvas class="bgc" data-fx="field" aria-hidden="true"></canvas>'
-            f'<canvas class="mor" data-fx="morph" data-words="{html.escape(json.dumps(words, ensure_ascii=False))}" aria-hidden="true"></canvas>'
-            f'<div class="cv-brand an">{logo_svg("lg w")}<div><a href="https://suanlab.com" target="_blank" rel="noopener">SuanLab</a>'
-            '<i>·</i><a href="https://www.youtube.com/@suanlab" target="_blank" rel="noopener">'
-            '<span class="k1">이수안</span> <span class="k2">컴퓨터</span> <span class="k3">연구소</span></a></div></div>'
-            f'<div class="kick an">한번에 끝내기 · One-Shot Learning 2027</div>'
-            f'<h1 class="an"><span class="ep">{html.escape(ep)}</span>{html.escape(title)}</h1>'
-            f'<div class="cv-sub an">{html.escape(stage)}</div><div class="acc an"></div>'
-            f'<div class="chips an">{chips}</div><div class="stripe"><i></i><i></i><i></i></div>'), title=title)
+        self.brand_cover(dict(kind="cover", badge=ep, title=title,
+                              sub="**One-Shot Learning 2027**" + (f" · {stage}" if stage else ""), chips=chapters), title)
 
     def toc(self, chapters):
         rows = "".join(f'<li><em>{k + 1:02d}</em><span>{html.escape(t)}</span></li>' for k, t in enumerate(chapters))
@@ -313,19 +307,12 @@ class Deck:
             self.add("c", header("이 강의에서 만들 것과 학습 목표") +
                      f'<div class="sb"><div class="cards c{len(cards)}">{"".join(cards)}</div></div>', title="학습 목표")
 
-    def section(self, title, sub, n=None):
+    def section(self, title, sub, n=None, note=""):
         """n: 챕터 번호(정수) 또는 「오프닝」 같은 이름. 노트북의 <!-- chapter --> 표시를 그대로 씁니다."""
         self.ch += 1
         self.chapters.append(title)
         n = self.ch + 1 if n is None else n
-        label = f"{n:02d}" if isinstance(n, int) else str(n)
-        words = [label] + keywords(title)
-        self.add("part", (
-            '<canvas class="bgc" data-fx="field" aria-hidden="true"></canvas>'
-            f'<canvas class="mor" data-fx="morph" data-words="{html.escape(json.dumps(words, ensure_ascii=False))}" aria-hidden="true"></canvas>'
-            f'<div class="kick an">{"챕터 " + label if isinstance(n, int) else html.escape(label)}</div><h1 class="an">{md_html(title)}</h1>'
-            + (f'<div class="cv-sub an">{md_html(sub)}</div>' if sub else "") + '<div class="acc an"></div>'),
-            title=title)
+        self.brand_cover(dict(kind="chapter", n=n, title=title, sub=sub, note=note), title)
 
     def bullets(self, title, items, notes=()):
         parts = chunks(items)
@@ -360,15 +347,9 @@ class Deck:
                  title=plain(spec.get("title", "")) or "슬라이드")
 
     def end(self, ep, title, nxt=""):
-        self.add("end", (
-            '<canvas class="bgc" data-fx="field" aria-hidden="true"></canvas>'
-            f'<div class="cv-brand an">{logo_svg("lg w")}<div><a href="https://suanlab.com" target="_blank" rel="noopener">SuanLab</a>'
-            '<i>·</i><a href="https://www.youtube.com/@suanlab" target="_blank" rel="noopener">'
-            '<span class="k1">이수안</span> <span class="k2">컴퓨터</span> <span class="k3">연구소</span></a></div></div>'
-            f'<div class="kick an">{html.escape(ep)} · 끝</div><h1 class="an">{html.escape(title)}</h1>'
-            + (f'<div class="cv-sub an">다음 편 · {md_html(nxt)}</div>' if nxt else "")
-            + '<div class="acc an"></div><div class="cv-by an">구독과 좋아요 · youtube.com/@suanlab · suanlab.com</div>'
-            '<div class="stripe"><i></i><i></i><i></i></div>'), title="끝")
+        self.brand_cover(dict(kind="cover", badge=f"{ep} · 끝", title=title,
+                              sub=f"다음 편 · {nxt}" if nxt else "끝까지 함께해 주셔서 고맙습니다",
+                              foot="구독과 좋아요 · youtube.com/@suanlab · suanlab.com"), "끝")
 
 
 def build_deck(nb) -> tuple[Deck, str, str]:
@@ -398,7 +379,7 @@ def build_deck(nb) -> tuple[Deck, str, str]:
             for sp in slide_specs(nb.cells[it["cell"]]):
                 if sp.get("kind") == "chapter":
                     t, sb, num = sec if sec else (plain(sp["title"]), "", None)
-                    deck.section(t, sb or plain(sp.get("sub", "")), sp.get("n", num))
+                    deck.section(t, sb or plain(sp.get("sub", "")), sp.get("n", num), sp.get("note", ""))
                     sec = None
                 else:
                     flush()
@@ -406,9 +387,10 @@ def build_deck(nb) -> tuple[Deck, str, str]:
         elif k == "heading":
             last_title = it["title"]
         elif k == "md":
-            m = re.search(r"다음 편[^\n]*?[:：]\s*(.+)", it["src"])
-            if m:
-                nxt = plain(m.group(1))[:60]
+            if it["title"].startswith("다음 편"):
+                m = re.search(r"\*\*(.+?)\*\*", it["src"])
+                if m:
+                    nxt = plain(m.group(1))[:60]
             bullets, tables, notes = parse_md_block(it["src"])
             t = it["title"] or last_title
             if bullets:
@@ -495,7 +477,7 @@ code{font-family:'JetBrains Mono',Consolas,monospace;font-size:.88em;background:
 .card .cb{padding:14px 16px}.card .pts li{font-size:19px;padding:6px 12px 6px 30px;background:none!important}.card .pts li::before{left:10px;top:17px}
 .fig{flex:1;min-height:0;position:relative}
 .fig-host{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
-.fig-host>*{transform-origin:top center;width:100%;flex:none;margin:0!important}.fig-host .sv>.title{display:none}.figbox{overflow:hidden}.figbox .fa{font-style:normal;font-family:system-ui,sans-serif}
+.fig-host>*{transform-origin:top center;width:100%;flex:none;margin:0!important}.fig-host .sv>.title{display:none}.fig-host .sv .bar.needjs{display:none!important}.figbox{overflow:hidden}.figbox .fa{font-style:normal;font-family:system-ui,sans-serif}
 .fa-play:before{content:"▶"}.fa-pause:before{content:"❚❚"}.fa-step-forward:before{content:"▶|"}.fa-step-backward:before{content:"|◀"}
 .fa-fast-forward:before{content:"▶▶|"}.fa-fast-backward:before{content:"|◀◀"}.fa-minus:before{content:"−"}.fa-plus:before{content:"+"}
 .fa-play.fa-flip-horizontal:before{content:"◀"}.figbox img{max-width:100%;height:auto}.figbox>.png{display:block;margin:0 auto}.fig-host>img.png,.out img.png{width:auto;max-width:100%;max-height:100%;object-fit:contain}
@@ -607,8 +589,11 @@ function draw(now){var t=RM?60:Math.max(0,(now-t0)/1000);
     var g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);FX[s.fx](g,w,h,t,s.o,s.st)});
   if(!RM&&CV[cur].length)raf=requestAnimationFrame(draw)}
 /* ---------- 이동 ---------- */
+var FL=0;function flick(s){clearInterval(FL);var T=s.querySelectorAll('.s-dg text');if(!T.length||RM)return;
+  FL=setInterval(function(){for(var k=0;k<14;k++){var t=T[Math.floor(Math.random()*T.length)];t.textContent=t.textContent==='0'?'1':'0';
+    var q=Math.random();t.setAttribute('class',q<.07?'k1':q<.11?'k2':q<.135?'k3':'')}},150)}
 function go(n){n=Math.max(0,Math.min(N-1,n));if(n===cur)return;
-  if(cur>=0){S[cur].classList.remove('active');unmount(S[cur])}cur=n;S[cur].classList.add('active');mount(S[cur]);shrink(S[cur]);
+  if(cur>=0){S[cur].classList.remove('active');unmount(S[cur])}cur=n;S[cur].classList.add('active');mount(S[cur]);shrink(S[cur]);flick(S[cur]);
   document.getElementById('stat').innerHTML='<b>'+(n+1)+'</b> / '+N;document.getElementById('bar').style.width=((n+1)/N*100)+'%';
   var nt=document.getElementById('notes');nt.innerHTML='<h4>발표자 노트 · '+(n+1)+'</h4>';nt.appendChild(document.createTextNode(NOTES[n]||'(노트 없음)'));
   try{history.replaceState(null,'','#s'+(n+1))}catch(e){}
