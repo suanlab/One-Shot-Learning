@@ -92,9 +92,9 @@ sv.pipeline([
 ### 버전
 
 - suanviz는 `sv.__version__`으로 버전을 붙이고, 버전마다 저장소에 `v버전` 태그(예: `v2027.1.0`)를 답니다.
-- 각 노트북의 표지 셀은 `SV_VERSION`으로 쓸 버전을 고정합니다. Colab에서는 그 태그의 `suanviz.py`를 내려받으므로, 나중에 suanviz가 바뀌어도 이미 공개한 편의 그림은 그대로입니다.
+- 각 노트북의 표지 셀은 `SV_VERSION`으로 쓸 버전을 고정합니다. Colab에서는 그 태그의 `suanviz.py`를 내려받으므로, 나중에 suanviz가 바뀌어도 이미 공개한 편의 그림은 그대로입니다. 태그가 아직 없으면 `main`에서 받습니다.
 - 저장소 안에서 실행하면 저장소의 `suanviz.py`를 씁니다.
-- suanviz를 고치면 `__version__`을 올리고, 태그를 달고, 새로 만드는 편부터 그 버전을 씁니다. `scripts/new_episode.py`가 현재 버전을 자동으로 넣습니다.
+- suanviz를 고치면 `__version__`을 올리고, GitHub에서 그 버전의 태그를 달고(Releases > Draft a new release > 태그 `v버전`), 새로 만드는 편부터 그 버전을 씁니다. `scripts/new_episode.py`가 현재 버전을 자동으로 넣습니다.
 - 바꾼 뒤에는 `uv run pytest tests`로 부품 검사를 돌립니다. 같은 검사가 CI에서도 돕니다.
 
 사용 예는 `examples/suanviz_demo.ipynb`, 모든 부품을 실제로 쓴 편은 `episodes/01-computer-intro`를 봅니다.
