@@ -268,7 +268,7 @@ def test_make_slides_html(tmp_path, browser):
     out = make_slides.build(nb, tmp_path / "deck.html", run=False)
     html = out.read_text(encoding="utf-8")
     assert html.count("<section ") >= 8
-    assert html.count("챕터 01") == 1 and 'class="s-raw"' in html and "슬라이드 이론" in html   # 표지는 한 장으로 합쳐짐
+    assert html.count("<small>챕터</small>01") == 1 and 'class="s-raw"' in html and "슬라이드 이론" in html   # 표지는 한 장으로 합쳐짐
     pg = browser.new_page(viewport={"width": 1280, "height": 800})
     errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))

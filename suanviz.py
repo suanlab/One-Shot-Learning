@@ -46,7 +46,7 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.3.0"
+__version__ = "2027.3.1"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
@@ -1779,20 +1779,41 @@ SC .ss .s-fig{flex:1;min-height:0;position:relative}
 SC .ss .s-fh{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
 SC .ss .s-fh>*{transform-origin:top center;width:100%;flex:none;margin:0!important}
 SC .ss .s-fh .sv>.title{display:none}SC .ss .s-fh img{max-width:100%;height:auto}
-SC .ss.s-chap{background:radial-gradient(ellipse 90% 120% at 18% 30%,#2A3FB0 0,#1B2D8F 40%,#120F4E 100%);color:#fff;justify-content:center}
-SC .ss.s-chap::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(143,181,255,.28) 1.5px,transparent 1.6px);
-  background-size:26px 26px;-webkit-mask-image:linear-gradient(100deg,transparent 45%,#000);mask-image:linear-gradient(100deg,transparent 45%,#000)}
+SC .ss.s-chap{background:#fff;justify-content:center;padding:56px 76px 64px}
 SC .ss.s-chap>*{position:relative;z-index:1}
-SC .ss.s-chap .s-kick{color:#BFD3FB;font-size:15px;font-weight:800;letter-spacing:3px;margin-bottom:16px}
-SC .ss.s-chap .s-ct{font-size:66px;line-height:1.14;font-weight:900;letter-spacing:-1.8px;max-width:860px;margin:0 0 20px}
-SC .ss.s-chap .s-cs{font-size:24px;color:#D6E2FD;max-width:780px;line-height:1.5;margin-bottom:26px}
-SC .ss.s-chap .s-cs b{color:#fff}SC .ss.s-chap .s-cs code{background:rgba(255,255,255,.14);color:#FFE38A}
-SC .ss.s-chap .s-acc{width:84px;height:5px;background:#FCC000;border-radius:3px}
-SC .ss.s-chap .s-bn{position:absolute;right:56px;bottom:30px;z-index:1;font:900 230px/1 FONT;color:transparent;
-  -webkit-text-stroke:2px rgba(191,211,251,.45);letter-spacing:-8px}
+SC .ss.s-chap .s-dg{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+SC .ss.s-chap .s-dg text{font:700 15px MONO;fill:#EDF1F9}
+SC .ss.s-chap .s-dg text.k1{fill:#BFD3FB}SC .ss.s-chap .s-dg text.k2{fill:#D9C6EC}SC .ss.s-chap .s-dg text.k3{fill:#FFE38A}
+SC .ss.s-chap .s-fade{position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse 62% 95% at 30% 52%,#fff 52%,rgba(255,255,255,.82) 72%,rgba(255,255,255,0))}
+SC .ss.s-chap .s-brand{position:absolute;top:38px;left:76px;display:flex;align-items:center;gap:12px;font:800 18px FONT}
+SC .ss.s-chap .s-brand svg{width:44px;height:44px}
+SC .ss.s-chap .s-brand .sl{color:#003096}SC .ss.s-chap .s-brand i{color:#A2A2A2;font-style:normal;margin:0 2px}
+SC .ss.s-chap .k1{color:#427EF0}SC .ss.s-chap .k2{color:#003096}SC .ss.s-chap .k3{color:#6D319E}
+SC .ss.s-chap .s-badge{align-self:flex-start;display:inline-flex;align-items:baseline;gap:10px;background:#003096;color:#fff;
+  font:900 44px/1.15 FONT;border-radius:14px;padding:6px 22px 9px;box-shadow:7px 7px 0 #FCC000;margin-bottom:30px;letter-spacing:-.5px}
+SC .ss.s-chap .s-badge small{font-size:17px;font-weight:700;color:#BFD3FB;letter-spacing:0}
+SC .ss.s-chap .s-ct{margin:0;font:900 64px/1.16 FONT;letter-spacing:-1.6px;max-width:900px}
+SC .ss.s-chap .s-ct .t1{display:block;color:#003096}SC .ss.s-chap .s-ct .t2{display:block;color:#6D319E}
+SC .ss.s-chap .s-acc{width:84px;height:6px;background:#FCC000;border-radius:3px;margin:26px 0 22px}
+SC .ss.s-chap .s-cs{font-size:24px;color:#555d70;max-width:780px;line-height:1.55}
+SC .ss.s-chap .s-cs b{color:#6D319E;font-weight:800}SC .ss.s-chap .s-cs code{background:#EEF4FE;color:#6D319E}
+SC .ss.s-chap .s-chips{display:flex;flex-wrap:wrap;gap:8px;max-width:820px;margin-top:22px}
+SC .ss.s-chap .s-chips span{border:1px solid #CFDDFB;border-radius:999px;padding:4px 13px;font-size:14px;font-weight:700;color:#003096;background:#EEF4FE}
+SC .ss.s-chap .s-foot{position:absolute;left:76px;bottom:32px;font-size:15px;color:#8a91a3}
+SC .ss.s-chap .s-stripe{position:absolute;left:0;right:0;bottom:0;height:9px;display:grid;grid-template-columns:1fr 1fr 1fr;z-index:1}
+SC .ss.s-chap .s-stripe i:nth-child(1){background:#427EF0}SC .ss.s-chap .s-stripe i:nth-child(2){background:#003096}SC .ss.s-chap .s-stripe i:nth-child(3){background:#6D319E}
+SC .ss.s-chap .lg .dz{stroke:#A2A2A2;stroke-width:6;stroke-dasharray:7 7;stroke-linecap:round}
+SC .ss.s-chap .lg .sp{fill:none;stroke:#003096;stroke-width:13;stroke-linejoin:round;stroke-linecap:round}
+SC .ss.s-chap .lg .nd{fill:#fff;stroke:#003096;stroke-width:7}SC .ss.s-chap .lg .ng{fill:#fff;stroke:#A2A2A2;stroke-width:6}
+SC .ss.s-chap.on .lg .sp{stroke-dasharray:1;animation:svdraw 1.1s .15s cubic-bezier(.4,0,.2,1) both}
+SC .ss.s-chap.on .s-badge{animation:svpop .5s .25s cubic-bezier(.3,1.5,.6,1) both}
+@keyframes svdraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes svpop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+SC .ss .s-fh .bar,SC .ss .s-fh .hint{display:none!important}
+SC .ss .s-fh .sv{background:transparent;padding:0}
 SC .ss.on .an{animation:ssup .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i)*70ms + 60ms)}
 @keyframes ssup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){SC .ss.on .an{animation:none}}
+@media (prefers-reduced-motion:reduce){SC .ss.on .an,SC .ss.s-chap.on .lg .sp,SC .ss.s-chap.on .s-badge{animation:none}}
 """.replace("FONT", FONT).replace("MONO", MONO)
 
 
@@ -1807,6 +1828,7 @@ SLIDES_CSS = """
   box-shadow:0 6px 24px rgba(0,48,150,.12);border:1px solid #E3E9F6}
 #{id} .s-frame{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
 #{id} .s-prog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(207,221,251,.5);z-index:5}
+#{id} .s-stage .ss.s-chap .s-stripe{bottom:4px}
 #{id} .s-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#427EF0,#003096);transition:width .25s}
 #{id} .bar .cnt{font:700 13px FONT;color:var(--ink2);font-variant-numeric:tabular-nums;margin:0 6px}
 #{id} .bar .sp{flex:1}
@@ -1841,8 +1863,12 @@ function mount(s){const f=s.querySelector('.s-fig');if(!f)return;const host=f.qu
   [60,900].forEach(t=>later(fit,t));}
 function unmount(s){s.querySelectorAll('.s-fh').forEach(h=>h.innerHTML='');}
 function step(){const r=cur>=0&&sl[cur].querySelector('.s-fh .sv');return r&&r._svStep||null;}
+let flick=null;
+function flicker(s){if(flick){stopEvery(flick);flick=null;}const T=s.querySelectorAll('.s-dg text');if(!T.length||RM)return;
+  flick=every(()=>{for(let k=0;k<14;k++){const t=T[Math.floor(Math.random()*T.length)];t.textContent=t.textContent==='0'?'1':'0';
+    const q=Math.random();t.setAttribute('class',q<.07?'k1':q<.11?'k2':q<.135?'k3':'');}},150);}
 function show(i){i=Math.max(0,Math.min(n-1,i));if(i===cur)return;if(cur>=0){sl[cur].classList.remove('on');unmount(sl[cur]);}
-  cur=i;sl[i].classList.add('on');mount(sl[i]);$('.cnt').textContent=(i+1)+' / '+n;
+  cur=i;sl[i].classList.add('on');mount(sl[i]);flicker(sl[i]);$('.cnt').textContent=(i+1)+' / '+n;
   $('.s-prog i').style.width=((i+1)/n*100)+'%';notes.textContent=D.notes[i]||'(노트 없음)';}
 function fwd(){const a=step();if(a&&a.cur+1<a.n){a.stop();a.show(a.cur+1,'next');return;}show(cur+1);}
 function back(){const a=step();if(a&&a.cur>0){a.stop();a.show(a.cur-1,'jump');return;}show(cur-1);}
@@ -1922,16 +1948,63 @@ def _slide_body(s: dict) -> str:
     return side + main          # 그림 + 강조 문장만 있으면 그림 아래에 강조 문장
 
 
+def _digits(seed: int, cols: int = 30, rows: int = 27) -> str:
+    """표지 배경의 0과 1 (title_card와 같은 무늬). 오른쪽으로 갈수록 또렷해집니다."""
+    import random
+    r = random.Random(seed)
+    t = []
+    for y in range(rows):
+        for x in range(cols):
+            q = r.random()
+            cls = ' class="k1"' if q < .07 else ' class="k2"' if q < .11 else ' class="k3"' if q < .135 else ""
+            t.append(f'<text x="{12 + x * 43}" y="{22 + y * 27}"{cls}>{r.choice("01")}</text>')
+    return ('<svg class="s-dg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
+            + "".join(t) + '</svg><div class="s-fade"></div>')
+
+
+def _two_tone(title: str) -> str:
+    """제목을 두 색으로: 「한번에 끝내기」나 콜론 뒤는 보라, 앞은 남색."""
+    t = str(title or "")
+    if "한번에 끝내기" in t and not t.startswith("한번에"):
+        head, tail = t.split("한번에 끝내기", 1)
+        return f'<span class="t1">{_md(head.strip())}</span><span class="t2">한번에 끝내기{_md(tail)}</span>'
+    if ":" in t:
+        head, tail = t.split(":", 1)
+        return f'<span class="t1">{_md(head.strip())}</span><span class="t2">{_md(tail.strip())}</span>'
+    return f'<span class="t1">{_md(t)}</span>'
+
+
+def _cover_html(s: dict) -> str:
+    """챕터 표지(kind=chapter)와 편 표지·끝(kind=cover)의 안쪽 HTML. 채널 표지와 같은 디자인입니다."""
+    n = s.get("n", "")
+    if s.get("kind") == "cover":
+        badge = _e(s.get("badge", ""))
+    elif isinstance(n, int):
+        badge = f"<small>챕터</small>{n:02d}"
+    else:
+        badge = _e(n)
+    title = str(s.get("title") or "")
+    if not isinstance(n, int) and n and title.startswith(f"{n}:"):     # 「오프닝: …」 → 배지가 이미 「오프닝」
+        title = title[len(str(n)) + 1:].strip()
+    s = dict(s, title=title)
+    logo = _logo_svg(44).replace('<path class="sp"', '<path pathLength="1" class="sp"')
+    chips = "".join(f"<span>{_e(c)}</span>" for c in s.get("chips", ()))
+    import zlib
+    return (_digits(zlib.crc32(str(s.get("title")).encode()) % 10007)
+            + f'<div class="s-brand an">{logo}<span class="sl">SuanLab</span><i>·</i>'
+            '<span><span class="k1">이수안</span> <span class="k2">컴퓨터</span> <span class="k3">연구소</span></span></div>'
+            + f'<div class="s-badge">{badge}</div><h2 class="s-ct an">{_two_tone(s.get("title"))}</h2>'
+            + '<div class="s-acc an"></div>'
+            + (f'<div class="s-cs an">{_md(s["sub"])}</div>' if s.get("sub") else "")
+            + (f'<div class="s-chips an">{chips}</div>' if chips else "")
+            + (f'<div class="s-foot an">{_md(s["foot"])}</div>' if s.get("foot") else "")
+            + '<div class="s-stripe"><i></i><i></i><i></i></div>')
+
+
 def slide_html(s: dict, *, chrome: bool = True) -> tuple[str, str]:
     """슬라이드 하나를 (class, 안쪽 HTML)로 돌려줍니다. chrome=False면 왼쪽 띠와 로고 글자를 빼고 만듭니다."""
-    if s.get("kind") == "chapter":
-        n = s.get("n", "")
-        num = f"{n:02d}" if isinstance(n, int) else _e(n)
-        kick = f"챕터 {num}" if isinstance(n, int) else num
-        return "s-chap", (f'<div class="s-kick an">{kick}</div><h2 class="s-ct an">{_md(s["title"])}</h2>'
-                        + (f'<div class="s-cs an">{_md(s["sub"])}</div>' if s.get("sub") else "")
-                        + '<div class="s-acc an"></div>'
-                        + (f'<div class="s-bn" aria-hidden="true">{num}</div>' if isinstance(n, int) else ""))
+    if s.get("kind") in ("chapter", "cover"):
+        return "s-chap", _cover_html(s)
     head = (f'<h2 class="s-h an">{_md(s.get("title", ""))}</h2>' if s.get("title") else "") + \
            (f'<div class="s-sub an">{_md(s["sub"])}</div>' if s.get("sub") else "")
     deco = '<div class="s-lb"></div><div class="s-wm">SuanLab</div>' if chrome else ""
