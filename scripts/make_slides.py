@@ -170,6 +170,7 @@ def figure_html(cell) -> tuple[str, str]:
             if fb:
                 notes = "\n".join(re.sub(r"<[^>]+>", "", html.unescape(x)).strip()
                                   for x in re.findall(r"<li>(.*?)</li>", fb.group(1), re.S))
+            h = re.sub(r'<link[^>]+font-awesome[^>]*>', "", h)   # 외부 아이콘 글꼴 대신 문자로 그립니다 (CSS 참고)
             if 'class="btn ghost toggle"' in h:        # 단계 그림은 발표자가 넘깁니다
                 h = h.replace('"autoplay": true', '"autoplay": false').replace('"repeat": true', '"repeat": false')
             return h, notes
@@ -454,7 +455,10 @@ code{font-family:'JetBrains Mono',Consolas,monospace;font-size:.88em;background:
 .card .cb{padding:14px 16px}.card .pts li{font-size:19px;padding:6px 12px 6px 30px;background:none!important}.card .pts li::before{left:10px;top:17px}
 .fig{flex:1;min-height:0;position:relative}
 .fig-host{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
-.fig-host>*{transform-origin:top center;width:100%;flex:none;margin:0!important}.fig-host .sv>.title{display:none}.figbox{overflow:hidden}.figbox img{max-width:100%;height:auto}.figbox>.png{display:block;margin:0 auto}.fig-host>img.png,.out img.png{width:auto;max-width:100%;max-height:100%;object-fit:contain}
+.fig-host>*{transform-origin:top center;width:100%;flex:none;margin:0!important}.fig-host .sv>.title{display:none}.figbox{overflow:hidden}.figbox .fa{font-style:normal;font-family:system-ui,sans-serif}
+.fa-play:before{content:"▶"}.fa-pause:before{content:"❚❚"}.fa-step-forward:before{content:"▶|"}.fa-step-backward:before{content:"|◀"}
+.fa-fast-forward:before{content:"▶▶|"}.fa-fast-backward:before{content:"|◀◀"}.fa-minus:before{content:"−"}.fa-plus:before{content:"+"}
+.fa-play.fa-flip-horizontal:before{content:"◀"}.figbox img{max-width:100%;height:auto}.figbox>.png{display:block;margin:0 auto}.fig-host>img.png,.out img.png{width:auto;max-width:100%;max-height:100%;object-fit:contain}
 .codewrap{flex:1;min-height:0;display:flex;gap:22px;align-items:flex-start}.codewrap>*{max-height:100%}.codewrap.two>pre.code{flex:1.45}
 pre{margin:0;position:relative}
 .code{flex:1;min-width:0;background:var(--code-bg);color:var(--code-fg);border-radius:14px;padding:38px 24px 20px;font:400 19px/1.62 'JetBrains Mono',Consolas,monospace;white-space:pre-wrap;overflow:hidden;border-left:5px solid var(--yellow)}
