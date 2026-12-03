@@ -23,13 +23,16 @@ uv sync --group dl           # 단계별 추가 패키지 (data, ml, dl, llm)
 uv run jupyter lab
 ```
 
-**제작용 도구**
+**제작용 도구** (영상 만들기에는 [ffmpeg](https://ffmpeg.org)가 필요합니다)
 ```bash
 uv sync --group dev && uv run playwright install chromium
 uv run scripts/new_episode.py 02 dev-env "개발 환경 한번에 끝내기" --stage 1 --chapters "터미널, 파이썬 설치, VS Code"
 uv run scripts/colab_format.py episodes templates examples      # Colab 표시 규칙 정리
 uv run scripts/render_review.py episodes/01-computer-intro/notebook.ipynb   # 검토본 만들기
 uv run pytest tests                                              # suanviz 검사
+uv run scripts/record_visual.py episodes/01-computer-intro/notebook.ipynb --cell "질문 하나의 여정" --shorts --hook "ChatGPT에 질문하면"
+uv run scripts/make_thumbnail.py 01 "컴퓨터 개론 한번에 끝내기" --hook "0과 1에서 ChatGPT까지"
+uv run scripts/youtube_meta.py episodes/01-computer-intro --times times.txt
 ```
 
 ## 커리큘럼
@@ -67,7 +70,10 @@ One-Shot-Learning/
 ├── scripts/
 │   ├── new_episode.py         새 편 폴더 만들기 (--chapters로 챕터까지)
 │   ├── colab_format.py        Colab 표시 규칙 정리·검사
-│   └── render_review.py       실행 결과가 담긴 검토본 HTML 만들기
+│   ├── render_review.py       실행 결과가 담긴 검토본 HTML 만들기
+│   ├── record_visual.py       노트북 그림을 영상(mp4·gif)·PNG로 (쇼츠·슬라이드)
+│   ├── make_thumbnail.py      유튜브 썸네일·쇼츠 표지
+│   └── youtube_meta.py        설명란 초안 (챕터 타임스탬프, 링크, 해시태그)
 ├── tests/test_suanviz.py      suanviz 부품 검사 (브라우저 포함)
 ├── docs/
 │   ├── STYLE_GUIDE.md         노트북·코드 작성 규칙

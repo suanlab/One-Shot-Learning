@@ -13,3 +13,9 @@ episodes/*/data/large/
 
 # 검토용 HTML (scripts/render_review.py 결과)
 review/
+
+# 편마다 만드는 영상·썸네일 결과물 (scripts/record_visual.py, make_thumbnail.py)
+episodes/*/media/
+episodes/*/thumbnails/
+thumbnails/
+examples/*.html
