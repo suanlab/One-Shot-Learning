@@ -654,7 +654,7 @@ def _sv():
 
 
 def slide_css() -> str:
-    return _sv().slide_css(".deck>section") + ".deck>section.s-raw{padding:0}.deck>section.s-raw .ss{z-index:0}"
+    return _sv().slide_css(".deck>section") + ".deck>section.s-raw{padding:0}.deck>section.s-raw .ss{z-index:0;margin:0}"
 
 
 def render(deck: Deck, ep: str, title: str) -> str:
