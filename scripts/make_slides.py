@@ -110,6 +110,8 @@ def chapter_items(nb):
     intro, items, in_ch = {}, [], False
     for i, c in enumerate(cells):
         src = c.source
+        if c.metadata.get("slide") == "skip" and c.cell_type == "markdown":
+            continue                        # 슬라이드에서 뺀 실습 셀의 안내 문장
         if c.cell_type == "markdown":
             first = src.split("\n", 1)[0]
             if first.startswith("## ") and not in_ch and "<!-- chapter" not in src:
@@ -154,6 +156,10 @@ def chapter_items(nb):
                 items.append(dict(kind="figure", title=re.sub(r"^그림:\s*", "", t) or "그림", cell=i))
             elif sum(l.strip().startswith("assert") for l in src.splitlines()) >= 1 and len(src.splitlines()) <= 14:
                 continue                    # 「확인해 보기」 검증 셀은 슬라이드에 넣지 않습니다
+            elif c.metadata.get("slide") == "skip":
+                continue                    # 슬라이드에는 넣지 않는 실습 셀 (Colab에서만)
+            elif c.metadata.get("slide") == "output":
+                items.append(dict(kind="result", cell=i, src=src, title=c.metadata.get("slide_title", "")))
             elif src.strip() and not src.strip().startswith("# 실습 프로젝트 코드") and not src.strip().startswith("# AI가 만든 코드"):
                 items.append(dict(kind="code", cell=i, src=src))
     return head, stage, intro, items
@@ -344,6 +350,12 @@ class Deck:
         self.add("c", header(title) + f'<div class="sb"><div class="codewrap{" two" if res else ""}">{code}{res}</div></div>',
                  list(notes) + ["코드 전체:\n" + src], title=title)
 
+    def result(self, title, output, img, notes=()):
+        """코드는 숨기고 실행 결과만 크게 보여 주는 슬라이드 (코드는 노트와 Colab에)."""
+        body = ((f"<pre>{html.escape(output)}</pre>" if output else "") + img)
+        self.add("c", header(title) + f'<div class="sb"><div class="resultwrap"><div class="out big">'
+                 f'<span class="lb">실행 결과</span>{body}</div></div></div>', list(notes), title=title)
+
     def raw(self, spec):
         """노트북 슬라이드 셀의 한 장을 그대로 넣습니다 (같은 디자인, 같은 그림)."""
         self.add("raw", f'<div class="ss on {spec.get("cls", "")}">{spec["html"]}</div>', spec.get("note", ""),
@@ -405,7 +417,7 @@ def build_deck(nb) -> tuple[Deck, str, str]:
             if not bullets and not tables and notes:
                 nxt_kind = items[n_it + 1]["kind"] if n_it + 1 < len(items) else ""
                 short = [n for n in notes if len(n) < 160][:5]
-                if nxt_kind in ("figure", "code"):
+                if nxt_kind in ("figure", "code", "result"):
                     pending = notes          # 그림·코드 앞의 안내 문장은 그 슬라이드의 노트로
                 elif short and it["title"] != last_title:
                     deck.bullets(t, [(0, n) for n in short], notes)
@@ -414,6 +426,11 @@ def build_deck(nb) -> tuple[Deck, str, str]:
             if fig:
                 deck.figure(it["title"], fig, pending + ([fnotes] if fnotes else []))
                 pending = []
+        elif k == "result":
+            t0, body = code_title(it["src"], last_title)
+            out, img = code_output(nb.cells[it["cell"]], limit=18)
+            deck.result(it["title"] or t0, out, img, pending + ["코드 (Colab에 있음):\n" + it["src"]])
+            pending = []
         elif k == "code":
             t, body = code_title(it["src"], last_title)
             out, img = code_output(nb.cells[it["cell"]])
@@ -487,7 +504,8 @@ code{font-family:'JetBrains Mono',Consolas,monospace;font-size:.88em;background:
 .fa-play:before{content:"▶"}.fa-pause:before{content:"❚❚"}.fa-step-forward:before{content:"▶|"}.fa-step-backward:before{content:"|◀"}
 .fa-fast-forward:before{content:"▶▶|"}.fa-fast-backward:before{content:"|◀◀"}.fa-minus:before{content:"−"}.fa-plus:before{content:"+"}
 .fa-play.fa-flip-horizontal:before{content:"◀"}.figbox img{max-width:100%;height:auto}.figbox>.png{display:block;margin:0 auto}.fig-host>img.png,.out img.png{width:auto;max-width:100%;max-height:100%;object-fit:contain}
-.codewrap{flex:1;min-height:0;display:flex;gap:22px;align-items:flex-start}.codewrap>*{max-height:100%}.codewrap.two>pre.code{flex:1.45}.codewrap.stack{flex-direction:column;align-items:stretch;gap:14px}.codewrap.stack>pre.code{flex:0 1 auto;max-height:60%}.codewrap.stack>.out{flex:1 1 auto;min-height:0;width:100%}
+.codewrap{flex:1;min-height:0;display:flex;gap:22px;align-items:flex-start}.codewrap>*{max-height:100%}.codewrap.two>pre.code{flex:1.45}.resultwrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}.resultwrap>.out{flex:none;max-width:100%;max-height:100%;padding:44px 36px 28px}.out.big pre{font-size:24px;line-height:1.6}
+.codewrap.stack{flex-direction:column;align-items:stretch;gap:14px}.codewrap.stack>pre.code{flex:0 1 auto;max-height:60%}.codewrap.stack>.out{flex:0 1 auto;min-height:0;width:100%}
 pre{margin:0;position:relative}
 .code{flex:1;min-width:0;background:var(--code-bg);color:var(--code-fg);border-radius:14px;padding:38px 24px 20px;font:400 19px/1.62 'JetBrains Mono',Consolas,monospace;white-space:pre-wrap;overflow:hidden;border-left:5px solid var(--yellow)}
 .code.sm{font-size:16px}.code.xs{font-size:13.5px;line-height:1.5}
@@ -592,8 +610,9 @@ function shrink(s){
         /* 결과를 코드 아래로 옮겨 보고, 그러면 코드가 14px보다 작아져야 할 만큼 길면 되돌립니다 */
         w.classList.add('stack');var c=w.querySelector('pre.code'),cs=c?fsz(c):16;
         if(c){fitH(c,c,14);if(c.scrollHeight>c.clientHeight+1){w.classList.remove('stack');c.style.fontSize=''}}
-        if(w.classList.contains('stack')){o.style.fontSize='';fs=fsz(o);while(wideOut(o)&&fs>14){fs-=.5;o.style.fontSize=fs+'px'}}}
+        if(w.classList.contains('stack')){o.style.fontSize='20px';fs=20;while(wideOut(o)&&fs>14){fs-=.5;o.style.fontSize=fs+'px'}}}
       if(wideOut(o))o.style.whiteSpace='pre-wrap'}});
+  [].forEach.call(s.querySelectorAll('.resultwrap .out pre'),function(o){var fs=fsz(o);while(wideOut(o)&&fs>14){fs-=.5;o.style.fontSize=fs+'px'}if(wideOut(o))o.style.whiteSpace='pre-wrap'});
   [].forEach.call(s.querySelectorAll('pre.code'),function(e){fitH(e,e,10.5)});
   [].forEach.call(s.querySelectorAll('.out'),function(e){var t=e.querySelector('pre');if(t)fitH(e,t,12)})}
 function unmount(s){[].forEach.call(s.querySelectorAll('.fig-host,.s-fh'),function(h){h.innerHTML=''})}
