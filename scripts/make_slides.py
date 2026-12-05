@@ -523,6 +523,8 @@ section.active .an{animation:up .6s cubic-bezier(.2,.7,.2,1) both;animation-dela
 .notes{position:fixed;left:0;right:0;bottom:0;max-height:34vh;overflow:auto;z-index:120;background:rgba(11,26,63,.96);color:#E6ECFA;
 padding:14px 22px 18px;font-size:15px;line-height:1.65;white-space:pre-wrap;display:none;border-top:3px solid var(--yellow)}
 body.shownotes .notes{display:block}.notes h4{margin:0 0 6px;font-size:12px;letter-spacing:2px;color:var(--yellow)}
+/* 글자를 끌어서 선택하면 라임색 형광펜처럼 */
+::selection{background:rgba(190,242,60,.85);color:inherit}::-moz-selection{background:rgba(190,242,60,.85);color:inherit}
 .spot{position:fixed;inset:0;z-index:80;pointer-events:none;opacity:0;transition:opacity .18s;
   background:radial-gradient(circle calc(200px * var(--sc,1)) at var(--x,50%) var(--y,50%),rgba(0,0,0,0) 0,rgba(0,0,0,0) 92%,rgba(8,12,28,.7) 100%)}
 body.spotting .spot{opacity:1}body.spotting,body.spotting *{user-select:none;-webkit-user-select:none}
