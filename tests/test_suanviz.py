@@ -352,3 +352,16 @@ def test_stack_stairs():
     import suanviz as sv
     h = sv.stack([dict(title="a", code="x"), dict(title="b", code="y", via="v")], layout="stairs").data
     assert '"layout": "stairs"' in h and "stairs" in h and "사람에게 가까운 말" in h
+
+
+def test_play_animation():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.animation import FuncAnimation
+    import suanviz as sv
+    fig, ax = plt.subplots(figsize=(2, 1))
+    anim = FuncAnimation(fig, lambda k: ax.set_title(str(k)), frames=3, interval=100)
+    h = sv.play(anim).data
+    plt.close(fig)
+    assert h.count("data:image/png;base64,") == 4 and "L=true" in h and "anim-controls" not in h and "<button" not in h

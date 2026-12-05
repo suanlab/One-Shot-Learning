@@ -52,7 +52,7 @@ __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipelin
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
            "trace", "array", "sort_demo", "search_demo", "matmul", "heatmap", "graph", "bfs", "dfs",
            "network", "tokens", "attention", "quiz", "compare", "slides", "slide", "block", "chapter", "slide_css", "slide_html",
-           "save_html"]
+           "play", "save_html"]
 
 # 이수안컴퓨터연구소 채널 아트에서 뽑은 브랜드 색
 BRAND = dict(sky="#427EF0", navy="#003096", purple="#6D319E", violet="#A842EA", yellow="#FCC000",
@@ -2207,6 +2207,36 @@ def slides(items, *, title: str | None = None, _single: bool = False) -> HTML:
 
 
 # ---------------------------------------------------------------- 내보내기
+
+
+# ---------------------------------------------------------------- matplotlib 애니메이션 재생기
+
+def play(anim, *, loop: bool = True, dpi: int = 110, alt: str = "") -> HTML:
+    """matplotlib 애니메이션(FuncAnimation)을 버튼 · 슬라이더 없이 그림만 보이며 저절로 반복 재생합니다.
+
+    `display(HTML(anim.to_jshtml()))` 대신 `sv.play(anim)`을 씁니다. 그림은 가운데에 놓이고,
+    loop=False면 한 번만 재생하고 마지막 장면에서 멈춥니다. 프레임은 PNG로 미리 그려 HTML 안에 넣습니다.
+    """
+    import base64
+    import io
+    fig = anim._fig
+    anim._init_draw()
+    frames = []
+    for f in anim.new_saved_frame_seq():
+        anim._draw_next_frame(f, blit=False)
+        buf = io.BytesIO()
+        fig.savefig(buf, format="png", dpi=dpi, facecolor="white")
+        frames.append("data:image/png;base64," + base64.b64encode(buf.getvalue()).decode())
+    uid = "sv-play-" + uuid.uuid4().hex[:8]
+    interval = int(getattr(anim, "_interval", 200))
+    js = ("(function(){var F=" + json.dumps(frames) + f",L={'true' if loop else 'false'},I={interval};"
+          f"var el=document.getElementById('{uid}');if(!el)return;var im=el.querySelector('img'),i=0;"
+          "if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){im.src=F[F.length-1];return}"
+          "var T=setInterval(function(){if(!im.isConnected){clearInterval(T);return}"
+          "if(i+1>=F.length){if(!L){clearInterval(T);return}i=0}else i++;im.src=F[i]},I)})();")
+    return HTML(f'<div id="{uid}" class="sv-play" style="display:flex;justify-content:center;align-items:center;width:100%">'
+                f'<img alt="{_e(alt)}" src="{frames[0]}" style="max-width:100%;height:auto;display:block"></div>'
+                f'<script>{js}</script>')
 
 def save_html(obj, path: str, *, title: str = "suanviz", width: int = 1000) -> str:
     """그림 하나를 브라우저로 바로 열 수 있는 HTML 파일로 저장합니다. (슬라이드·쇼츠 녹화에 씁니다)"""
