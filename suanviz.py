@@ -565,12 +565,27 @@ STACK_CSS = """
 #{id} .down{text-align:center;font-size:12.5px;font-weight:700;color:var(--ink3);height:26px;line-height:26px;transition:color .3s}
 #{id} .down.on{color:var(--accent)}
 #{id} .caption{min-height:1.6em;font-size:14px;font-weight:500;color:var(--ink2)}
+#{id} .axis{display:flex;align-items:center;gap:10px;margin:2px 8px 10px;font-size:12px;font-weight:700;color:var(--ink3)}
+#{id} .axis i{flex:1;height:2px;background:linear-gradient(90deg,var(--sky),var(--navy),var(--purple));position:relative}
+#{id} .axis i:after{content:"";position:absolute;right:-2px;top:-4px;border:5px solid transparent;border-left:8px solid var(--purple);border-right:0}
+#{id} .layers.stairs{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px;align-items:start;padding:4px 6px 8px}
+#{id} .layers.stairs .layer{grid-template-columns:1fr;gap:6px;margin-top:calc(var(--i) * 34px);align-content:start;padding:10px 12px;min-height:150px}
+#{id} .layers.stairs .layer code{font-size:12.5px;white-space:pre-wrap;word-break:break-all;background:#fff;border:1px solid var(--rule);
+  border-radius:6px;padding:6px 8px;line-height:1.45}
+#{id} .layers.stairs .via{font-size:11px;font-weight:800;color:var(--ink3);letter-spacing:-.01em}
+#{id} .layers.stairs .layer.on .via{color:var(--accent)}
+#{id} .layers.stairs .layer b{font-size:15px}
+@media (max-width:720px){#{id} .layers.stairs{grid-template-columns:1fr}#{id} .layers.stairs .layer{margin-top:0;min-height:0}#{id} .axis{display:none}}
 """.replace("MONO", MONO)
 
 STACK_JS = """
-const box=$('.layers'),L=D.layers,downs=[],ls=[];let ctl=null;
-L.forEach((l,i)=>{if(i>0)downs.push(H('div',{class:'down'},box,'▼ '+esc(l.via||'번역')));
-  const d=H('div',{class:'layer'},box,`<div><b>${esc(l.title)}</b><span>${esc(l.sub)}</span></div><code></code>`);
+const box=$('.layers'),L=D.layers,downs=[],ls=[],ST=D.layout==='stairs';let ctl=null;
+if(ST){box.classList.add('stairs');box.style.setProperty('--n',L.length);
+  const ax=document.createElement('div');ax.className='axis';ax.innerHTML=`<span>${esc(D.axis[0])}</span><i></i><span>${esc(D.axis[1])}</span>`;box.before(ax);}
+L.forEach((l,i)=>{if(i>0&&!ST)downs.push(H('div',{class:'down'},box,'▼ '+esc(l.via||'번역')));
+  const via=ST?`<div class="via">${i>0?'↘ '+esc(l.via||'번역'):'&nbsp;'}</div>`:'';
+  const d=H('div',{class:'layer'},box,`${via}<div><b>${esc(l.title)}</b><span>${esc(l.sub)}</span></div><code></code>`);
+  if(ST)d.style.setProperty('--i',i);
   d.querySelector('code').textContent=l.code||'';ls.push(d);d.addEventListener('click',()=>{ctl.stop();ctl.show(i);});});
 function go(i){ls.forEach((d,j)=>{d.classList.toggle('on',j===i);d.classList.toggle('seen',j<i);});
   downs.forEach((d,j)=>d.classList.toggle('on',j===i-1));$('.caption').textContent=L[i].desc||'';}
@@ -579,17 +594,21 @@ ctl=stepper(L.length,go);
 
 
 def stack(layers, *, title: str | None = None, interval: float = 2.4, autoplay: bool | None = None,
-          repeat: bool | None = None) -> HTML:
-    """위에서 아래로 한 칸씩 내려가며 계층을 보여 줍니다.
+          repeat: bool | None = None, layout: str = "column",
+          axis: tuple[str, str] = ("사람에게 가까운 말", "기계에 가까운 말")) -> HTML:
+    """한 칸씩 내려가며 계층을 보여 줍니다.
 
-    layers: [{"title", "sub", "code": 오른쪽에 보일 예시, "via": 위 칸에서 넘어오는 방법, "desc": 설명}]
+    layers: [{"title", "sub", "code": 예시, "via": 앞 칸에서 넘어오는 방법, "desc": 설명}]
+    layout="column": 위에서 아래로 쌓기(세로). layout="stairs": 왼쪽 위에서 오른쪽 아래로 내려가는 계단(가로) —
+    16:9 슬라이드에 맞고, 칸이 많아도 높이가 낮습니다. axis는 계단 위에 보일 양 끝 이름입니다.
     """
     layers = [_norm(l) for l in layers]
     body = _title(title) + '<div class="panel needjs"><div class="layers"></div><p class="caption" aria-live="polite"></p>' \
         + _controls() + '</div>'
     fb = "".join(_li(l.get("title", ""), l.get("desc", ""),
                      f' <code>{_e(l.get("code", ""))}</code>' if l.get("code") else "") for l in layers)
-    return _render("stack", STACK_CSS, body, STACK_JS, dict(layers=layers, interval=int(interval * 1000)),
+    return _render("stack", STACK_CSS, body, STACK_JS, dict(layers=layers, interval=int(interval * 1000),
+                                                         layout=layout, axis=list(axis)),
                    fallback=fb, autoplay=autoplay, repeat=repeat)
 
 
