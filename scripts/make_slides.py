@@ -29,6 +29,9 @@ import re
 from pathlib import Path
 
 import nbformat
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parent))
+from inline_images import inline_images  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_BULLETS, MAX_CHARS, MAX_CODE, MAX_OUT = 6, 330, 26, 14
@@ -728,7 +731,7 @@ def build(nb_path: Path, out: Path, run: bool = True, pdf: bool = False) -> Path
         execute(nb, nb_path)
     deck, ep, title = build_deck(nb)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(render(deck, ep, title), encoding="utf-8")
+    out.write_text(inline_images(render(deck, ep, title)), encoding="utf-8")
     print(f"만들었습니다: {out} (슬라이드 {len(deck.slides)}장, {out.stat().st_size // 1024} KB)")
     if pdf:
         print(f"만들었습니다: {to_pdf(out)}")

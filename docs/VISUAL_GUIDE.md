@@ -170,7 +170,7 @@ sv.block(title="메모리 계층", table=[["위치", "시간"], ["캐시", "수 
 | `columns=[("이름", [항목], dict(…)), …]` | 칸 비교 위쪽에 사진 |
 
 - 사진은 **Wikimedia Commons** 등 재사용이 허락된 것만 씁니다. `credit=`에 저작자 · 라이선스를 꼭 적고, `link=`에 원본 파일 페이지를 겁니다. 사진 아래 「사진: …」으로 작게 표시됩니다.
-- 주소는 `upload.wikimedia.org` / `thumb.wikimedia.org`의 960px 축소본을 씁니다.
+- 사진은 내려받아 **편 폴더의 `images/`**에 넣습니다(가로 960px 이하 JPEG). 노트북에서는 `https://raw.githubusercontent.com/suanlab/One-Shot-Learning/main/episodes/<편>/images/<파일>` 주소로 씁니다.
 - `fit="contain"`은 잘리면 안 되는 사진(부품 단독 사진, 이름표가 있는 그림)에 씁니다. 기본은 칸을 꽉 채우는 `cover`입니다.
 - 알아볼 수 있는 사람이 주인공인 사진은 피합니다.
-- 사진은 인터넷에서 불러옵니다. Colab과 내려받은 슬라이드 파일에서는 보이지만, claude.ai 미리보기처럼 외부 이미지를 막는 곳에서는 빈 칸으로 보입니다.
+- 슬라이드 덱과 검토본을 만들 때(`make_slides.py`, `render_review.py`) 이 주소의 사진은 저장소 파일로 HTML 안에 직접 들어갑니다(`scripts/inline_images.py`). 그래서 외부 이미지를 막는 곳(claude.ai 아티팩트)이나 인터넷이 없는 곳에서도 보입니다. 외부 사이트 주소를 그대로 쓰면 그런 곳에서 깨지므로 쓰지 않습니다.
