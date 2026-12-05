@@ -59,8 +59,9 @@ BRAND = dict(sky="#427EF0", navy="#003096", purple="#6D319E", violet="#A842EA", 
              gray="#A2A2A2", ink="#1A1F36", tint="#EEF4FE", line="#CFDDFB")
 PALETTE = [BRAND["sky"], BRAND["navy"], BRAND["purple"], BRAND["violet"], BRAND["yellow"], "#7F8796"]
 
-FONT = ("'Pretendard','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR','Noto Sans CJK KR',"
-        "'NanumGothic',sans-serif")
+# 글꼴은 Noto Sans KR 하나로 통일합니다(구글 폰트에서 불러옴). 슬라이드 덱·Colab·검토본 어디서나 같은 모양으로 보이게.
+FONT = "'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR',sans-serif"
+FONT_CSS = "https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap"
 MONO = "ui-monospace,'SFMono-Regular',Menlo,Consolas,'D2Coding',monospace"
 
 # ---------------------------------------------------------------- 설정
@@ -199,7 +200,8 @@ def _render(kind: str, css: str, body: str, js: str, data: dict, *, fallback: st
         + BASE_JS + js + "\n})();"
     )
     fb = f'<ol class="fb">{fallback}</ol>' if fallback else ""
-    return HTML(f'<div id="{uid}" class="sv"{zoom}>{body}{fb}</div><style>{style}</style><script>{script}</script>')
+    font = f'<link rel="stylesheet" href="{FONT_CSS}">'
+    return HTML(f'{font}<div id="{uid}" class="sv"{zoom}>{body}{fb}</div><style>{style}</style><script>{script}</script>')
 
 
 def _title(title) -> str:
