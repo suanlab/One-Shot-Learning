@@ -12,6 +12,7 @@
    jupyter.source_hidden, hide-input 태그. 개념을 설명하는 코드는 대상이 아닙니다.
 4. (episodes) 첫 셀은 `sv.title_card` 표지여야 합니다. 이 규칙은 자동으로 고치지 않고 알리기만 합니다.
 5. (episodes, templates) 노트북 안에 슬라이드(`sv.slides`, `sv.slide`)를 넣지 않습니다.
+6. (episodes, templates) 연습문제(「## 연습문제」)를 넣지 않습니다.
    이론은 셀마다 내용 블록(`sv.block`) 하나로 씁니다. 알리기만 합니다.
 
 사용법
@@ -103,6 +104,8 @@ def format_notebook(path: Path, check: bool) -> bool:
     meta_changed = False
     for cell in nb["cells"]:
         src = "".join(cell["source"]) if isinstance(cell["source"], list) else cell["source"]
+        if strict and cell["cell_type"] == "markdown" and re.match(r"\s*#+\s*연습\s*문제", src):
+            ERRORS.append(f"{path}: 연습문제 칸이 있습니다. 연습문제는 넣지 않습니다")
         if cell["cell_type"] != "markdown":
             if "id" not in cell:
                 cell = {**cell, "id": uuid.uuid4().hex[:8]}
