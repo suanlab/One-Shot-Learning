@@ -346,3 +346,9 @@ def test_block_photos():
     assert h.count('class="s-ph') == 4 and "사진: <a href" in h and 'referrerpolicy="no-referrer"' in h
     b = sv.block(title="t", gallery=[ph]).data
     assert "s-gal" in b and "s-cr" in b
+
+
+def test_stack_stairs():
+    import suanviz as sv
+    h = sv.stack([dict(title="a", code="x"), dict(title="b", code="y", via="v")], layout="stairs").data
+    assert '"layout": "stairs"' in h and "stairs" in h and "사람에게 가까운 말" in h
