@@ -22,7 +22,7 @@ from inline_images import inline_images  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 
 BANNER = """<div style="position:sticky;top:0;z-index:50;background:#003096;color:#fff;padding:10px 18px;
-font:600 14px/1.5 'Pretendard','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;border-bottom:4px solid #FCC000">
+font:600 14px/1.5 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;border-bottom:4px solid #FCC000">
 {title} · 검토본 <span style="color:#FCC000">(실행 결과 포함)</span>
 <span style="font-weight:500;color:#dbe4fb;margin-left:10px">그림을 그리는 코드는 감춰 두었습니다. 위젯과 GPU 셀은 Colab에서만 동작합니다.</span>
 <a href="{colab}" style="color:#FCC000;margin-left:10px">Colab에서 열기</a></div>"""
