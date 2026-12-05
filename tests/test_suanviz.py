@@ -243,13 +243,37 @@ def test_single_slide(browser):
     pg, errors = page_for(browser, h)
     pg.wait_for_timeout(300)
     assert pg.evaluate("document.querySelector('.s-fh .sv')._svStep.cur") == 0
-    pg.click(".s-stage")
-    pg.click(".s-stage")
+    for _ in range(2):                             # 그림 밖(제목 쪽) 빈 곳을 누릅니다
+        pg.click(".s-stage", position={"x": 30, "y": 20})
+        pg.wait_for_timeout(50)
     assert pg.evaluate("document.querySelector('.s-fh .sv')._svStep.cur") == 2
-    pg.click(".s-stage")                           # 마지막 다음은 처음 단계로
+    pg.click(".s-stage", position={"x": 30, "y": 20})    # 마지막 다음은 처음 단계로
+    pg.wait_for_timeout(50)
     assert pg.evaluate("document.querySelector('.s-fh .sv')._svStep.cur") == 0
     assert pg.locator(".s-fh .bar").first.is_hidden() and not errors
     assert sv.slide(sv.chapter(1, "제목", "핵심")).data.count('class="ss s-chap') == 1
+
+
+def test_block_natural_height(browser):
+    """sv.block: 16:9 틀 없이 내용만큼의 높이, 글자는 폭을 따라 커지고, 덱용 정의는 슬라이드 한 장."""
+    h = sv.block(title="요점", points=["**하나**", "둘"], note="노트").data
+    spec = json.loads(re.search(r'class="sv-slides-spec">(.*?)</script>', h, re.S).group(1))
+    assert len(spec) == 1 and "s-lb" in spec[0]["html"] and spec[0]["note"] == "노트"
+    sizes = []
+    for w in (700, 1500):
+        pg = browser.new_page(viewport={"width": w + 40, "height": 900})
+        pg.set_content(f"<div style='width:{w}px'>{h}</div>")
+        pg.wait_for_timeout(200)
+        box = pg.locator(".ss.blk").bounding_box()
+        assert box["height"] < box["width"] * 9 / 16 * .8          # 16:9보다 훨씬 낮음
+        sizes.append(pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.s-pts li')).fontSize)"))
+        pg.close()
+    assert sizes[1] > sizes[0] * 1.3
+    hf = sv.block(title="단계", figure=sv.pipeline([dict(title=t) for t in "가나다"])).data
+    pg, errors = page_for(browser, hf)
+    pg.click(".s-fig", position={"x": 8, "y": 8})
+    pg.wait_for_timeout(50)
+    assert pg.evaluate("document.querySelector('.s-fh .sv')._svStep.cur") == 1 and not errors
 
 
 def _slides_notebook(path):
