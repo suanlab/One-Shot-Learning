@@ -11,6 +11,8 @@
    코드를 감춥니다: 첫 줄 `#@title 이름 { display-mode: "form" }`, 메타데이터 cellView=form,
    jupyter.source_hidden, hide-input 태그. 개념을 설명하는 코드는 대상이 아닙니다.
 4. (episodes) 첫 셀은 `sv.title_card` 표지여야 합니다. 이 규칙은 자동으로 고치지 않고 알리기만 합니다.
+5. (episodes, templates) 노트북 안에 슬라이드(`sv.slides`, `sv.slide`)를 넣지 않습니다.
+   이론은 셀마다 내용 블록(`sv.block`) 하나로 씁니다. 알리기만 합니다.
 
 사용법
     uv run scripts/colab_format.py episodes templates README.md docs   # 고치기
@@ -27,7 +29,7 @@ HEADING = re.compile(r"^#{1,2} \S")
 COMMENT = re.compile(r"^<!--.*-->\s*$")
 TILDE = re.compile(r"(?<=[^\s~])~(?=[^\s~])")
 INLINE_CODE = re.compile(r"(`[^`]*`)")
-VISUAL = re.compile(r"\bsv\.(title_card|logo|timeline|loop|pipeline|stack|sequence|bars|cards|hash_compare|"
+VISUAL = re.compile(r"\bsv\.(title_card|logo|block|timeline|loop|pipeline|stack|sequence|bars|cards|hash_compare|"
                     r"agent_loop|mcp_a2a)\(|FuncAnimation\(|\bHTML\(")
 
 
@@ -104,6 +106,8 @@ def format_notebook(path: Path, check: bool) -> bool:
         if cell["cell_type"] != "markdown":
             if "id" not in cell:
                 cell = {**cell, "id": uuid.uuid4().hex[:8]}
+            if strict and cell["cell_type"] == "code" and re.search(r"\bsv\.slides?\(", src):
+                ERRORS.append(f"{path}: 노트북 안에 슬라이드(sv.slides / sv.slide)가 있습니다. 셀마다 sv.block 하나로 쓰세요")
             if strict and cell["cell_type"] == "code":
                 new, nsrc = hide_visual(cell, src)
                 if new is not cell and (nsrc != src or new.get("metadata") != cell.get("metadata")):
