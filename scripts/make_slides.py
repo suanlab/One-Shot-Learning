@@ -445,7 +445,7 @@ a{color:inherit}
 .prog{position:fixed;top:56px;left:0;right:0;height:3px;background:var(--line2);z-index:50}.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sky),var(--navy));transition:width .25s}
 .deck{position:fixed;inset:59px 0 0 0;overflow:hidden}
 body.clean .topbar,body.clean .prog{display:none}body.clean .deck{inset:0}
-body.full{background:#000}body.full .topbar,body.full .prog,body.full .help,body.full .notes{display:none!important}body.full .deck{inset:0;cursor:none}
+body.full{background:#000}body.full .topbar,body.full .prog,body.full .help,body.full .notes{display:none!important}body.full .deck{inset:0}
 body.full .deck>section{box-shadow:none;border-radius:0}
 .deck>section{position:absolute;top:50%;left:50%;width:1280px;height:720px;padding:44px 64px 74px;background:var(--bg);overflow:hidden;
 box-shadow:0 8px 32px rgba(0,48,150,.12);border-radius:6px;transform:translate(-50%,-50%) scale(var(--sc));display:none;flex-direction:column}
