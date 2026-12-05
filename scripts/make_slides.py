@@ -161,7 +161,7 @@ def chapter_items(nb):
             elif c.metadata.get("slide") == "output":
                 items.append(dict(kind="result", cell=i, src=src, title=c.metadata.get("slide_title", "")))
             elif src.strip() and not src.strip().startswith("# 실습 프로젝트 코드") and not src.strip().startswith("# AI가 만든 코드"):
-                items.append(dict(kind="code", cell=i, src=src))
+                items.append(dict(kind="code", cell=i, src=src, title=c.metadata.get("slide_title", "")))
     return head, stage, intro, items
 
 
@@ -433,6 +433,7 @@ def build_deck(nb) -> tuple[Deck, str, str]:
             pending = []
         elif k == "code":
             t, body = code_title(it["src"], last_title)
+            t = it.get("title") or t
             out, img = code_output(nb.cells[it["cell"]])
             deck.code(t, body, out, img, pending)
             pending = []
@@ -505,7 +506,7 @@ code{font-family:'JetBrains Mono',Consolas,monospace;font-size:.88em;background:
 .fa-fast-forward:before{content:"▶▶|"}.fa-fast-backward:before{content:"|◀◀"}.fa-minus:before{content:"−"}.fa-plus:before{content:"+"}
 .fa-play.fa-flip-horizontal:before{content:"◀"}.figbox img{max-width:100%;height:auto}.figbox>.png{display:block;margin:0 auto}.fig-host>img.png,.out img.png{width:auto;max-width:100%;max-height:100%;object-fit:contain}
 .codewrap{flex:1;min-height:0;display:flex;gap:22px;align-items:flex-start}.codewrap>*{max-height:100%}.codewrap.two>pre.code{flex:1.45}.resultwrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}.resultwrap>.out{flex:none;max-width:100%;max-height:100%;padding:44px 36px 28px}.out.big pre{font-size:24px;line-height:1.6}
-.codewrap.stack{flex-direction:column;align-items:stretch;gap:14px}.codewrap.stack>pre.code{flex:0 1 auto;max-height:60%}.codewrap.stack>.out{flex:0 1 auto;min-height:0;width:100%}
+.codewrap.stack{flex-direction:column;align-items:stretch;gap:14px}.codewrap.stack>pre.code{flex:0 0 auto;max-height:62%}.codewrap.stack>.out{flex:0 1 auto;min-height:0;width:100%}
 pre{margin:0;position:relative}
 .code{flex:1;min-width:0;background:var(--code-bg);color:var(--code-fg);border-radius:14px;padding:38px 24px 20px;font:400 19px/1.62 'JetBrains Mono',Consolas,monospace;white-space:pre-wrap;overflow:hidden;border-left:5px solid var(--yellow)}
 .code.sm{font-size:16px}.code.xs{font-size:13.5px;line-height:1.5}
