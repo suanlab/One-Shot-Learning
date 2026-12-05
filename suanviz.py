@@ -91,7 +91,7 @@ def _opt(value, key):
 BASE_CSS = """
 #{id}{--surface:#fff;--ink:#1A1F36;--ink2:#555d70;--ink3:#8a91a3;--rule:#d6dcea;--accent:#427EF0;--navy:#003096;
   --purple:#6D319E;--yellow:#FCC000;--tint:#EEF4FE;--ring:#CFDDFB;
-  font-family:FONT;color:var(--ink);background:#F4F7FD;border-radius:12px;padding:14px;line-height:1.6;
+  font-family:FONT;color:var(--ink);background:#F4F7FD;border-radius:12px;padding:14px;line-height:1.6;color-scheme:light;
   word-break:keep-all;max-width:1100px;outline:none}
 #{id}:focus-visible{box-shadow:0 0 0 3px var(--ring)}
 #{id} *{box-sizing:border-box}
@@ -201,7 +201,8 @@ def _render(kind: str, css: str, body: str, js: str, data: dict, *, fallback: st
     )
     fb = f'<ol class="fb">{fallback}</ol>' if fallback else ""
     font = f'<link rel="stylesheet" href="{FONT_CSS}">'
-    return HTML(f'{font}<div id="{uid}" class="sv"{zoom}>{body}{fb}</div><style>{style}</style><script>{script}</script>')
+    # 글꼴 링크는 맨 뒤에: 슬라이드가 그림을 맞출 때 첫 요소(그림)를 기준으로 삼습니다
+    return HTML(f'<div id="{uid}" class="sv"{zoom}>{body}{fb}</div><style>{style}</style><script>{script}</script>{font}')
 
 
 def _title(title) -> str:
@@ -570,7 +571,7 @@ STACK_CSS = """
 #{id} .axis i:after{content:"";position:absolute;right:-2px;top:-4px;border:5px solid transparent;border-left:8px solid var(--purple);border-right:0}
 #{id} .layers.stairs{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px;align-items:start;padding:4px 6px 8px}
 #{id} .layers.stairs .layer{grid-template-columns:1fr;gap:6px;margin-top:calc(var(--i) * 34px);align-content:start;padding:10px 12px;min-height:150px}
-#{id} .layers.stairs .layer code{font-size:12.5px;white-space:pre-wrap;word-break:break-all;background:#fff;border:1px solid var(--rule);
+#{id} .layers.stairs .layer code{font-size:12.5px;white-space:pre;overflow:hidden;background:#fff;border:1px solid var(--rule);
   border-radius:6px;padding:6px 8px;line-height:1.45}
 #{id} .layers.stairs .via{font-size:11px;font-weight:800;color:var(--ink3);letter-spacing:-.01em}
 #{id} .layers.stairs .layer.on .via{color:var(--accent)}
@@ -1846,7 +1847,8 @@ SC .ss.s-chap.on .s-badge{animation:svpop .5s .25s cubic-bezier(.3,1.5,.6,1) bot
 @keyframes svdraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes svpop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 SC .ss .s-fh .bar,SC .ss .s-fh .hint{display:none!important}
-SC .ss .s-fh .sv{background:transparent;padding:0}
+SC .ss .s-fh .sv{background:transparent!important;padding:0!important;max-width:none!important;border-radius:0!important}
+SC .ss .s-fh .sv .panel{background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important}
 SC .ss.on .an{animation:ssup .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i)*70ms + 60ms)}
 @keyframes ssup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){SC .ss.on .an,SC .ss.s-chap.on .lg .sp,SC .ss.s-chap.on .s-badge{animation:none}}
