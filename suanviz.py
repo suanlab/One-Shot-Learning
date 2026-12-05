@@ -46,12 +46,12 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.4.0"
+__version__ = "2027.5.0"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
            "trace", "array", "sort_demo", "search_demo", "matmul", "heatmap", "graph", "bfs", "dfs",
-           "network", "tokens", "attention", "quiz", "compare", "slides", "slide", "chapter", "slide_css", "slide_html",
+           "network", "tokens", "attention", "quiz", "compare", "slides", "slide", "block", "chapter", "slide_css", "slide_html",
            "save_html"]
 
 # 이수안컴퓨터연구소 채널 아트에서 뽑은 브랜드 색
@@ -1878,7 +1878,8 @@ const on=(q,f)=>{const e=$(q);if(e)e.addEventListener('click',f);};
 on('.sprev',back);on('.snext',fwd);on('.snote',()=>root.classList.toggle('shownote'));
 /* 한 장짜리(sv.slide): 슬라이드를 누르면 그림의 다음 단계, 끝나면 처음 단계로 */
 if(D.single)stage.addEventListener('click',e=>{if(e.target.closest('a,button,input,select,textarea'))return;
-  const a=step();if(!a)return;a.stop();a.show(a.cur+1<a.n?a.cur+1:0,'next');});
+  const a=step();if(!a)return;const c0=a.cur;
+  setTimeout(()=>{if(a.cur===c0){a.stop();a.show(a.cur+1<a.n?a.cur+1:0,'next');}},0);});
 on('.sbig',()=>{const done=()=>later(()=>scale(),120);
   if(document.fullscreenElement){document.exitFullscreen().then(done,done);return;}
   if(root.classList.contains('svbig')){root.classList.remove('svbig');done();return;}
@@ -2014,6 +2015,75 @@ def slide_html(s: dict, *, chrome: bool = True) -> tuple[str, str]:
            (f'<div class="s-sub an">{_md(s["sub"])}</div>' if s.get("sub") else "")
     deco = '<div class="s-lb"></div><div class="s-wm">SuanLab</div>' if chrome else ""
     return "", deco + head + f'<div class="s-bd">{_slide_body(s)}</div>'
+
+
+BLOCK_CSS = """
+#{id}{container-type:inline-size;padding:6px 0;max-width:1600px}
+#{id} .ss.blk{position:relative;inset:auto;display:flex;padding:clamp(18px,2.6cqw,34px) clamp(20px,3.2cqw,44px);
+  border:1px solid #E3E9F6;border-radius:14px;overflow:hidden;min-height:0}
+#{id} .ss.blk .s-h{padding-right:0;font-size:clamp(22px,3.1cqw,40px)}
+#{id} .ss.blk .s-sub{font-size:clamp(14px,1.6cqw,20px)}
+#{id} .ss.blk .s-bd{margin-top:clamp(10px,1.4cqw,18px);gap:clamp(10px,1.4cqw,18px)}
+#{id} .ss.blk .s-pts li{font-size:clamp(15px,1.95cqw,25px);padding:.42em .7em .42em 1.6em}
+#{id} .ss.blk .s-pts li::before{left:.62em;top:1.02em;width:.4em;height:.4em}
+#{id} .ss.blk .s-pts li .s2{font-size:.8em}
+#{id} .ss.blk .s-tbl{font-size:clamp(14px,1.7cqw,21px)}#{id} .ss.blk .s-tbl th{font-size:.86em}
+#{id} .ss.blk .s-cd .s-v{font-size:clamp(18px,2.2cqw,28px)}#{id} .ss.blk .s-cd .s-n{font-size:clamp(13px,1.45cqw,17px)}
+#{id} .ss.blk .s-col .s-ch{font-size:clamp(15px,1.75cqw,21px)}#{id} .ss.blk .s-col .s-pts li{font-size:clamp(14px,1.65cqw,20px)}
+#{id} .ss.blk .s-big{padding:10px 0}#{id} .ss.blk .s-big .s-num{font-size:clamp(54px,8cqw,104px)}
+#{id} .ss.blk .s-big .s-cap{font-size:clamp(15px,1.8cqw,22px)}
+#{id} .ss.blk .s-qt{padding:clamp(18px,3cqw,40px) 0}#{id} .ss.blk .s-qt .s-q{font-size:clamp(24px,3.7cqw,46px)}
+#{id} .ss.blk .s-call{font-size:clamp(14px,1.65cqw,20px)}#{id} .ss.blk pre.s-code{font-size:clamp(13px,1.6cqw,20px)}
+#{id} .ss.blk .s-fig{flex:none}#{id} .ss.blk .s-fh{position:static;display:block}
+#{id} .ss.blk .s-fh>*{width:100%}
+@container (max-width:720px){#{id} .ss.blk .s-split{grid-template-columns:1fr}#{id} .ss.blk .s-cds{grid-template-columns:1fr 1fr}}
+#{id} .ss.blk.s-chap{min-height:clamp(260px,38cqw,560px);padding:clamp(78px,9.5cqw,124px) clamp(22px,5cqw,76px) clamp(34px,4.5cqw,60px)}
+#{id} .ss.blk.s-chap .s-brand{top:clamp(16px,2.6cqw,38px);left:clamp(22px,5cqw,76px);font-size:clamp(13px,1.45cqw,18px)}
+#{id} .ss.blk.s-chap .s-brand svg{width:clamp(28px,3.5cqw,44px);height:clamp(28px,3.5cqw,44px)}
+#{id} .ss.blk.s-chap .s-badge{font-size:clamp(24px,3.4cqw,44px);margin-bottom:clamp(14px,2.2cqw,30px)}
+#{id} .ss.blk.s-chap .s-badge small{font-size:.4em}
+#{id} .ss.blk.s-chap .s-ct{font-size:clamp(30px,5cqw,64px)}
+#{id} .ss.blk.s-chap .s-acc{margin:clamp(14px,2cqw,26px) 0 clamp(12px,1.7cqw,22px)}
+#{id} .ss.blk.s-chap .s-cs{font-size:clamp(15px,1.9cqw,24px)}
+#{id}.stepfig .s-fig{cursor:pointer}
+""" + SLIDE_BODY_CSS.replace("SC ", "#{id} ")
+
+BLOCK_JS = """
+const f=$('.s-fig');
+if(f){const host=f.querySelector('.s-fh');host.innerHTML=f.querySelector('template').innerHTML;
+  host.querySelectorAll('script').forEach(o=>{const x=document.createElement('script');for(const a of o.attributes)x.setAttribute(a.name,a.value);
+    x.text=o.text;o.replaceWith(x);});
+  /* 단계 그림: 누르면 다음 단계, 마지막 다음은 처음 */
+  f.addEventListener('click',e=>{if(e.target.closest('a,button,input,select,textarea'))return;
+    const r=host.querySelector('.sv'),a=r&&r._svStep;if(!a)return;const c0=a.cur;
+    /* 그림이 스스로 처리한 클릭(단계 카드 누르기 등)이면 그대로 두고, 아니면 다음 단계 */
+    setTimeout(()=>{if(a.cur===c0){a.stop();a.show(a.cur+1<a.n?a.cur+1:0,'next');}},0);});}
+const T=$$('.s-dg text');
+if(T.length&&!RM)every(()=>{for(let k=0;k<14;k++){const t=T[Math.floor(Math.random()*T.length)];t.textContent=t.textContent==='0'?'1':'0';
+  const q=Math.random();t.setAttribute('class',q<.07?'k1':q<.11?'k2':q<.135?'k3':'');}},150);
+$$('.an').forEach((e,i)=>e.style.setProperty('--i',i));
+"""
+
+
+def block(item: dict | None = None, **kw) -> HTML:
+    """필요한 내용만 셀 출력으로 보여 줍니다. 슬라이드처럼 16:9 틀을 지키지 않고 내용만큼의 높이로 그립니다.
+
+    키는 sv.slide와 같습니다 (title, sub, points, table, cards, columns, figure, big, quote, callout, code, note).
+    챕터 표지는 sv.block(sv.chapter(3, "제목", "핵심")). 글자 크기는 출력 폭을 따라가므로
+    노트북에서는 보통 크기로, Colab 슬라이드쇼와 전체 화면에서는 크게 보입니다.
+    단계 그림은 누르면 다음 단계로 갑니다. HTML 덱에서는 같은 내용이 16:9 슬라이드 한 장이 됩니다.
+    """
+    spec = dict(item or {}, **kw)
+    cls, inner = slide_html(spec, chrome=False)
+    deck_cls, deck_inner = slide_html(spec)
+    body = (f'<div class="ss on blk {cls}">{inner}</div>'
+            f'<script type="application/json" class="sv-slides-spec">'
+            + _json([dict(kind=spec.get("kind", "slide"), n=spec.get("n"), title=spec.get("title", ""), sub=spec.get("sub", ""),
+                          note=spec.get("note", ""), cls=deck_cls, html=deck_inner)]) + "</script>")
+    h = _render("block", BLOCK_CSS, body, BLOCK_JS, {}, autoplay=False)
+    if 'class="btn ghost toggle"' in inner:
+        h = HTML(h.data.replace('class="sv"', 'class="sv stepfig"', 1))
+    return h
 
 
 def slide(item: dict | None = None, **kw) -> HTML:

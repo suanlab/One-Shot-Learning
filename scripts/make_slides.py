@@ -144,7 +144,7 @@ def chapter_items(nb):
                     if t.strip() != "확인해 보기":
                         items.append(dict(kind="md", title=t.strip(), src=rest))
         elif in_ch and c.cell_type == "code":
-            if re.search(r"\bsv\.slides?\(", src):   # sv.slides([...]) 또는 한 장짜리 sv.slide(...)
+            if re.search(r"\bsv\.(?:slides?|block)\(", src):   # sv.slides([...]), sv.slide(...), sv.block(...)
                 items.append(dict(kind="slides", cell=i))
             elif c.metadata.get("cellView") == "form" or "hide-input" in c.metadata.get("tags", []):
                 t = re.sub(r"\{.*\}", "", src.split("\n", 1)[0].replace("#@title", "")).strip()
