@@ -523,6 +523,9 @@ section.active .an{animation:up .6s cubic-bezier(.2,.7,.2,1) both;animation-dela
 .notes{position:fixed;left:0;right:0;bottom:0;max-height:34vh;overflow:auto;z-index:120;background:rgba(11,26,63,.96);color:#E6ECFA;
 padding:14px 22px 18px;font-size:15px;line-height:1.65;white-space:pre-wrap;display:none;border-top:3px solid var(--yellow)}
 body.shownotes .notes{display:block}.notes h4{margin:0 0 6px;font-size:12px;letter-spacing:2px;color:var(--yellow)}
+.spot{position:fixed;inset:0;z-index:80;pointer-events:none;opacity:0;transition:opacity .18s;
+  background:radial-gradient(circle calc(200px * var(--sc,1)) at var(--x,50%) var(--y,50%),rgba(0,0,0,0) 0,rgba(0,0,0,0) 92%,rgba(8,12,28,.7) 100%)}
+body.spotting .spot{opacity:1}body.spotting,body.spotting *{user-select:none;-webkit-user-select:none}
 .help{position:fixed;right:16px;bottom:14px;font-size:11.5px;color:var(--soft);z-index:60;opacity:.8}body.clean .help{display:none}
 @media (prefers-reduced-motion:reduce){section.active .an{animation:none}.prog i{transition:none}}
 @media (max-width:720px){.tb-title,.help,.brand span.t{display:none}}
@@ -620,7 +623,20 @@ document.addEventListener('fullscreenchange',function(){document.body.classList.
 function tog(c,b){document.body.classList.toggle(c);if(b)document.getElementById(b).classList.toggle('on');fit()}
 document.getElementById('bPrev').onclick=back;document.getElementById('bNext').onclick=fwd;
 document.getElementById('bNotes').onclick=function(){tog('shownotes','bNotes')};document.getElementById('bFull').onclick=full;
-deck.addEventListener('click',function(e){if(e.target.closest('a,button,input,select,textarea,label,.sv'))return;var r=deck.getBoundingClientRect();((e.clientX-r.left)<r.width*.28?back:fwd)()});
+/* 마우스 클릭으로는 넘기지 않습니다(키보드 · 버튼 · 터치 밀기로만). 길게 누르면 스포트라이트 */
+var spot=document.getElementById('spot'),spT=0,spOn=false,spX=0,spY=0,spEat=false;
+function spMove(x,y){spot.style.setProperty('--x',x+'px');spot.style.setProperty('--y',y+'px')}
+function spStart(){spOn=true;spEat=true;spMove(spX,spY);document.body.classList.add('spotting');try{getSelection().removeAllRanges()}catch(e){}}
+function spEnd(){clearTimeout(spT);spT=0;if(spOn){spOn=false;document.body.classList.remove('spotting')}}
+deck.addEventListener('pointerdown',function(e){if(e.button!==0)return;if(e.target.closest('input,select,textarea'))return;
+  spX=e.clientX;spY=e.clientY;spEat=false;clearTimeout(spT);spT=setTimeout(spStart,380)});
+window.addEventListener('pointermove',function(e){if(spOn){spMove(e.clientX,e.clientY);e.preventDefault();return}
+  if(spT&&Math.hypot(e.clientX-spX,e.clientY-spY)>8){clearTimeout(spT);spT=0}});
+window.addEventListener('pointerup',spEnd);window.addEventListener('pointercancel',spEnd);window.addEventListener('blur',spEnd);
+/* 스포트라이트를 켰다가 놓을 때 생기는 클릭은 버립니다(그림의 단계가 넘어가지 않게) */
+window.addEventListener('click',function(e){if(spEat){spEat=false;e.preventDefault();e.stopPropagation()}},true);
+deck.addEventListener('contextmenu',function(e){if(spOn||spT)e.preventDefault()});
+deck.addEventListener('selectstart',function(e){if(spOn)e.preventDefault()});
 var tsx=null;deck.addEventListener('touchstart',function(e){tsx=e.touches[0].clientX},{passive:true});
 deck.addEventListener('touchend',function(e){if(tsx==null)return;var dx=e.changedTouches[0].clientX-tsx;tsx=null;if(Math.abs(dx)>50)(dx<0?fwd:back)()});
 window.addEventListener('keydown',function(e){if(e.metaKey||e.ctrlKey||e.altKey)return;var k=e.key,tg=e.target;
@@ -696,7 +712,8 @@ def render(deck: Deck, ep: str, title: str) -> str:
 {chr(10).join(secs)}
 </main>
 <div class="notes" id="notes" aria-live="polite"></div>
-<div class="help">← → 넘기기 · N 노트 · H 바 숨기기 · F 전체 화면</div>
+<div class="spot" id="spot" aria-hidden="true"></div>
+<div class="help">← → 넘기기 · 길게 누르기 스포트라이트 · N 노트 · H 바 숨기기 · F 전체 화면</div>
 <script type="application/json" id="notes-data">{notes}</script>
 <script type="application/json" id="chapters-data">{chs}</script>
 <script>{JS}</script>
