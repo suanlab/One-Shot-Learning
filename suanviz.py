@@ -46,12 +46,12 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.3.1"
+__version__ = "2027.4.0"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
            "trace", "array", "sort_demo", "search_demo", "matmul", "heatmap", "graph", "bfs", "dfs",
-           "network", "tokens", "attention", "quiz", "compare", "slides", "chapter", "slide_css", "slide_html",
+           "network", "tokens", "attention", "quiz", "compare", "slides", "slide", "chapter", "slide_css", "slide_html",
            "save_html"]
 
 # 이수안컴퓨터연구소 채널 아트에서 뽑은 브랜드 색
@@ -1829,6 +1829,8 @@ SLIDES_CSS = """
 #{id} .s-frame{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
 #{id} .s-prog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(207,221,251,.5);z-index:5}
 #{id} .s-stage .ss.s-chap .s-stripe{bottom:4px}
+#{id}.single .s-stage{cursor:default}#{id}.single.stepfig .s-stage{cursor:pointer}
+#{id}.single{padding:4px 0}
 #{id} .s-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#427EF0,#003096);transition:width .25s}
 #{id} .bar .cnt{font:700 13px FONT;color:var(--ink2);font-variant-numeric:tabular-nums;margin:0 6px}
 #{id} .bar .sp{flex:1}
@@ -1868,13 +1870,16 @@ function flicker(s){if(flick){stopEvery(flick);flick=null;}const T=s.querySelect
   flick=every(()=>{for(let k=0;k<14;k++){const t=T[Math.floor(Math.random()*T.length)];t.textContent=t.textContent==='0'?'1':'0';
     const q=Math.random();t.setAttribute('class',q<.07?'k1':q<.11?'k2':q<.135?'k3':'');}},150);}
 function show(i){i=Math.max(0,Math.min(n-1,i));if(i===cur)return;if(cur>=0){sl[cur].classList.remove('on');unmount(sl[cur]);}
-  cur=i;sl[i].classList.add('on');mount(sl[i]);flicker(sl[i]);$('.cnt').textContent=(i+1)+' / '+n;
-  $('.s-prog i').style.width=((i+1)/n*100)+'%';notes.textContent=D.notes[i]||'(노트 없음)';}
+  cur=i;sl[i].classList.add('on');mount(sl[i]);flicker(sl[i]);if($('.cnt'))$('.cnt').textContent=(i+1)+' / '+n;
+  if($('.s-prog i'))$('.s-prog i').style.width=((i+1)/n*100)+'%';if(notes)notes.textContent=D.notes[i]||'(노트 없음)';}
 function fwd(){const a=step();if(a&&a.cur+1<a.n){a.stop();a.show(a.cur+1,'next');return;}show(cur+1);}
 function back(){const a=step();if(a&&a.cur>0){a.stop();a.show(a.cur-1,'jump');return;}show(cur-1);}
-$('.sprev').addEventListener('click',back);$('.snext').addEventListener('click',fwd);
-$('.snote').addEventListener('click',()=>root.classList.toggle('shownote'));
-$('.sbig').addEventListener('click',()=>{const done=()=>later(()=>scale(),120);
+const on=(q,f)=>{const e=$(q);if(e)e.addEventListener('click',f);};
+on('.sprev',back);on('.snext',fwd);on('.snote',()=>root.classList.toggle('shownote'));
+/* 한 장짜리(sv.slide): 슬라이드를 누르면 그림의 다음 단계, 끝나면 처음 단계로 */
+if(D.single)stage.addEventListener('click',e=>{if(e.target.closest('a,button,input,select,textarea'))return;
+  const a=step();if(!a)return;a.stop();a.show(a.cur+1<a.n?a.cur+1:0,'next');});
+on('.sbig',()=>{const done=()=>later(()=>scale(),120);
   if(document.fullscreenElement){document.exitFullscreen().then(done,done);return;}
   if(root.classList.contains('svbig')){root.classList.remove('svbig');done();return;}
   try{root.requestFullscreen().then(done,()=>{root.classList.add('svbig');done();});}catch(e){root.classList.add('svbig');done();}});
@@ -2011,7 +2016,16 @@ def slide_html(s: dict, *, chrome: bool = True) -> tuple[str, str]:
     return "", deco + head + f'<div class="s-bd">{_slide_body(s)}</div>'
 
 
-def slides(items, *, title: str | None = None) -> HTML:
+def slide(item: dict | None = None, **kw) -> HTML:
+    """슬라이드 한 장을 셀 출력으로 그립니다. Colab 슬라이드쇼처럼 「셀 하나 = 한 장」으로 강의할 때 씁니다.
+
+    키는 sv.slides 한 장과 같습니다 (title, points, table, cards, columns, figure, big, quote, callout, code, note).
+    챕터 표지는 sv.slide(sv.chapter(3, "제목", "핵심")). 조작 버튼은 없고, 단계 그림은 슬라이드를 누르면 다음 단계로 갑니다.
+    """
+    return slides([dict(item or {}, **kw)], _single=True)
+
+
+def slides(items, *, title: str | None = None, _single: bool = False) -> HTML:
     """이론 설명을 셀 안의 슬라이드로 보여 줍니다. ◀ ▶ 또는 ← → 로 넘기고, 「크게 보기」로 전체 화면이 됩니다.
 
     items의 각 dict (한 장):
@@ -2035,14 +2049,22 @@ def slides(items, *, title: str | None = None) -> HTML:
         secs.append(f'<section class="ss {cls}">{inner}</section>')
         spec.append(dict(kind=s.get("kind", "slide"), n=s.get("n"), title=s.get("title", ""), sub=s.get("sub", ""),
                          note=s.get("note", ""), cls=cls, html=slide_html(s, chrome=False)[1]))
-    body = (_title(title) + '<div class="s-stage"><div class="s-frame">' + "".join(secs) + '</div><div class="s-prog"><i></i></div></div>'
-            '<div class="bar needjs"><button class="btn ghost sprev" type="button" aria-label="이전 슬라이드">◀</button>'
-            '<button class="btn ghost snext" type="button" aria-label="다음 슬라이드">▶</button><span class="cnt"></span>'
-            '<span class="hint">← → 키로 넘깁니다</span><span class="sp"></span>'
-            '<button class="btn ghost snote" type="button">노트</button><button class="btn ghost sbig" type="button">크게 보기</button></div>'
-            '<div class="s-notes" aria-live="polite"></div>'
-            f'<script type="application/json" class="sv-slides-spec">{_json(spec)}</script>')
-    return _render("slides", SLIDES_CSS, body, SLIDES_JS, dict(notes=[s.get("note", "") for s in items]), autoplay=False)
+    stage = _title(title) + '<div class="s-stage"><div class="s-frame">' + "".join(secs) + "</div>"
+    spec_js = f'<script type="application/json" class="sv-slides-spec">{_json(spec)}</script>'
+    if _single:
+        body = stage + "</div>" + spec_js
+    else:
+        body = (stage + '<div class="s-prog"><i></i></div></div>'
+                '<div class="bar needjs"><button class="btn ghost sprev" type="button" aria-label="이전 슬라이드">◀</button>'
+                '<button class="btn ghost snext" type="button" aria-label="다음 슬라이드">▶</button><span class="cnt"></span>'
+                '<span class="hint">← → 키로 넘깁니다</span><span class="sp"></span>'
+                '<button class="btn ghost snote" type="button">노트</button><button class="btn ghost sbig" type="button">크게 보기</button></div>'
+                '<div class="s-notes" aria-live="polite"></div>' + spec_js)
+    h = _render("slides", SLIDES_CSS, body, SLIDES_JS, dict(notes=[s.get("note", "") for s in items], single=_single), autoplay=False)
+    if _single:
+        cls = "single" + (" stepfig" if 'class="btn ghost toggle"' in body else "")
+        h = HTML(h.data.replace('class="sv"', f'class="sv {cls}"', 1))
+    return h
 
 
 # ---------------------------------------------------------------- 내보내기

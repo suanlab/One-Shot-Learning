@@ -234,6 +234,24 @@ def test_slides_in_cell(browser):
     assert pg.locator(".ss").count() == 3 and pg.is_visible("text=끝")
 
 
+def test_single_slide(browser):
+    """한 장짜리 sv.slide: 버튼 없이, 슬라이드를 누르면 그림의 다음 단계 (Colab 슬라이드쇼용)."""
+    h = sv.slide(title="세 단계", points=["설명"], figure=sv.pipeline([dict(title=t) for t in "가나다"]), note="노트").data
+    assert "sprev" not in h.split("<script>")[0] and 'class="sv single stepfig"' in h
+    spec = json.loads(re.search(r'class="sv-slides-spec">(.*?)</script>', h, re.S).group(1))
+    assert len(spec) == 1 and spec[0]["note"] == "노트"
+    pg, errors = page_for(browser, h)
+    pg.wait_for_timeout(300)
+    assert pg.evaluate("document.querySelector('.s-fh .sv')._svStep.cur") == 0
+    pg.click(".s-stage")
+    pg.click(".s-stage")
+    assert pg.evaluate("document.querySelector('.s-fh .sv')._svStep.cur") == 2
+    pg.click(".s-stage")                           # 마지막 다음은 처음 단계로
+    assert pg.evaluate("document.querySelector('.s-fh .sv')._svStep.cur") == 0
+    assert pg.locator(".s-fh .bar").first.is_hidden() and not errors
+    assert sv.slide(sv.chapter(1, "제목", "핵심")).data.count('class="ss s-chap') == 1
+
+
 def _slides_notebook(path):
     """그림 셀(저장된 출력)과 코드 셀이 있는 작은 강의 노트북."""
     import nbformat
