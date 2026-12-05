@@ -15,6 +15,9 @@ import nbformat
 from nbclient import NotebookClient
 from nbconvert import HTMLExporter
 from traitlets.config import Config
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parent))
+from inline_images import inline_images  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -52,7 +55,7 @@ def main() -> None:
 
     out = Path(a.output) if a.output else ROOT / "review" / f"{path.parent.name}.html"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(body, encoding="utf-8")
+    out.write_text(inline_images(body), encoding="utf-8")
     print(f"만들었습니다: {out} ({out.stat().st_size / 1e6:.1f} MB)")
 
 
