@@ -336,3 +336,13 @@ def test_make_slides_html(tmp_path, browser):
         assert pg.evaluate("(()=>{const b=document.querySelector('section.active .sb');return !b||b.scrollHeight<=b.clientHeight+2})()"), i
     assert not errs
     pg.close()
+
+
+def test_block_photos():
+    import suanviz as sv
+    ph = dict(src="https://example.org/a.jpg", caption="주판", credit="X · CC BY-SA 3.0", link="https://example.org/f")
+    h = sv.slide_html(dict(title="t", gallery=[ph, ph], columns=[("A", ["a"], ph), ("B", ["b"])]))[1]
+    h += sv.slide_html(dict(title="t", points=["p"], image=ph))[1]
+    assert h.count('class="s-ph') == 4 and "사진: <a href" in h and 'referrerpolicy="no-referrer"' in h
+    b = sv.block(title="t", gallery=[ph]).data
+    assert "s-gal" in b and "s-cr" in b

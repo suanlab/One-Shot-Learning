@@ -442,6 +442,8 @@ a{color:inherit}
 .prog{position:fixed;top:56px;left:0;right:0;height:3px;background:var(--line2);z-index:50}.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sky),var(--navy));transition:width .25s}
 .deck{position:fixed;inset:59px 0 0 0;overflow:hidden}
 body.clean .topbar,body.clean .prog{display:none}body.clean .deck{inset:0}
+body.full{background:#000}body.full .topbar,body.full .prog,body.full .help,body.full .notes{display:none!important}body.full .deck{inset:0;cursor:none}
+body.full .deck>section{box-shadow:none;border-radius:0}
 .deck>section{position:absolute;top:50%;left:50%;width:1280px;height:720px;padding:44px 64px 74px;background:var(--bg);overflow:hidden;
 box-shadow:0 8px 32px rgba(0,48,150,.12);border-radius:6px;transform:translate(-50%,-50%) scale(var(--sc));display:none;flex-direction:column}
 .deck>section.active{display:flex}
@@ -547,16 +549,23 @@ function mount(s,final){[].forEach.call(s.querySelectorAll('.fig,.s-fig'),functi
   var el=host.firstElementChild;if(!el)return;var sv=el.querySelector('.sv');
   /* 그림을 상자에 꼭 맞게: 작으면 키우고(최대 1.7배) 크면 줄입니다. 키울 때는 그만큼 좁게 그려 글자도 함께 커집니다 */
   /* 그림을 상자에 꼭 맞게: 배율 k로 그릴 때 폭을 w/k로 주어 글자도 함께 커지게 하고, 맞는 가장 큰 k를 이분 탐색으로 찾습니다 */
+  /* 그림을 자리에 맞게: 맞추는 동안은 감춰 두었다가 최종 크기에서 한 번만 보여 줍니다.
+     (폭이 바뀔 때마다 그림이 다시 그려지고 애니메이션이 처음부터 시작되므로, 그 과정이 보이면 깜박입니다) */
+  var k=1;el.style.visibility='hidden';
   function fit(){var h=host.clientHeight,w=host.clientWidth,lo=.4,hi=1.7,i=0;if(!h||!w||!el.isConnected)return;
-    function set(k){el.style.width=(w/k)+'px';el.style.transform='scale('+k.toFixed(4)+')'}
-    function ok(k){return (el.scrollHeight||1)*k<=h+1}
+    function set(q){el.style.width=(w/q)+'px';el.style.transform='scale('+q.toFixed(4)+')'}
+    function ok(q){return (el.scrollHeight||1)*q<=h+1}
+    function done(q){k=q;set(q);requestAnimationFrame(function(){var eh=el.scrollHeight;if(eh*q>h)el.style.transform='scale('+(h/eh).toFixed(4)+')';
+      el.style.visibility='visible'})}
     set(hi);
     (function loop(){requestAnimationFrame(function(){requestAnimationFrame(function(){if(!el.isConnected)return;
-      var k=i===0?hi:(lo+hi)/2;if(i===0&&ok(hi)){return}
-      if(i>0){if(ok(k))lo=k;else hi=k}
+      if(i===0&&ok(hi)){done(hi);return}
+      var q=(lo+hi)/2;if(i>0){if(ok(q))lo=q;else hi=q}
       if(++i<8){set((lo+hi)/2);loop();return}
-      set(lo);requestAnimationFrame(function(){var eh=el.scrollHeight;if(eh*lo>h)el.style.transform='scale('+(h/eh).toFixed(4)+')'})})})})()}
-  [80,1200].forEach(function(t){setTimeout(fit,t)});
+      done(lo)})})})()}
+  /* 글꼴이 늦게 들어와 높이가 늘면 폭은 그대로 두고(다시 그리지 않고) 배율만 줄입니다 */
+  function guard(){if(!el.isConnected)return;var h=host.clientHeight,eh=el.scrollHeight;if(eh*k>h+1)el.style.transform='scale('+(h/eh).toFixed(4)+')'}
+  setTimeout(fit,60);setTimeout(guard,1500);
   if(final)setTimeout(function(){var a=step(s);if(a&&a.n)a.show(a.n-1,'jump')},120);})}
 function shrink(s){[].forEach.call(s.querySelectorAll('pre.code,.out'),function(e){var fs=parseFloat(getComputedStyle(e).fontSize),t=e.matches('.out')?e.querySelector('pre'):e;
   if(!t)return;fs=parseFloat(getComputedStyle(t).fontSize);while(e.scrollHeight>e.clientHeight+1&&fs>10.5){fs-=.5;t.style.fontSize=fs+'px'}})}
@@ -600,9 +609,11 @@ function go(n){n=Math.max(0,Math.min(N-1,n));if(n===cur)return;
   cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(draw)}
 function fwd(){var a=step(S[cur]);if(a&&a.cur+1<a.n){a.stop();a.show(a.cur+1,'next');return}go(cur+1)}
 function back(){var a=step(S[cur]);if(a&&a.cur>0){a.stop();a.show(a.cur-1,'jump');return}go(cur-1)}
-function fit(){var top=document.body.classList.contains('clean')?0:59;scale=Math.min(innerWidth/1280,(innerHeight-top)/720)*(top?.97:1);
+function fit(){var cl=document.body.classList,top=cl.contains('clean')||cl.contains('full')?0:59;scale=Math.min(innerWidth/1280,(innerHeight-top)/720)*(top?.97:1);
   document.documentElement.style.setProperty('--sc',scale)}
+/* 전체 화면: 상단 바 · 진행 막대 · 안내 · 노트를 숨기고 슬라이드만 화면에 꽉 차게 */
 function full(){try{var p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(function(){})}catch(e){}}
+document.addEventListener('fullscreenchange',function(){document.body.classList.toggle('full',!!document.fullscreenElement);fit()});
 function tog(c,b){document.body.classList.toggle(c);if(b)document.getElementById(b).classList.toggle('on');fit()}
 document.getElementById('bPrev').onclick=back;document.getElementById('bNext').onclick=fwd;
 document.getElementById('bNotes').onclick=function(){tog('shownotes','bNotes')};document.getElementById('bFull').onclick=full;
