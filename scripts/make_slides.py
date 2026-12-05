@@ -564,15 +564,18 @@ function mount(s,final){[].forEach.call(s.querySelectorAll('.fig,.s-fig'),functi
     function set(q){el.style.width=(w/q)+'px';el.style.transform='scale('+q.toFixed(4)+')'}
     function ok(q){return (el.scrollHeight||1)*q<=h+1}
     function done(q){k=q;set(q);requestAnimationFrame(function(){var eh=el.scrollHeight;if(eh*q>h)el.style.transform='scale('+(h/eh).toFixed(4)+')';
-      el.style.visibility='visible'})}
+      mid();el.style.visibility='visible'})}
     set(hi);
     (function loop(){requestAnimationFrame(function(){requestAnimationFrame(function(){if(!el.isConnected)return;
       if(i===0&&ok(hi)){done(hi);return}
       var q=(lo+hi)/2;if(i>0){if(ok(q))lo=q;else hi=q}
       if(++i<8){set((lo+hi)/2);loop();return}
       done(lo)})})})()}
+  /* 애니메이션(sv.play)은 남는 높이의 가운데에 둡니다 */
+  function mid(){if(!el.querySelector('.sv-play'))return;var m=/scale\(([\d.]+)\)/.exec(el.style.transform),q=m?+m[1]:1;
+    el.style.setProperty('margin-top',Math.max(0,(host.clientHeight-el.scrollHeight*q)/2)+'px','important')}
   /* 글꼴이 늦게 들어와 높이가 늘면 폭은 그대로 두고(다시 그리지 않고) 배율만 줄입니다 */
-  function guard(){if(!el.isConnected)return;var h=host.clientHeight,eh=el.scrollHeight;if(eh*k>h+1)el.style.transform='scale('+(h/eh).toFixed(4)+')'}
+  function guard(){if(!el.isConnected)return;var h=host.clientHeight,eh=el.scrollHeight;if(eh*k>h+1)el.style.transform='scale('+(h/eh).toFixed(4)+')';mid()}
   setTimeout(fit,60);setTimeout(guard,1500);
   if(final)setTimeout(function(){var a=step(s);if(a&&a.n)a.show(a.n-1,'jump')},120);})}
 function shrink(s){[].forEach.call(s.querySelectorAll('pre.code,.out'),function(e){var fs=parseFloat(getComputedStyle(e).fontSize),t=e.matches('.out')?e.querySelector('pre'):e;
