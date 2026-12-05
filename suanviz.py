@@ -1795,6 +1795,7 @@ SC .ss.s-chap .s-dg{position:absolute;inset:0;width:100%;height:100%;z-index:0}
 SC .ss.s-chap .s-dg text{font:700 15px MONO;fill:#EDF1F9}
 SC .ss.s-chap .s-dg text.k1{fill:#BFD3FB}SC .ss.s-chap .s-dg text.k2{fill:#D9C6EC}SC .ss.s-chap .s-dg text.k3{fill:#FFE38A}
 SC .ss.s-chap .s-fade{position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse 62% 95% at 30% 52%,#fff 52%,rgba(255,255,255,.82) 72%,rgba(255,255,255,0))}
+SC .ss.s-chap>.s-wm{position:absolute;z-index:2;top:19px;right:24px;padding:3px 6px;border-radius:5px;background:rgba(255,255,255,.92)}
 SC .ss.s-chap .s-brand{position:absolute;top:38px;left:76px;display:flex;align-items:center;gap:12px;font:800 18px FONT}
 SC .ss.s-chap .s-brand svg{width:44px;height:44px}
 SC .ss.s-chap .s-brand .sl{color:#003096}SC .ss.s-chap .s-brand i{color:#A2A2A2;font-style:normal;margin:0 2px}
@@ -2036,7 +2037,7 @@ def _cover_html(s: dict) -> str:
             + (f'<div class="s-cs an">{_md(s["sub"])}</div>' if s.get("sub") else "")
             + (f'<div class="s-chips an">{chips}</div>' if chips else "")
             + (f'<div class="s-foot an">{_md(s["foot"])}</div>' if s.get("foot") else "")
-            + '<div class="s-stripe"><i></i><i></i><i></i></div>')
+            + '<div class="s-stripe"><i></i><i></i><i></i></div><div class="s-wm">SuanLab</div>')
 
 
 def slide_html(s: dict, *, chrome: bool = True) -> tuple[str, str]:
