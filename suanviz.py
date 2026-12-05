@@ -1775,6 +1775,16 @@ SC .ss .s-qt .s-by{font-size:19px;color:#555d70;margin-top:22px}
 SC .ss .s-call{border-left:5px solid #FCC000;background:#FFF8DC;border-radius:0 12px 12px 0;padding:13px 18px;font-size:20px;line-height:1.5}
 SC .ss .s-call .s-cl{font-size:13px;font-weight:800;letter-spacing:1px;color:#9A6B00;margin-bottom:2px}
 SC .ss pre.s-code{margin:0;background:#0B1A3F;color:#E6ECFA;border-radius:14px;padding:20px 24px;font:400 20px/1.6 MONO;white-space:pre-wrap;border-left:5px solid #FCC000}
+SC .ss .s-gal{display:grid;gap:16px;grid-template-columns:repeat(var(--n),minmax(0,1fr));flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}
+SC .ss .s-ph{margin:0;display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0}
+SC .ss .s-ph .im{flex:1;min-height:0;border-radius:10px;overflow:hidden;background:#F4F7FD;border:1px solid #E3E9F6}
+SC .ss .s-ph img{width:100%;height:100%;object-fit:cover;display:block}
+SC .ss .s-ph.contain img{object-fit:contain;background:#fff}
+SC .ss .s-ph figcaption{display:flex;flex-direction:column;gap:1px;line-height:1.35}
+SC .ss .s-ph figcaption b{font-size:17px;color:#1A1F36;font-weight:800}
+SC .ss .s-ph figcaption .s-dsc{font-size:14px;color:#555d70}
+SC .ss .s-ph figcaption .s-cr{font-size:11px;color:#8a91a3}SC .ss .s-ph figcaption .s-cr a{color:inherit;text-decoration:none}
+SC .ss .s-col .s-ph{padding:10px 12px 0}SC .ss .s-col .s-ph .im{flex:none;height:150px}
 SC .ss .s-fig{flex:1;min-height:0;position:relative}
 SC .ss .s-fh{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
 SC .ss .s-fh>*{transform-origin:top center;width:100%;flex:none;margin:0!important}
@@ -1907,6 +1917,22 @@ def _pts(items) -> str:
     return '<ul class="s-pts">' + "".join(li) + "</ul>"
 
 
+def _photo(p, cls: str = "") -> str:
+    """사진 한 장: (주소, 제목, 출처, 출처 링크[, 설명]) 또는 dict(src, caption, credit, link, desc, fit="contain"|"cover").
+    출처(credit)는 사진 아래에 작게 붙습니다. 라이선스가 요구하는 저작자 · 라이선스를 꼭 적습니다."""
+    if not isinstance(p, dict):
+        p = dict(zip(("src", "caption", "credit", "link", "desc"), p))
+    cls = " ".join(x for x in (cls, "contain" if p.get("fit") == "contain" else "", "wide" if p.get("wide") else "") if x)
+    credit = _e(p.get("credit", ""))
+    if p.get("link"):
+        credit = f'<a href="{_e(p["link"])}" target="_blank" rel="noopener">{credit}</a>'
+    return (f'<figure class="s-ph {cls}"><div class="im"><img src="{_e(p["src"])}" alt="{_e(p.get("caption", ""))}" '
+            f'loading="lazy" referrerpolicy="no-referrer"></div><figcaption>'
+            + (f'<b>{_md(p.get("caption"))}</b>' if p.get("caption") else "")
+            + (f'<span class="s-dsc">{_md(p["desc"])}</span>' if p.get("desc") else "")
+            + (f'<span class="s-cr">사진: {credit}</span>' if p.get("credit") else "") + "</figcaption></figure>")
+
+
 def _slide_body(s: dict) -> str:
     """슬라이드 하나의 본문 HTML (챕터 표지가 아닌 것)."""
     parts = []
@@ -1922,11 +1948,15 @@ def _slide_body(s: dict) -> str:
             f'<div class="s-cd an" style="--c:{PALETTE[i % len(PALETTE)]}"><div class="s-k">{_md(c.get("title"))}</div>'
             f'<div class="s-v">{_md(c.get("value"))}</div><div class="s-n">{_md(c.get("desc", ""))}</div></div>'
             for i, c in enumerate(cs)) + "</div>")
+    if s.get("gallery"):
+        g = s["gallery"]
+        parts.append(f'<div class="s-gal an" style="--n:{int(s.get("per_row", min(len(g), 3)))}">' + "".join(_photo(p) for p in g) + "</div>")
     if s.get("columns"):
         cols = s["columns"]
         parts.append(f'<div class="s-cols" style="--n:{len(cols)}">' + "".join(
             f'<div class="s-col an" style="--c:{PALETTE[(i * 2) % len(PALETTE)] if i < 2 else PALETTE[i % len(PALETTE)]}">'
-            f'<div class="s-ch">{_md(name)}</div>{_pts(items)}</div>' for i, (name, items) in enumerate(cols)) + "</div>")
+            f'<div class="s-ch">{_md(c[0])}</div>' + (_photo(c[2]) if len(c) > 2 and c[2] else "") + f'{_pts(c[1])}</div>'
+            for i, c in enumerate(cols)) + "</div>")
     if s.get("code"):
         parts.append(f'<pre class="s-code an">{_e(s["code"])}</pre>')
     if s.get("callout"):
@@ -1940,6 +1970,8 @@ def _slide_body(s: dict) -> str:
         if 'class="btn ghost toggle"' in fig:      # 단계 그림은 발표자가 → 로 넘깁니다
             fig = fig.replace('"autoplay": true', '"autoplay": false').replace('"repeat": true', '"repeat": false')
         side = f'<div class="s-fig an"><template>{fig}</template><div class="s-fh"></div></div>'
+    elif s.get("image"):
+        side = _photo(s["image"], "an s-img")
     elif s.get("big"):
         b = s["big"]
         b = b if isinstance(b, (list, tuple)) else (b,)
@@ -1949,7 +1981,7 @@ def _slide_body(s: dict) -> str:
     if s.get("quote"):
         return f'<div class="s-qt"><div class="s-q an">{_md(s["quote"])}</div>' + (f'<div class="s-by an">— {_md(s.get("by", ""))}</div>' if s.get("by") else "") + "</div>"
     main = "".join(parts)
-    if side and any(s.get(k) for k in ("points", "table", "cards", "columns", "code")):
+    if side and any(s.get(k) for k in ("points", "table", "cards", "columns", "code", "gallery")):
         return f'<div class="s-split"><div>{main}</div><div>{side}</div></div>'
     return side + main          # 그림 + 강조 문장만 있으면 그림 아래에 강조 문장
 
@@ -2046,6 +2078,11 @@ BLOCK_CSS = """
 #{id} .ss.blk.s-chap .s-acc{margin:clamp(14px,2cqw,26px) 0 clamp(12px,1.7cqw,22px)}
 #{id} .ss.blk.s-chap .s-cs{font-size:clamp(15px,1.9cqw,24px)}
 #{id}.stepfig .s-fig{cursor:pointer}
+#{id} .ss.blk .s-gal{grid-auto-rows:auto}#{id} .ss.blk .s-ph .im{flex:none;aspect-ratio:4/3}
+#{id} .ss.blk .s-ph.wide .im{aspect-ratio:16/9}#{id} .ss.blk .s-col .s-ph .im{aspect-ratio:16/9;height:auto}
+#{id} .ss.blk .s-ph figcaption b{font-size:clamp(13px,1.45cqw,18px)}#{id} .ss.blk .s-ph figcaption .s-dsc{font-size:clamp(12px,1.25cqw,15px)}
+#{id} .ss.blk .s-ph figcaption .s-cr{font-size:clamp(10px,.95cqw,12px)}
+@container (max-width:720px){#{id} .ss.blk .s-gal{grid-template-columns:1fr 1fr}}
 """ + SLIDE_BODY_CSS.replace("SC ", "#{id} ")
 
 BLOCK_JS = """
