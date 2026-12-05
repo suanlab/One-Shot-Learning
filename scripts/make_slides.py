@@ -487,7 +487,7 @@ code{font-family:'JetBrains Mono',Consolas,monospace;font-size:.88em;background:
 .fa-play:before{content:"▶"}.fa-pause:before{content:"❚❚"}.fa-step-forward:before{content:"▶|"}.fa-step-backward:before{content:"|◀"}
 .fa-fast-forward:before{content:"▶▶|"}.fa-fast-backward:before{content:"|◀◀"}.fa-minus:before{content:"−"}.fa-plus:before{content:"+"}
 .fa-play.fa-flip-horizontal:before{content:"◀"}.figbox img{max-width:100%;height:auto}.figbox>.png{display:block;margin:0 auto}.fig-host>img.png,.out img.png{width:auto;max-width:100%;max-height:100%;object-fit:contain}
-.codewrap{flex:1;min-height:0;display:flex;gap:22px;align-items:flex-start}.codewrap>*{max-height:100%}.codewrap.two>pre.code{flex:1.45}
+.codewrap{flex:1;min-height:0;display:flex;gap:22px;align-items:flex-start}.codewrap>*{max-height:100%}.codewrap.two>pre.code{flex:1.45}.codewrap.stack{flex-direction:column;align-items:stretch;gap:14px}.codewrap.stack>pre.code{flex:0 1 auto;max-height:60%}.codewrap.stack>.out{flex:1 1 auto;min-height:0;width:100%}
 pre{margin:0;position:relative}
 .code{flex:1;min-width:0;background:var(--code-bg);color:var(--code-fg);border-radius:14px;padding:38px 24px 20px;font:400 19px/1.62 'JetBrains Mono',Consolas,monospace;white-space:pre-wrap;overflow:hidden;border-left:5px solid var(--yellow)}
 .code.sm{font-size:16px}.code.xs{font-size:13.5px;line-height:1.5}
@@ -580,11 +580,22 @@ function mount(s,final){[].forEach.call(s.querySelectorAll('.fig,.s-fig'),functi
   function guard(){if(!el.isConnected)return;var h=host.clientHeight,eh=el.scrollHeight;if(eh*k>h+1)el.style.transform='scale('+(h/eh).toFixed(4)+')';mid()}
   setTimeout(fit,60);setTimeout(guard,1500);
   if(final)setTimeout(function(){var a=step(s);if(a&&a.n)a.show(a.n-1,'jump')},120);})}
-function shrink(s){[].forEach.call(s.querySelectorAll('pre.code,.out'),function(e){var fs=parseFloat(getComputedStyle(e).fontSize),t=e.matches('.out')?e.querySelector('pre'):e;
-  if(!t)return;fs=parseFloat(getComputedStyle(t).fontSize);
-  /* 높이도, 폭도 넘치지 않을 때까지 글자를 줄입니다(실행 결과 줄이 다음 줄로 넘어가지 않게) */
-  while((e.scrollHeight>e.clientHeight+1||t.scrollWidth>t.clientWidth+1)&&fs>9){fs-=.5;t.style.fontSize=fs+'px'}
-  if(t.scrollWidth>t.clientWidth+1)t.style.whiteSpace='pre-wrap'})}
+function shrink(s){
+  /* 실행 결과는 16px에서 시작해 14px까지만 줄입니다. 그래도 줄이 칸보다 길면 결과를 코드 아래(슬라이드 폭 전체)로 옮기고,
+     그때도 넘치면 마지막에만 줄을 바꿉니다. 코드 칸은 높이에 맞춰 줄입니다. */
+  function fsz(t){return parseFloat(getComputedStyle(t).fontSize)}
+  function fitH(e,t,min){var fs=fsz(t);while(e.scrollHeight>e.clientHeight+1&&fs>min){fs-=.5;t.style.fontSize=fs+'px'}}
+  function wideOut(t){return t.scrollWidth>t.clientWidth+1}
+  [].forEach.call(s.querySelectorAll('.codewrap'),function(w){var o=w.querySelector('.out pre');
+    if(o){o.style.fontSize='';var fs=fsz(o);while(wideOut(o)&&fs>14){fs-=.5;o.style.fontSize=fs+'px'}
+      if(wideOut(o)&&w.classList.contains('two')){
+        /* 결과를 코드 아래로 옮겨 보고, 그러면 코드가 14px보다 작아져야 할 만큼 길면 되돌립니다 */
+        w.classList.add('stack');var c=w.querySelector('pre.code'),cs=c?fsz(c):16;
+        if(c){fitH(c,c,14);if(c.scrollHeight>c.clientHeight+1){w.classList.remove('stack');c.style.fontSize=''}}
+        if(w.classList.contains('stack')){o.style.fontSize='';fs=fsz(o);while(wideOut(o)&&fs>14){fs-=.5;o.style.fontSize=fs+'px'}}}
+      if(wideOut(o))o.style.whiteSpace='pre-wrap'}});
+  [].forEach.call(s.querySelectorAll('pre.code'),function(e){fitH(e,e,10.5)});
+  [].forEach.call(s.querySelectorAll('.out'),function(e){var t=e.querySelector('pre');if(t)fitH(e,t,12)})}
 function unmount(s){[].forEach.call(s.querySelectorAll('.fig-host,.s-fh'),function(h){h.innerHTML=''})}
 function step(s){var r=s.querySelector('.fig-host .sv,.s-fh .sv');return r&&r._svStep||null}
 /* ---------- 캔버스: 점 들판과 글자로 모이는 점 ---------- */
