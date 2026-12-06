@@ -24,3 +24,6 @@ examples/*.html
 templates/slides/
 episodes/*/slides/*.pptx
 episodes/*/slides/*.html
+
+# 녹화 스크립트는 올리지 않음 (구글 드라이브에만 보관). 스크립트가 든 덱 HTML도 위 규칙으로 제외됨
+episodes/*/script.md

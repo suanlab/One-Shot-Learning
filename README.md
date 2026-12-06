@@ -31,7 +31,7 @@ uv run scripts/colab_format.py episodes templates examples      # Colab 표시 �
 uv run scripts/render_review.py episodes/01-computer-intro/notebook.ipynb   # 검토본 만들기
 uv run pytest tests                                              # suanviz 검사
 uv run scripts/record_visual.py episodes/01-computer-intro/notebook.ipynb --cell "질문 하나의 여정" --shorts --hook "ChatGPT에 질문하면"
-uv run scripts/make_slides.py episodes/01-computer-intro --pdf   # HTML 슬라이드 덱 (+ 인쇄용 PDF), script.md가 있으면 S 발표자 모드에 넣음
+uv run scripts/make_slides.py episodes/01-computer-intro --pdf   # HTML 슬라이드 덱 (+ 인쇄용 PDF), 로컬에 script.md가 있으면 S 발표자 모드에 넣음
 uv run scripts/make_thumbnail.py 01 "컴퓨터 개론 한번에 끝내기" --hook "0과 1에서 ChatGPT까지"
 uv run scripts/youtube_meta.py episodes/01-computer-intro --times times.txt
 ```
@@ -60,7 +60,6 @@ One-Shot-Learning/
 │   ├── 01-computer-intro/
 │   │   ├── README.md          편 소개, 학습 목표, 챕터
 │   │   ├── notebook.ipynb     강의 노트북
-│   │   ├── script.md          녹화 스크립트 (덱의 S 발표자 모드에 나옴)
 │   │   ├── project/           실습 프로젝트 코드
 │   │   ├── data/              실습 데이터 (작은 파일만)
 │   │   ├── slides/            HTML 슬라이드 덱 · PDF (생성물)
