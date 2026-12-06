@@ -253,14 +253,25 @@ def shell_html(src: str) -> str:
     return "\n".join(out)
 
 
-def highlight(src: str) -> str:
+def highlight(src: str, lang: str = "python") -> str:
     try:
         from pygments import highlight as hl
         from pygments.formatters import HtmlFormatter
-        from pygments.lexers import PythonLexer
-        return hl(src, PythonLexer(), HtmlFormatter(nowrap=True))
+        from pygments.lexers import CLexer, PythonLexer
+        return hl(src, CLexer() if lang == "c" else PythonLexer(), HtmlFormatter(nowrap=True))
     except ImportError:
         return html.escape(src)
+
+
+C_MAGIC = re.compile(r"^%%(c\s|writefile\s+\S+\.[ch]\b)")
+
+
+def c_source(src: str):
+    """%%c 파일.c 또는 %%writefile 파일.c 셀이면 (C 코드, 파일 이름)을, 아니면 None을 돌려줍니다."""
+    first, _, rest = src.partition("\n")
+    if C_MAGIC.match(first):
+        return rest, first.split()[1] if len(first.split()) > 1 else ""
+    return None
 
 
 @functools.lru_cache(maxsize=None)
@@ -305,6 +316,12 @@ def keywords(title: str, n=2):
 
 
 def code_title(src: str, fallback: str) -> tuple[str, str]:
+    csrc = c_source(src)
+    if csrc:                                    # C 셀: 첫 줄의 「// 제목」을 제목으로
+        body = csrc[0].rstrip("\n").split("\n")
+        if body and body[0].startswith("//"):
+            return body[0].lstrip("/ ").strip()[:48], src.split("\n", 1)[0] + "\n" + "\n".join(body[1:]).lstrip("\n")
+        return fallback, src.rstrip("\n")
     lines = src.rstrip("\n").split("\n")
     if lines and lines[0].startswith("#"):
         return lines[0].lstrip("# ").strip()[:48], "\n".join(lines[1:]).lstrip("\n")
@@ -369,11 +386,13 @@ class Deck:
                  notes, title=title)
 
     def code(self, title, src, output, img, notes=()):
-        lines = src.split("\n")
+        csrc = c_source(src)
+        lines = (csrc[0] if csrc else src).split("\n")
         shown = lines[:MAX_CODE] + (["# …"] if len(lines) > MAX_CODE else [])
         size = "" if len(shown) <= 14 else " sm" if len(shown) <= 20 else " xs"
         body = chr(10).join(shown)
         code = (f'<pre class="code{size} sh"><span class="lb">터미널</span>{shell_html(body)}</pre>' if is_shell(src)
+                else f'<pre class="code{size}"><span class="lb">C · {html.escape(csrc[1])}</span>{highlight(body, "c")}</pre>' if csrc
                 else f'<pre class="code{size}"><span class="lb">Python</span>{highlight(body)}</pre>')
         res = ""
         if output or img:

@@ -52,7 +52,7 @@ __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipelin
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
            "trace", "array", "sort_demo", "search_demo", "matmul", "heatmap", "graph", "bfs", "dfs",
            "network", "tokens", "attention", "quiz", "compare", "slides", "slide", "block", "chapter", "slide_css", "slide_html",
-           "play", "terminal", "memory", "gitgraph", "save_html"]
+           "play", "terminal", "memory", "gitgraph", "cmem", "save_html"]
 
 # 이수안컴퓨터연구소 채널 아트에서 뽑은 브랜드 색
 BRAND = dict(sky="#427EF0", navy="#003096", purple="#6D319E", violet="#A842EA", yellow="#FCC000",
@@ -2294,6 +2294,118 @@ def memory(code, steps, *, title: str | None = None, interval: float = 3.0, auto
             '<p class="caption" aria-live="polite"></p>' + _controls() + "</div>")
     fb = "".join(_li(lines[s["line"]] if s["line"] is not None and s["line"] < len(lines) else "", s["desc"]) for s in st)
     return _render("mem", MEM_CSS, body, MEM_JS, dict(code=lines, steps=st, interval=int(interval * 1000)),
+                   fallback=fb, autoplay=autoplay, repeat=repeat)
+
+# ---------------------------------------------------------------- C 메모리: 스택 · 힙 · 포인터 (cmem)
+
+CMEM_CSS = """
+#{id} .cgrid{display:grid;grid-template-columns:max-content minmax(340px,1fr);gap:16px;align-items:stretch}
+#{id} .cgrid .mcode{font-size:13.5px}
+@media (max-width:720px){#{id} .cgrid{grid-template-columns:1fr}}
+#{id} .mcode{background:#0F1630;border-radius:12px;padding:12px 0;font:14px/1.75 MONO;color:#C9D2EA;overflow:hidden}
+#{id} .ml{white-space:pre;padding:0 14px;display:flex;gap:12px;transition:background .25s}
+#{id} .ml .no{color:#5C6A93;min-width:1.2em;text-align:right}
+#{id} .ml.done{color:#E6EAF5}#{id} .ml.now{background:rgba(190,242,60,.18);color:#fff;box-shadow:inset 3px 0 0 #BEF23C}
+#{id} .ml.todo{opacity:.45}
+#{id} .cspace{position:relative;background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:12px 14px 14px;
+  display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:64px;align-content:start;min-height:220px}
+#{id} .mh{font:800 12px FONT;color:var(--ink3);margin-bottom:8px;letter-spacing:.02em}
+#{id} .mh small{font-weight:600;margin-left:6px}
+#{id} .col{display:flex;flex-direction:column;gap:10px}
+#{id} .fr{background:#fff;border:1.5px solid var(--navy);border-radius:10px;overflow:hidden}
+#{id} .fr.new{animation:svcnew 1.4s ease-out}
+#{id} .fh{background:var(--navy);color:#fff;font:700 12px MONO;padding:3px 10px}
+#{id} .vr{display:grid;grid-template-columns:auto auto auto auto;justify-content:start;align-items:center;gap:8px;padding:5px 10px;border-top:1px solid var(--rule)}
+#{id} .vr:first-of-type{border-top:0}
+#{id} .vn{font:700 15px MONO;color:var(--navy)}#{id} .vt{font:700 11px FONT;color:var(--ink3)}
+#{id} .va{font:11px MONO;color:var(--ink3)}
+#{id} .vv{justify-self:start;font:700 15px MONO;color:var(--ink);background:var(--surface);border:1.5px solid var(--rule);border-radius:6px;padding:2px 9px;
+  min-width:2.4em;white-space:pre;transition:box-shadow .3s}
+#{id} .vv.ptr{color:var(--accent);border-color:var(--accent)}
+#{id} .cells{display:flex;gap:0;flex-wrap:nowrap}#{id} .cells span{flex:none;font:700 14px MONO;border:1.5px solid var(--rule);margin-left:-1.5px;padding:2px 8px;background:#fff;min-width:1.6em;text-align:center}
+#{id} .cells span:first-child{margin-left:0}#{id} .cells span.hit{background:rgba(190,242,60,.55)}
+#{id} .hb{background:#fff;border:1.5px solid #8B5CF6;border-radius:10px;padding:6px 10px 8px;align-self:flex-start;min-width:7em}
+#{id} .hb .ht{display:flex;gap:8px;align-items:baseline;margin-bottom:4px}#{id} .hb .ht b{font:800 11px FONT;color:#6D28D9}
+#{id} .hb.freed{opacity:.45;border-style:dashed}#{id} .hb.freed .ht b::after{content:" · 해제됨 (free)"}
+#{id} .new{animation:svcnew 1.4s ease-out}
+@keyframes svcnew{0%{box-shadow:0 0 0 6px rgba(190,242,60,.95)}100%{box-shadow:0 0 0 0 rgba(190,242,60,0)}}
+#{id} .empty{font:13px FONT;color:var(--ink3);padding:4px 2px}
+#{id} svg.arr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#{id} svg.arr path.ln{fill:none;stroke:var(--accent);stroke-width:2.2}
+#{id} svg.arr path.ln.bad{stroke:#E11D48;stroke-dasharray:6 5}
+""".replace("FONT", FONT).replace("MONO", MONO)
+
+CMEM_JS = """
+const cbox=$('.mcode'),sp=$('.cspace'),sc=$('.scol'),hc=$('.hcol'),ST=D.steps;
+D.code.forEach((l,i)=>{const e=H('div',{class:'ml todo'},cbox,`<span class="no">${i+1}</span><span></span>`);e.lastChild.textContent=l;});
+const lines=[...cbox.children];
+const SVGNS='http://www.w3.org/2000/svg';const svg=document.createElementNS(SVGNS,'svg');svg.setAttribute('class','arr');sp.appendChild(svg);
+svg.innerHTML='<defs><marker id="'+root.id+'-h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker>'+
+  '<marker id="'+root.id+'-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E11D48"/></marker></defs>';
+function cellsHTML(v){return '<div class="cells">'+v.map(x=>`<span>${esc(String(x))}</span>`).join('')+'</div>';}
+function prevVal(p,key){return p[key]}
+function draw(i){const s=ST[i],old={};
+  if(i>0){ST[i-1].stack.forEach(f=>f.vars.forEach(v=>old[f.fn+'.'+v.name]=JSON.stringify(v.cells||v.value)));
+          ST[i-1].heap.forEach(h=>old['heap:'+h.id]=JSON.stringify(h.cells||h.value)+(h.freed?'x':''));}
+  const oldFr=new Set(i>0?ST[i-1].stack.map(f=>f.fn):[]);
+  lines.forEach((e,k)=>{e.className='ml '+(k===s.line?'now':(k<s.line||(s.line==null)?'done':'todo'))});
+  sc.innerHTML='';hc.innerHTML='';const box={},bad={};
+  if(!s.stack.length)H('div',{class:'empty'},sc,'비어 있음');
+  s.stack.forEach(f=>{const fr=H('div',{class:'fr'+(oldFr.has(f.fn)?'':' new')},sc,`<div class="fh">${esc(f.fn)}()</div>`);
+    f.vars.forEach(v=>{const key=f.fn+'.'+v.name,r=H('div',{class:'vr'},fr,`<span class="vn"></span><span class="vt"></span><span class="slot"></span><span class="va"></span>`);
+      r.querySelector('.vn').textContent=v.name;r.querySelector('.vt').textContent=v.type||'';r.querySelector('.va').textContent=v.addr||'';
+      const slot=r.querySelector('.slot');let vv;
+      if(v.cells){slot.innerHTML=cellsHTML(v.cells);vv=slot.firstChild;}
+      else{vv=H('span',{class:'vv'+(v.to?' ptr':'')},slot,'');vv.textContent=v.value==null?'?':String(v.value);}
+      if(v.hit!=null&&v.cells)vv.children[v.hit]&&vv.children[v.hit].classList.add('hit');
+      if(i>0&&old[key]!==JSON.stringify(v.cells||v.value))vv.classList.add('new');
+      box[key]=v.cells?vv:vv;box[key+'@']=vv;v._el=vv;});});
+  if(!s.heap.length)H('div',{class:'empty'},hc,'비어 있음');
+  s.heap.forEach(h=>{const b=H('div',{class:'hb'+(h.freed?' freed':'')},hc,`<div class="ht"><b></b><span class="va"></span></div>`);
+    b.querySelector('b').textContent=h.type||'';b.querySelector('.va').textContent=h.addr||'';
+    if(h.cells){b.insertAdjacentHTML('beforeend',cellsHTML(h.cells));if(h.hit!=null)b.lastChild.children[h.hit].classList.add('hit');}
+    else{const vv=H('span',{class:'vv'},b,'');vv.textContent=h.value==null?'?':String(h.value);}
+    if(i>0&&old['heap:'+h.id]!==JSON.stringify(h.cells||h.value)+(h.freed?'x':''))b.classList.add('new');
+    box['heap:'+h.id]=b;if(h.freed)bad['heap:'+h.id]=1;});
+  requestAnimationFrame(()=>{const R=sp.getBoundingClientRect(),K=(R.width/sp.offsetWidth)||1;svg.querySelectorAll('path.ln').forEach(x=>x.remove());
+    s.stack.forEach(f=>f.vars.forEach(v=>{if(!v.to)return;let t=v.to,idx=null;const m=/^(.*)\\[(\\d+)\\]$/.exec(t);if(m){t=m[1];idx=+m[2];}
+      const key=box['heap:'+t]?'heap:'+t:(box[t]?t:(box[f.fn+'.'+t]?f.fn+'.'+t:null));if(!key)return;
+      let tb=box[key];if(idx!=null){const cs=tb.querySelectorAll('.cells span');if(cs[idx])tb=cs[idx];}
+      const a=v._el.getBoundingClientRect(),b=tb.getBoundingClientRect();
+      const x1=(a.right-R.left)/K+2,y1=(a.top+a.height/2-R.top)/K;let d;
+      if(b.left>a.right+20){const x2=(b.left-R.left)/K-3,y2=(b.top+Math.min(b.height/2,16)-R.top)/K,dx=(x2-x1)*.5;d=`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`;}
+      else{const x2=(b.right-R.left)/K+3,y2=(b.top+b.height/2-R.top)/K,bx=Math.max(x1,x2)+46;d=`M${x1},${y1} C${bx},${y1} ${bx},${y2} ${x2},${y2}`;}
+      const pa=document.createElementNS(SVGNS,'path');pa.setAttribute('class','ln'+(bad[key]?' bad':''));pa.setAttribute('d',d);
+      pa.setAttribute('marker-end',`url(#${root.id}-${bad[key]?'b':'h'})`);svg.appendChild(pa);}));});
+  $('.caption').innerHTML=(s.line!=null?`<b>${esc(D.code[s.line]||'')}</b>`:'')+`<small>${esc(s.desc||'')}</small>`;}
+const ctl=stepper(ST.length,(i)=>draw(i));
+new ResizeObserver(()=>{if(ctl&&ctl.cur>=0)draw(ctl.cur)}).observe(sp);
+"""
+
+
+def cmem(code, steps, *, title: str | None = None, interval: float = 3.0, autoplay: bool | None = None,
+         repeat: bool | None = None) -> HTML:
+    """C 프로그램의 메모리를 스택(함수마다 칸)과 힙(malloc으로 받은 칸)으로 나눠 보여 주고, 포인터는 화살표로 그립니다.
+
+    code: 보여 줄 C 코드(여러 줄 문자열)
+    steps: [{"line": 실행한 줄 번호(0부터), "desc": 설명,
+             "stack": [{"fn": "main", "vars": [{"name", "type", "value" 또는 "cells": [..], "addr", "to": 가리키는 곳, "hit": 강조할 칸}]}],
+             "heap": [{"id", "type", "value" 또는 "cells", "addr", "freed": True면 해제된 칸, "hit"}]}]
+      to는 "a"(같은 함수의 변수) · "main.a"(다른 함수의 변수) · "h1"(힙 블록) · "h1[2]"(힙 블록의 칸)처럼 씁니다.
+      해제된 힙을 가리키는 포인터는 빨간 점선(매달린 포인터)으로 그립니다. 스택은 맨 아래가 main, 위로 갈수록 최근에 부른 함수입니다.
+    """
+    lines = code.strip("\n").split("\n")
+    st = []
+    for s in steps:
+        stack = [dict(fn=f["fn"], vars=[dict(v) for v in f.get("vars", [])]) for f in s.get("stack", [])]
+        st.append(dict(line=s.get("line"), desc=s.get("desc", ""), stack=list(reversed(stack)),
+                       heap=[dict(h) for h in s.get("heap", [])]))
+    body = (_title(title) + '<div class="panel needjs"><div class="cgrid"><div class="mcode"></div><div class="cspace">'
+            '<div><div class="mh">스택<small>함수가 끝나면 사라짐</small></div><div class="col scol"></div></div>'
+            '<div><div class="mh">힙<small>free할 때까지 남음</small></div><div class="col hcol"></div></div></div></div>'
+            '<p class="caption" aria-live="polite"></p>' + _controls() + "</div>")
+    fb = "".join(_li(lines[s["line"]] if s["line"] is not None and s["line"] < len(lines) else "", s["desc"]) for s in st)
+    return _render("cmem", CMEM_CSS, body, CMEM_JS, dict(code=lines, steps=st, interval=int(interval * 1000)),
                    fallback=fb, autoplay=autoplay, repeat=repeat)
 
 # ---------------------------------------------------------------- 터미널 + 폴더 트리 (terminal)

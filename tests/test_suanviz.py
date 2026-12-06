@@ -398,3 +398,18 @@ def test_gitgraph():
     assert st4[5]["conflict"] and len(c4[st4[6]["refs"]["main"]]["parents"]) == 2
     html = sv.gitgraph(["commit a", "commit b"], title="t").data
     assert "sv-git-" in html and "git commit" in html
+
+
+def test_cmem():
+    import json, re
+    h = sv.cmem("int main(void) {\n    int a = 5;\n    int *p = &a;\n}", [
+        dict(line=1, stack=[dict(fn="main", vars=[dict(name="a", type="int", value=5)])], desc="a"),
+        dict(line=2, stack=[dict(fn="main", vars=[dict(name="a", type="int", value=5), dict(name="p", type="int*", value="&a", to="a")]),
+                            dict(fn="f", vars=[])],
+             heap=[dict(id="h1", type="int[2]", cells=[1, 2], freed=True)], desc="p"),
+    ], autoplay=False)
+    data = json.loads(re.search(r"const D=(\{.*?\});\n", h.data, re.S).group(1))
+    st = data["steps"]
+    assert st[0]["heap"] == [] and st[1]["stack"][0]["fn"] == "f"      # 최근 함수가 맨 위
+    assert st[1]["heap"][0]["freed"] is True
+    assert "스택" in h.data and "힙" in h.data

@@ -1,0 +1,6 @@
+[project]
+name = "fast-mandel"
+version = "1.0.0"
+description = "파이썬에서 C 함수를 불러 망델브로 집합을 빠르게 계산 (#06 C 언어 한번에 끝내기)"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26", "matplotlib>=3.8"]

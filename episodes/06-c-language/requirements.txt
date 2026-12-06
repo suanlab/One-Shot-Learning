@@ -1,0 +1,4 @@
+# 이 편에서 쓰는 패키지 (녹화 시점 버전으로 고정)
+# Colab에는 gcc가 이미 설치되어 있습니다. 내 컴퓨터: Linux · WSL은 gcc, macOS는 clang(xcode-select --install)
+numpy>=1.26
+matplotlib>=3.8
