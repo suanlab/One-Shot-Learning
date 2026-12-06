@@ -394,6 +394,45 @@ class Deck:
                               foot="구독과 좋아요 · youtube.com/@suanlab · suanlab.com"), "끝")
 
 
+def _inline(t: str) -> str:
+    """스크립트 한 단락: 백틱은 code, **굵게**는 b로. 나머지는 이스케이프."""
+    out = []
+    for i, part in enumerate(re.split(r"(`[^`]+`)", t)):
+        if i % 2:
+            out.append("<code>" + html.escape(part[1:-1]) + "</code>")
+        else:
+            e = html.escape(part.replace("\\", ""))
+            out.append(re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", e))
+    return "".join(out)
+
+
+def load_script(path: Path) -> dict[int, dict]:
+    """녹화 스크립트(script.md)를 슬라이드 번호별로 읽습니다.
+
+    형식: `### [번호] 제목` 아래 단락들. 【 】로 시작하는 단락은 화면 동작, 나머지는 말할 내용입니다.
+    """
+    if not path.exists():
+        return {}
+    out, cur = {}, None
+    for block in re.split(r"\n\s*\n", path.read_text(encoding="utf-8")):
+        b = block.strip()
+        m = re.match(r"^###\s*\\?\[(\d+)\\?\]\s*(.*)$", b.split("\n")[0])
+        if m:
+            cur = int(m.group(1))
+            out[cur] = dict(title=_inline(m.group(2).strip()), a=[], t=[])
+            rest = "\n".join(b.split("\n")[1:]).strip()
+            if not rest:
+                continue
+            b = rest
+        if cur is None or b.startswith("#"):
+            if b.startswith("## "):
+                cur = None
+            continue
+        b = " ".join(x.strip() for x in b.split("\n"))
+        (out[cur]["a"] if b.startswith("【") else out[cur]["t"]).append(_inline(b.strip("【】") if b.startswith("【") and b.endswith("】") else b))
+    return out
+
+
 def build_deck(nb) -> tuple[Deck, str, str]:
     head, stage, intro, items = chapter_items(nb)
     ep, title = (head.split(" ", 1) + [""])[:2]
@@ -687,6 +726,7 @@ function go(n){n=Math.max(0,Math.min(N-1,n));if(n===cur)return;
   document.getElementById('stat').innerHTML='<b>'+(n+1)+'</b> / '+N;document.getElementById('bar').style.width=((n+1)/N*100)+'%';
   var nt=document.getElementById('notes');nt.innerHTML='<h4>발표자 노트 · '+(n+1)+'</h4>';nt.appendChild(document.createTextNode(NOTES[n]||'(노트 없음)'));
   try{history.replaceState(null,'','#s'+(n+1))}catch(e){}
+  pUpd();
   cancelAnimationFrame(raf);t0=performance.now();raf=requestAnimationFrame(draw)}
 function fwd(){var a=step(S[cur]);if(a&&a.cur+1<a.n){a.stop();a.show(a.cur+1,'next');return}go(cur+1)}
 function back(){var a=step(S[cur]);if(a&&a.cur>0){a.stop();a.show(a.cur-1,'jump');return}go(cur-1)}
@@ -721,13 +761,72 @@ window.addEventListener('keydown',function(e){if(e.metaKey||e.ctrlKey||e.altKey)
   if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='ArrowDown')fwd();
   else if(k==='ArrowLeft'||k==='PageUp'||k==='ArrowUp'||k==='Backspace')back();
   else if(k==='Home')go(0);else if(k==='End')go(N-1);
-  else if(k==='n'||k==='N')tog('shownotes','bNotes');else if(k==='h'||k==='H')tog('clean');else if(k==='f'||k==='F')full();
+  else if(k==='n'||k==='N')tog('shownotes','bNotes');else if(k==='h'||k==='H')tog('clean');else if(k==='f'||k==='F')full();else if(k==='s'||k==='S')pOpen();else if(k==='Escape'&&document.body.classList.contains('presin'))pClose();
   else hit=false;
   if(hit){e.preventDefault();e.stopPropagation()}},true);
 window.addEventListener('resize',fit);
 window.addEventListener('hashchange',function(){var m=/^#s(\d+)$/.exec(location.hash);if(m)go(+m[1]-1)});
 window.addEventListener('beforeprint',function(){S.forEach(function(s){mount(s,true)})});
 window.addEventListener('afterprint',function(){S.forEach(function(s,i){if(i!==cur)unmount(s)})});
+/* ---------- 발표자 모드 (S): 새 창에 지금 · 다음 슬라이드, 스크립트, 타이머 ---------- */
+var SC=JSON.parse(document.getElementById('script-data').textContent),PW=null,PR=null,PT0=Date.now(),PTK=0,PFS=24;
+try{PFS=+localStorage.getItem('suanPresFs')||24}catch(e){}
+var PCSS='.pwrap{position:fixed;inset:0;display:flex;flex-direction:column;background:#0B1A3F;color:#E6ECFA;font-family:"Noto Sans KR",system-ui,sans-serif;z-index:300}'
++'.pwrap .ph{display:flex;align-items:center;gap:14px;padding:10px 18px;background:#071230;border-bottom:1px solid #1E2E5C;font-size:15px}'
++'.pwrap .pn{font:800 22px/1 "Noto Sans KR",system-ui,sans-serif;color:#BEF23C}.pwrap .pt{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
++'.pwrap .tm{font:700 26px/1 "JetBrains Mono",Consolas,monospace;color:#FFD84D;min-width:96px;text-align:right}.pwrap .ck{font:500 15px/1 "JetBrains Mono",Consolas,monospace;color:#9FB0D8}'
++'.pwrap button{background:#16275A;color:#E6ECFA;border:1px solid #2B3F7A;border-radius:8px;padding:6px 12px;font:600 14px "Noto Sans KR";cursor:pointer}.pwrap button:hover{background:#21357A}'
++'.pwrap .pb{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;padding:16px}'
++'.pwrap .pl{display:grid;grid-template-rows:minmax(0,1.6fr) minmax(0,1fr);gap:12px;min-height:0}'
++'.pwrap .pc{display:flex;flex-direction:column;min-height:0}.pwrap .cap{font:700 13px "Noto Sans KR";letter-spacing:2px;color:#9FB0D8;margin:0 0 6px}'
++'.pwrap .box{position:relative;flex:1;min-height:0;overflow:hidden}.pwrap .deck.frame{position:absolute;inset:auto;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;border-radius:6px;overflow:hidden;box-shadow:0 0 0 2px #2B3F7A}'
++'.pwrap .frame>section{position:absolute!important;top:0!important;left:0!important;transform:none!important;display:flex!important;box-shadow:none!important;border-radius:0!important}'
++'.pwrap .frame .an{animation:none!important;opacity:1!important;transform:none!important}.pwrap .frame .fig-host,.pwrap .frame .sv{visibility:visible}'
++'.pwrap .endbox{display:flex;align-items:center;justify-content:center;height:100%;border:2px dashed #2B3F7A;border-radius:6px;color:#9FB0D8;font-size:18px}'
++'.pwrap .sc{overflow:auto;background:#0F2150;border:1px solid #1E2E5C;border-radius:10px;padding:20px 26px;line-height:1.75}'
++'.pwrap .sc h3{margin:0 0 14px;font:800 1.05em "Noto Sans KR",system-ui,sans-serif;color:#BEF23C}.pwrap .sc p{margin:0 0 .9em}.pwrap .sc p.act{font-size:.78em;color:#0B1A3F;background:#FFD84D;border-radius:6px;padding:6px 12px;display:inline-block}'
++'.pwrap .sc code{font-family:"JetBrains Mono",Consolas,monospace;color:#CFE0FF;background:#1E2E5C;border-radius:4px;padding:0 5px;font-size:.92em}.pwrap .sc .nos{color:#9FB0D8;white-space:pre-wrap}';
+function pEsc(t){return String(t).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function pTpl(){return '<div class="pwrap"><div class="ph"><b class="pn"></b><span class="pt"></span><span class="tm">00:00</span><span class="ck"></span>'
+ +'<button data-a="prev" title="←">◀</button><button data-a="next" title="→">▶</button><button data-a="fs-">가-</button><button data-a="fs+">가+</button><button data-a="reset">타이머 0</button><button data-a="close">닫기</button></div>'
+ +'<div class="pb"><div class="pl"><div class="pc"><div class="cap">지금</div><div class="box" data-b="cur"></div></div><div class="pc"><div class="cap">다음</div><div class="box" data-b="nxt"></div></div></div>'
+ +'<div class="sc" data-b="sc"></div></div></div>'}
+function pShot(root,i,live){var box=root.querySelector('[data-b="'+(live?'cur':'nxt')+'"]');if(!box)return;box.innerHTML='';var d=box.ownerDocument;
+  if(i>=N){box.innerHTML='<div class="endbox">마지막 슬라이드입니다</div>';return}
+  var c=S[i].cloneNode(true);c.classList.add('active');
+  if(live){var a=S[i].querySelectorAll('canvas'),b=c.querySelectorAll('canvas');for(var k=0;k<a.length&&k<b.length;k++){try{b[k].getContext('2d').drawImage(a[k],0,0)}catch(e){}}}
+  var f=d.createElement('div');f.className='deck frame';f.appendChild(d.adoptNode?d.adoptNode(c):c);box.appendChild(f);
+  var s=Math.min(box.clientWidth/1280,box.clientHeight/720)||.3;f.style.transform='scale('+s+')'}
+function pScript(n){var x=SC[n];if(!x)return '<p class="nos">'+pEsc(NOTES[n]||'이 슬라이드에는 스크립트가 없습니다.')+'</p>';
+  return '<h3>['+(n+1)+'] '+(x.title||'')+'</h3>'+x.a.map(function(t){return '<p class="act">'+t+'</p>'}).join('')+x.t.map(function(t){return '<p>'+t+'</p>'}).join('')}
+function pUpd(){if(PW&&PW.closed){PW=null;PR=null}if(!PR)return;
+  PR.querySelector('.pn').textContent=(cur+1)+' / '+N;PR.querySelector('.pt').textContent=S[cur].getAttribute('aria-label')||'';
+  var sc=PR.querySelector('[data-b="sc"]');sc.style.fontSize=PFS+'px';sc.innerHTML=pScript(cur);sc.scrollTop=0;
+  var w=PR.ownerDocument.defaultView;w.requestAnimationFrame(function(){pShot(PR,cur,true);pShot(PR,cur+1,false)});
+  setTimeout(function(){if(PR)pShot(PR,cur,true)},900)}
+function pTick(){if(!PR)return;var s=Math.floor((Date.now()-PT0)/1000),d=new Date();
+  PR.querySelector('.tm').textContent=(s>=3600?Math.floor(s/3600)+':':'')+('0'+Math.floor(s%3600/60)).slice(-2)+':'+('0'+s%60).slice(-2);
+  PR.querySelector('.ck').textContent=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+function pAct(a){if(a==='prev')back();else if(a==='next')fwd();else if(a==='reset'){PT0=Date.now();pTick()}
+  else if(a==='fs+'||a==='fs-'){PFS=Math.max(14,Math.min(48,PFS+(a==='fs+'?2:-2)));try{localStorage.setItem('suanPresFs',PFS)}catch(e){}pUpd()}
+  else if(a==='close')pClose()}
+function pWire(root,win){root.addEventListener('click',function(e){var b=e.target.closest('button[data-a]');if(b)pAct(b.dataset.a)});
+  if(win!==window){win.addEventListener('keydown',function(e){var k=e.key;if(e.metaKey||e.ctrlKey||e.altKey)return;
+    if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='ArrowDown')fwd();else if(k==='ArrowLeft'||k==='PageUp'||k==='ArrowUp')back();
+    else if(k==='Home')go(0);else if(k==='End')go(N-1);else return;e.preventDefault()});
+    win.addEventListener('resize',pUpd);win.addEventListener('beforeunload',function(){PW=null;PR=null})}}
+function pClose(){if(PW){try{PW.close()}catch(e){}}PW=null;var o=document.getElementById('pres');if(o){o.remove();document.body.classList.remove('presin')}PR=null}
+function pOpen(){if(PR){if(PW&&!PW.closed){PW.focus();return}pClose();return}
+  var css=[].map.call(document.querySelectorAll('style'),function(x){return x.textContent}).join('\n');
+  var lk=[].map.call(document.querySelectorAll('link[rel=stylesheet],link[rel=preconnect]'),function(x){return x.outerHTML}).join('');
+  try{PW=window.open('','suanPresenter','width=1280,height=800');if(PW){var d=PW.document;d.open();
+    d.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>발표자 · '+pEsc(document.title)+'</title>'+lk+'<style>'+css+PCSS+'</style></head><body style="margin:0">'+pTpl()+'</body></html>');d.close();
+    PR=d.querySelector('.pwrap');pWire(PR,PW)}}catch(e){PW=null;PR=null}
+  if(!PR){/* 새 창을 열 수 없으면(팝업 차단 등) 이 화면 위에 띄웁니다. S로 닫습니다 */
+    if(!document.getElementById('pcss')){var st=document.createElement('style');st.id='pcss';st.textContent=PCSS;document.head.appendChild(st)}
+    var o=document.createElement('div');o.id='pres';o.innerHTML=pTpl();document.body.appendChild(o);document.body.classList.add('presin');PR=o.querySelector('.pwrap');pWire(PR,window)}
+  clearInterval(PTK);PTK=setInterval(pTick,1000);pTick();pUpd()}
+document.getElementById('bPres').onclick=pOpen;
 window.SuanDeck={go:go,fwd:fwd,back:back,mountAll:function(){S.forEach(function(s){mount(s,true)})},get cur(){return cur},N:N};
 fit();var m0=/^#s(\d+)$/.exec(location.hash);go(m0?+m0[1]-1:0);
 if(document.fonts&&document.fonts.load)document.fonts.load('800 40px "Noto Sans KR"',JSON.stringify(CH)).then(function(){FV++},function(){});
@@ -748,7 +847,7 @@ def slide_css() -> str:
     return _sv().slide_css(".deck>section") + ".deck>section.s-raw{padding:0}.deck>section.s-raw .ss{z-index:0;margin:0}"
 
 
-def render(deck: Deck, ep: str, title: str) -> str:
+def render(deck: Deck, ep: str, title: str, script: dict | None = None) -> str:
     secs = []
     for s in deck.slides:
         body = s["html"]
@@ -757,6 +856,8 @@ def render(deck: Deck, ep: str, title: str) -> str:
                     + "SuanLab</div>" + body)
         secs.append(f'<section class="s-{s["kind"]}" data-ch="{s["ch"]}" aria-label="{html.escape(s["title"])}">{body}</section>')
     notes = json.dumps([s["notes"] for s in deck.slides], ensure_ascii=False).replace("</", "<\\/")
+    script = script or {}
+    sc = json.dumps([script.get(i + 1) for i in range(len(deck.slides))], ensure_ascii=False).replace("</", "<\\/")
     chs = json.dumps([html.escape(c) for c in deck.chapters], ensure_ascii=False).replace("</", "<\\/")
     full = f"{ep} {title}"
     return f"""<!DOCTYPE html>
@@ -779,6 +880,7 @@ def render(deck: Deck, ep: str, title: str) -> str:
     <button class="btn" id="bPrev" aria-label="이전">◀</button>
     <button class="btn" id="bNext" aria-label="다음">▶</button>
     <button class="btn" id="bNotes" title="N">노트</button>
+    <button class="btn" id="bPres" title="S">발표자</button>
     <button class="btn" id="bFull" title="F">전체 화면</button>
   </div>
 </div>
@@ -788,8 +890,9 @@ def render(deck: Deck, ep: str, title: str) -> str:
 </main>
 <div class="notes" id="notes" aria-live="polite"></div>
 <div class="spot" id="spot" aria-hidden="true"></div>
-<div class="help">← → 넘기기 · 길게 누르기 스포트라이트 · N 노트 · H 바 숨기기 · F 전체 화면</div>
+<div class="help">← → 넘기기 · 길게 누르기 스포트라이트 · N 노트 · S 발표자 · H 바 숨기기 · F 전체 화면</div>
 <script type="application/json" id="notes-data">{notes}</script>
+<script type="application/json" id="script-data">{sc}</script>
 <script type="application/json" id="chapters-data">{chs}</script>
 <script>{JS}</script>
 </body>
@@ -823,7 +926,10 @@ def build(nb_path: Path, out: Path, run: bool = True, pdf: bool = False) -> Path
         execute(nb, nb_path)
     deck, ep, title = build_deck(nb)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(inline_images(render(deck, ep, title)), encoding="utf-8")
+    script = load_script(nb_path.parent / "script.md")
+    if script and max(script) != len(deck.slides):
+        print(f"주의: 스크립트는 {max(script)}장, 덱은 {len(deck.slides)}장입니다. 번호가 맞는지 확인하세요.")
+    out.write_text(inline_images(render(deck, ep, title, script)), encoding="utf-8")
     print(f"만들었습니다: {out} (슬라이드 {len(deck.slides)}장, {out.stat().st_size // 1024} KB)")
     if pdf:
         print(f"만들었습니다: {to_pdf(out)}")
