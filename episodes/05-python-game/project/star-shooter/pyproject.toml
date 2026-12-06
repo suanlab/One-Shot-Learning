@@ -1,0 +1,9 @@
+[project]
+name = "star-shooter"
+version = "1.0.0"
+description = "별빛 슈터: pygame으로 만든 세로 슈팅 게임 (#05 파이썬 게임 만들기 한번에 끝내기)"
+requires-python = ">=3.10"
+dependencies = ["pygame-ce>=2.5"]
+
+[dependency-groups]
+dev = ["pygbag>=0.9"]

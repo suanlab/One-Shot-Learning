@@ -1,0 +1,5 @@
+__pycache__/
+.venv/
+build/
+# pygbag이 웹용으로 바꾸며 만드는 파일
+*-pygbag.*

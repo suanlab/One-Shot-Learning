@@ -693,6 +693,9 @@ function shrink(s){
       if(wideOut(o))o.style.whiteSpace='pre-wrap'}});
   [].forEach.call(s.querySelectorAll('.resultwrap .out pre'),function(o){var fs=fsz(o);while(wideOut(o)&&fs>14){fs-=.5;o.style.fontSize=fs+'px'}if(wideOut(o))o.style.whiteSpace='pre-wrap'});
   [].forEach.call(s.querySelectorAll('pre.code'),function(e){fitH(e,e,10.5)});
+  /* 블록 슬라이드의 코드가 길면 아래 진행 막대에 닿지 않을 때까지 글자를 줄입니다 (12px까지) */
+  [].forEach.call(s.querySelectorAll('pre.s-code'),function(c){c.style.fontSize='';var fs=fsz(c),r=s.getBoundingClientRect(),lim=r.top+r.height*.9;
+    while(c.getBoundingClientRect().bottom>lim&&fs>12){fs-=.5;c.style.fontSize=fs+'px'}});
   [].forEach.call(s.querySelectorAll('.out'),function(e){var t=e.querySelector('pre');if(t)fitH(e,t,12)})}
 function unmount(s){[].forEach.call(s.querySelectorAll('.fig-host,.s-fh'),function(h){h.innerHTML=''})}
 function step(s){var r=s.querySelector('.fig-host .sv,.s-fh .sv');return r&&r._svStep||null}
