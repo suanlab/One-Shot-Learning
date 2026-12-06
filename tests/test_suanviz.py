@@ -35,6 +35,9 @@ def all_components():
         "heatmap": sv.heatmap([[0.7, 0.3], [0.2, 0.8]], rows=[TRICKY, "b"], cols=["x", "y"]),
         "bfs": sv.bfs(list("ABCDEF"), [("A", "B"), ("A", "C"), ("B", "D"), ("C", "E"), ("E", "F")], "A", layout="tree", root="A"),
         "graph": sv.graph(["서울", "대전", "부산"], [("서울", "대전", 140), ("대전", "부산", 200)], directed=True),
+        "graph_steps": sv.graph([1, 2, 3], [(1, 2), (1, 3)], [dict(hide=[3]), dict(labels={1: TRICKY[:3]})], layout="tree", root=1),
+        "hashtable": sv.hashtable([(TRICKY, 1), ("배", 2), ("귤", 3)], size=3, find=["배", "없음"]),
+        "linked": sv.linked(["A", TRICKY[:4], "C"], [("insert_after", "A", "X"), ("remove", "C"), ("reverse",)]),
         "network": sv.network([4, 6, 3]),
         "tokens": sv.tokens(["안녕", "하세요", TRICKY], [1, 2, 3], text="안녕하세요"),
         "attention": sv.attention(["나는", "밥을", "먹었다"], [[.6, .2, .2], [.1, .7, .2], [.3, .3, .4]]),
@@ -413,3 +416,33 @@ def test_cmem():
     assert st[0]["heap"] == [] and st[1]["stack"][0]["fn"] == "f"      # 최근 함수가 맨 위
     assert st[1]["heap"][0]["freed"] is True
     assert "스택" in h.data and "힙" in h.data
+
+
+def test_hashtable():
+    import json, re
+    h = sv.hashtable([("사과", 3000), ("배", 5000), ("귤", 2000), ("사과", 3500)], size=5, find=["귤", "수박"], autoplay=False)
+    data = json.loads(re.search(r"const D=(\{.*?\});\n", h.data, re.S).group(1))
+    st = data["steps"]
+    assert st[0]["count"] == 0 and st[-1]["count"] == 3                  # 같은 키는 값만 바뀜
+    assert "충돌" in st[3]["title"] and st[3]["bucket"] == st[2]["bucket"]  # 배와 귤은 같은 칸
+    assert st[4]["table"][st[1]["bucket"]][0] == ["사과", "3500"]
+    assert st[5]["hit"] == 1 and st[6]["hit"] is None                    # 귤은 두 번째에서 찾고, 수박은 없음
+
+
+def test_linked():
+    import json, re
+    h = sv.linked(["A", "B", "C"], [("push_front", "X"), ("insert_after", "A", "Y"), ("remove", "B"),
+                                    ("find", "Q"), ("append", "D"), ("reverse",)], autoplay=False)
+    st = json.loads(re.search(r"const D=(\{.*?\});\n", h.data, re.S).group(1))["steps"]
+    order = lambda s: [n["label"] for n in sorted((n for n in s["nodes"] if n["y"] == 0 and not n.get("none")), key=lambda n: n["x"])]
+    assert order(st[0]) == ["A", "B", "C"]
+    assert order(st[-1]) == ["D", "C", "Y", "A", "X"]                     # 넣기 · 지우기 · 붙이기 · 뒤집기
+    assert any(s["title"] == "Q 없음" for s in st)
+    assert st[-1]["ptr"]["head"] == next(n["id"] for n in st[-1]["nodes"] if n["label"] == "D")
+
+
+def test_graph_hide_labels():
+    import json, re
+    h = sv.graph([1, 2, 3], [(1, 2), (1, 3)], [dict(hide=[3]), dict(labels={1: "9"})], autoplay=False)
+    st = json.loads(re.search(r"const D=(\{.*?\});\n", h.data, re.S).group(1))["steps"]
+    assert st[0]["hide"] == ["3"] and st[1]["labels"] == {"1": "9"}

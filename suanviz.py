@@ -46,13 +46,13 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.6.0"
+__version__ = "2027.7.0"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
            "trace", "array", "sort_demo", "search_demo", "matmul", "heatmap", "graph", "bfs", "dfs",
            "network", "tokens", "attention", "quiz", "compare", "slides", "slide", "block", "chapter", "slide_css", "slide_html",
-           "play", "terminal", "memory", "gitgraph", "cmem", "save_html"]
+           "play", "terminal", "memory", "gitgraph", "cmem", "hashtable", "linked", "save_html"]
 
 # 이수안컴퓨터연구소 채널 아트에서 뽑은 브랜드 색
 BRAND = dict(sky="#427EF0", navy="#003096", purple="#6D319E", violet="#A842EA", yellow="#FCC000",
@@ -1331,13 +1331,17 @@ function draw(W){st.innerHTML='';const Hh=D.height,pad=34;
     const l=S('line',{x1,y1,x2,y2,class:'gl'},svg);if(D.directed)l.setAttribute('marker-end',`url(#${root.id}-ga)`);
     if(e[2]!=null&&e[2]!=='')S('text',{x:(x1+x2)/2,y:(y1+y2)/2-4,class:'gw','text-anchor':'middle'},svg,e[2]);return{e,l};});
   G={};D.nodes.forEach(n=>{const [x,y]=P(n.id),g=S('g',{class:'gn',transform:`translate(${x},${y})`},svg);
-    S('circle',{r:19},g);const t=S('text',{},g,n.label);fitText(t,32,14,9);G[n.id]=g;});
+    S('circle',{r:19},g);const t=S('text',{},g,n.label);fitText(t,32,14,9);g._t=t;G[n.id]=g;});
   if(ctl&&ctl.cur>=0)go(ctl.cur);}
 const key=(a,b)=>D.directed?a+'>'+b:[a,b].sort().join('|');
 function go(i){const s=D.steps[i]||{},on=new Set(s.on||[]),vis=new Set(s.visited||[]),fr=new Set(s.front||[]);
   const eo=new Set((s.edges||[]).map(e=>key(e[0],e[1]))),eu=new Set((s.used||[]).map(e=>key(e[0],e[1])));
-  for(const id in G){G[id].setAttribute('class','gn'+(vis.has(id)?' visited':'')+(fr.has(id)?' front':'')+(on.has(id)?' on':''));}
-  E.forEach(({e,l})=>{const k=key(e[0],e[1]);l.setAttribute('class','gl'+(eu.has(k)?' used':'')+(eo.has(k)?' on':''));});
+  const hd=new Set(s.hide||[]),lb=s.labels||{};
+  for(const id in G){G[id].setAttribute('class','gn'+(vis.has(id)?' visited':'')+(fr.has(id)?' front':'')+(on.has(id)?' on':''));
+    G[id].style.display=hd.has(id)?'none':'';const n=D.nodes.find(x=>x.id===id);const L=lb[id]!=null?lb[id]:n.label;
+    if(G[id]._t.textContent!==String(L)){G[id]._t.textContent=L;fitText(G[id]._t,32,14,9);}}
+  E.forEach(({e,l})=>{const k=key(e[0],e[1]);l.setAttribute('class','gl'+(eu.has(k)?' used':'')+(eo.has(k)?' on':''));
+    l.style.display=(hd.has(e[0])||hd.has(e[1]))?'none':'';});
   $('.caption').innerHTML=`${D.steps.length>1?(i+1)+'. ':''}${esc(s.title||'')}<small>${esc(s.desc||'')}</small>`;
   $('.side').textContent=s.side||'';}
 draw(Math.max(320,st.clientWidth||900));
@@ -1418,7 +1422,9 @@ def graph(nodes, edges, steps=(), *, directed: bool = False, layout: str = "auto
     nodes: ["A", "B", ...] 또는 [{"id", "title"(표시 이름), "x", "y"(0 ~ 1, 선택)}]
     edges: [("A", "B"), ("A", "C", 가중치), ...]
     steps: [{"on": [지금 노드], "visited": [방문한 노드], "front": [대기 중인 노드],
-             "edges": [지금 간선], "used": [쓴 간선], "title", "desc", "side": 오른쪽 아래 문구}]
+             "edges": [지금 간선], "used": [쓴 간선], "title", "desc", "side": 오른쪽 아래 문구,
+             "hide": [아직 없는 노드 — 노드와 이어진 간선을 감춤], "labels": {노드: 이 단계에 보일 값}}]
+    트리가 자라는 과정(BST 삽입)은 hide로, 값이 자리를 바꾸는 과정(힙)은 labels로 보여 줍니다.
     layout: "auto"(힘 기반), "tree"(root부터 층층이), "circle"
     """
     ns = []
@@ -1439,6 +1445,8 @@ def graph(nodes, edges, steps=(), *, directed: bool = False, layout: str = "auto
             s[k] = [str(x) for x in s.get(k, [])]
         for k in ("edges", "used"):
             s[k] = [[str(a), str(b)] for a, b, *_ in s.get(k, [])]
+        s["hide"] = [str(x) for x in s.get("hide", [])]
+        s["labels"] = {str(k): str(v) for k, v in s.get("labels", {}).items()}
     body = (_title(title) + '<div class="panel needjs"><div class="stage"></div><p class="side"></p>'
             '<p class="caption" aria-live="polite"></p>' + (_controls() if len(steps) > 1 else "") + '</div>')
     fb = _li("노드", ", ".join(ids)) + _li("간선", ", ".join(f"{a}-{b}" for a, b, _ in es))
@@ -2295,6 +2303,321 @@ def memory(code, steps, *, title: str | None = None, interval: float = 3.0, auto
     fb = "".join(_li(lines[s["line"]] if s["line"] is not None and s["line"] < len(lines) else "", s["desc"]) for s in st)
     return _render("mem", MEM_CSS, body, MEM_JS, dict(code=lines, steps=st, interval=int(interval * 1000)),
                    fallback=fb, autoplay=autoplay, repeat=repeat)
+
+# ---------------------------------------------------------------- 해시 테이블: 버킷 · 체이닝 (hashtable)
+
+HT_CSS = """
+#{id} .hgrid{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.6fr);gap:18px;padding:10px 12px 4px;align-items:start}
+#{id} .calc{background:var(--tint);border:1px solid var(--ring);border-radius:10px;padding:12px 14px;font:600 15px FONT;color:var(--ink);min-height:120px}
+#{id} .calc .k{font:800 22px FONT;color:var(--navy);margin-bottom:8px}
+#{id} .calc .row{display:flex;gap:8px;align-items:baseline;margin:5px 0;flex-wrap:wrap}
+#{id} .calc .lb{font:600 13px FONT;color:var(--ink3);min-width:58px}
+#{id} .calc .v{font:700 15px MONO;color:var(--ink)}
+#{id} .calc .v.big{font-size:20px;color:var(--purple)}
+#{id} .calc .op{font:800 13px FONT;color:#fff;background:var(--navy);border-radius:5px;padding:1px 8px;display:inline-block;margin-bottom:6px}
+#{id} .calc .op.find{background:var(--purple)}
+#{id} .bk{display:flex;flex-direction:column;gap:5px}
+#{id} .brow{display:flex;align-items:center;gap:0;min-height:40px;border-radius:8px;padding:2px 4px;transition:background .25s}
+#{id} .brow.hi{background:#FFF4CC}
+#{id} .bi{flex:none;width:44px;height:36px;border:1.5px solid var(--ring);border-radius:7px;background:#fff;display:flex;align-items:center;justify-content:center;
+  font:800 15px MONO;color:var(--navy)}
+#{id} .brow.hi .bi{border-color:var(--yellow);background:#FFE58A}
+#{id} .ar{flex:none;width:22px;text-align:center;color:var(--ink3);font:700 15px FONT}
+#{id} .it{flex:none;height:36px;border:1.5px solid #9DB8F5;background:#DCE6FB;border-radius:7px;padding:0 10px;display:flex;align-items:center;gap:6px;
+  font:700 15px FONT;color:var(--ink);white-space:nowrap;transition:all .25s}
+#{id} .it small{font:600 13px FONT;color:var(--ink2)}
+#{id} .it.new{background:#FFE58A;border-color:var(--yellow);transform:scale(1.06)}
+#{id} .it.cmp{background:#E5D6F3;border-color:var(--purple)}
+#{id} .it.hit{background:var(--navy);border-color:var(--navy);color:#fff}
+#{id} .it.hit small{color:#DCE6FB}
+#{id} .it.no{opacity:.45}
+#{id} .empty{font:500 13px FONT;color:var(--ink3);padding-left:8px}
+#{id} .foot{font:600 13px FONT;color:var(--ink2);padding:2px 14px}
+@media (max-width:640px){#{id} .hgrid{grid-template-columns:1fr}}
+""".replace("FONT", FONT).replace("MONO", MONO)
+
+HT_JS = """
+const bk=$('.bk');const rows=[...Array(D.size)].map((_,i)=>{const r=H('div',{class:'brow'},bk);H('div',{class:'bi'},r).textContent=i;
+  const c=H('div',{class:'ch',style:'display:flex;align-items:center'},r);return{r,c};});
+function go(i){const s=D.steps[i];
+  rows.forEach((e,j)=>{e.r.className='brow'+(s.bucket===j?' hi':'');e.c.innerHTML='';const ch=s.table[j]||[];
+    if(!ch.length){H('span',{class:'empty'},e.c).textContent='비어 있음';return;}
+    ch.forEach((kv,t)=>{H('span',{class:'ar'},e.c).textContent='→';
+      let cl='it';if(s.bucket===j){if(t===s.new)cl+=' new';if(s.cmp&&s.cmp.includes(t))cl+=' cmp';if(t===s.hit)cl+=' hit';}
+      const b=H('span',{class:cl},e.c);b.appendChild(document.createTextNode(kv[0]));
+      if(kv[1]!==null&&kv[1]!==undefined&&kv[1]!=='')H('small',{},b).textContent=': '+kv[1];});});
+  const c=$('.calc');c.innerHTML='';
+  if(s.key!==undefined){H('div',{class:'op'+(s.op==='find'?' find':'')},c).textContent=s.op==='find'?'찾기':'넣기';
+    H('div',{class:'k'},c).textContent=JSON.stringify(s.key).replace(/^"|"$/g,'"');
+    const row=(lb,v,big)=>{const r=H('div',{class:'row'},c);H('span',{class:'lb'},r).textContent=lb;H('span',{class:'v'+(big?' big':'')},r).textContent=v;};
+    row('해시값',s.hcalc);row('칸 번호',s.h+' % '+D.size+' = '+s.bucket,true);}
+  else{H('div',{class:'k'},c).textContent=s.title||'';}
+  $('.foot').textContent=`칸 ${D.size}개 · 들어 있는 키 ${s.count}개 · 채움 비율 ${(s.count/D.size).toFixed(2)}`;
+  $('.caption').innerHTML=`${i+1} / ${D.steps.length} · ${esc(s.title||'')}<small>${esc(s.desc||'')}</small>`;}
+stepper(D.steps.length,go);
+"""
+
+
+def _hash_sum(key) -> tuple[int, str]:
+    """수업용 해시 함수: 글자 코드(ord)를 모두 더합니다."""
+    if isinstance(key, int):
+        return key, str(key)
+    codes = [ord(ch) for ch in str(key)]
+    calc = " + ".join(map(str, codes)) + f" = {sum(codes)}" if len(codes) > 1 else str(codes[0])
+    if len(codes) > 4:
+        calc = f"글자 코드 {len(codes)}개의 합 = {sum(codes)}"
+    return sum(codes), calc
+
+
+def hashtable(items, size: int = 7, *, find=(), title: str | None = None, interval: float = 1.6,
+              autoplay: bool | None = None, repeat: bool | None = False) -> HTML:
+    """해시 테이블에 키를 넣고 찾는 과정을 보여 줍니다. 해시값 → 칸 번호 → 충돌하면 체이닝.
+
+    items: ["사과", "배"] 또는 [("사과", 3000), ("배", 5000)] — 키(와 값)
+    size: 칸(버킷) 개수
+    find: 넣은 뒤 찾아볼 키들 (없는 키도 됩니다)
+    해시 함수는 수업용으로 「글자 코드의 합」을 씁니다 (정수 키는 그대로). 칸 번호 = 해시값 % size.
+    """
+    pairs = [tuple(it) if isinstance(it, (tuple, list)) else (it, None) for it in items]
+    table = [[] for _ in range(size)]
+    snap = lambda: [[[str(k), "" if v is None else str(v)] for k, v in ch] for ch in table]
+    count = 0
+    steps = [dict(table=snap(), count=0, title="빈 해시 테이블", desc=f"칸 {size}개짜리 배열을 준비합니다. 칸 번호 = 해시값 % {size}")]
+    for k, v in pairs:
+        h, calc = _hash_sum(k)
+        b = h % size
+        ch = table[b]
+        same = next((t for t, (kk, _) in enumerate(ch) if kk == k), None)
+        if same is not None:
+            ch[same] = (k, v)
+            steps.append(dict(op="put", key=str(k), h=h, hcalc=calc, bucket=b, new=same, table=snap(), count=count,
+                              title=f"{k} 값 바꾸기", desc="같은 키가 이미 있으므로 값만 바꿉니다"))
+            continue
+        coll = len(ch) > 0
+        ch.append((k, v))
+        count += 1
+        steps.append(dict(op="put", key=str(k), h=h, hcalc=calc, bucket=b, new=len(ch) - 1, table=snap(), count=count,
+                          title=f"{k} 넣기" + (" · 충돌!" if coll else ""),
+                          desc=(f"{b}번 칸에 이미 {', '.join(str(x) for x, _ in ch[:-1])}가 있어 뒤에 이어 붙입니다 (체이닝)" if coll
+                                else f"{b}번 칸에 넣습니다")))
+    for k in find:
+        h, calc = _hash_sum(k)
+        b = h % size
+        ch = table[b]
+        cmp = []
+        hit = None
+        for t, (kk, vv) in enumerate(ch):
+            cmp.append(t)
+            if kk == k:
+                hit = t
+                break
+        found = hit is not None
+        steps.append(dict(op="find", key=str(k), h=h, hcalc=calc, bucket=b, cmp=cmp, hit=hit, table=snap(), count=count,
+                          title=f"{k} 찾기 · " + ("찾음" if found else "없음"),
+                          desc=(f"{b}번 칸만 보면 됩니다. 비교 {len(cmp)}번 만에 찾았습니다" + (f" → 값 {ch[hit][1]}" if ch[hit][1] is not None else "")
+                                if found else f"{b}번 칸에 " + ("아무것도 없으니" if not ch else f"{len(ch)}개를 비교했지만 없으니") + " 없는 키입니다")))
+    body = (_title(title) + '<div class="panel needjs"><div class="hgrid"><div class="calc"></div><div class="bk"></div></div>'
+            '<p class="foot"></p><p class="caption" aria-live="polite"></p>' + _controls() + '</div>')
+    fb = "".join(_li(f"{i}번 칸", " → ".join(str(k) for k, _ in ch) or "비어 있음") for i, ch in enumerate(table))
+    return _render("htab", HT_CSS, body, HT_JS, dict(size=size, steps=steps, interval=int(interval * 1000)),
+                   fallback=fb, autoplay=autoplay, repeat=repeat)
+
+
+# ---------------------------------------------------------------- 연결 리스트: 노드와 화살표 (linked)
+
+LINK_CSS = """
+#{id} .stage{padding:6px 4px 0}
+#{id} svg{overflow:visible}
+#{id} .ln rect{fill:#DCE6FB;stroke:#9DB8F5;stroke-width:1.6;rx:8}
+#{id} .ln.hi rect{fill:#FFE58A;stroke:var(--yellow)}
+#{id} .ln.new rect{fill:#E5D6F3;stroke:var(--purple)}
+#{id} .ln.ok rect{fill:var(--navy);stroke:var(--navy)}
+#{id} .ln.ok text.v{fill:#fff}
+#{id} .ln.dim{opacity:.35}
+#{id} .ln text.v{font:800 17px FONT;fill:var(--navy);text-anchor:middle;dominant-baseline:central}
+#{id} .ln .nx{fill:#fff;stroke:#9DB8F5;stroke-width:1.2}
+#{id} .ln.none text.v{font:700 15px MONO;fill:var(--ink3)}
+#{id} .ptr{font:800 14px FONT;fill:var(--purple);text-anchor:middle}
+#{id} .le{stroke:var(--ink2);stroke-width:2;fill:none}
+#{id} .le.on{stroke:var(--purple);stroke-width:2.8}
+#{id} .le.cut{stroke:#D9480F;stroke-dasharray:5 4}
+""".replace("FONT", FONT).replace("MONO", MONO)
+
+LINK_JS = """
+const st=$('.stage');let W=900,prev=null,stopA=null,cur=-1;
+const NW=66,NH=42,ROW=96,TOP=46;
+const xs=D.steps.flatMap(s=>s.nodes.map(n=>n.x)),minX=Math.min(...xs),span=Math.max(1,Math.max(...xs)-minX);
+const xy=(n)=>[24+NW/2+(n.x-minX)*Math.min(150,(W-48-NW)/span),TOP+NH/2+n.y*ROW];
+function render(s,P){st.innerHTML='';const Hh=TOP+NH+(D.rows-1)*ROW+16;
+  const svg=S('svg',{viewBox:`0 0 ${W} ${Hh}`,role:'img','aria-label':D.title||'연결 리스트'},st);
+  S('defs',{},svg).innerHTML='<marker id="'+root.id+'-la" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>';
+  const on=new Set((s.on||[]).map(e=>e.join('>'))),cut=new Set((s.cut||[]).map(e=>e.join('>')));
+  s.edges.forEach(([a,b],k)=>{if(!P[a]||!P[b])return;let [x1,y1]=P[a],[x2,y2]=P[b];
+    const off=D.doubly?(a<b?-7:7):0;const nb=s.nodes.find(n=>n.id===b);const half=nb&&nb.none?24:NW/2+3;
+    const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1;
+    const sx=x1+dx/L*(NW/2-2),sy=y1+dy/L*(NH/2-2)+off,ex=x2-dx/L*half,ey=y2-dy/L*(nb&&nb.none?6:NH/2+3)+off;
+    const cls='le'+(on.has(a+'>'+b)?' on':'')+(cut.has(a+'>'+b)?' cut':'');
+    S('line',{x1:sx,y1:sy,x2:ex,y2:ey,class:cls,'marker-end':`url(#${root.id}-la)`},svg);});
+  const hi=new Set(s.hi||[]),nw=new Set(s.new||[]),ok=new Set(s.ok||[]),dm=new Set(s.dim||[]);
+  s.nodes.forEach(n=>{const [x,y]=P[n.id];const g=S('g',{class:'ln'+(n.none?' none':'')+(hi.has(n.id)?' hi':'')+(nw.has(n.id)?' new':'')+(ok.has(n.id)?' ok':'')+(dm.has(n.id)?' dim':''),
+      transform:`translate(${x},${y})`,opacity:P._a&&P._a[n.id]!=null?P._a[n.id]:1},svg);
+    if(!n.none){S('rect',{x:-NW/2,y:-NH/2,width:NW,height:NH,rx:8},g);}
+    S('text',{class:'v',x:0,y:0},g,n.none?'None':n.label);
+    const ps=Object.entries(s.ptr||{}).filter(([k,v])=>v===n.id).map(([k])=>k);
+    if(ps.length)S('text',{class:'ptr',x:0,y:-NH/2-9},g,ps.join(' · '));});}
+function pos(s){const P={};s.nodes.forEach(n=>P[n.id]=xy(n));return P;}
+function go(i){const s=D.steps[i];if(stopA)stopA();const to=pos(s);
+  const from=prev&&cur>=0&&Math.abs(i-cur)===1?pos(D.steps[cur]):null;cur=i;prev=s;
+  $('.caption').innerHTML=`${i+1} / ${D.steps.length} · ${esc(s.title||'')}<small>${esc(s.desc||'')}</small>`;
+  if(!from){render(s,to);return;}
+  stopA=animate(420,k=>{const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;const P={_a:{}};
+    for(const id in to){const f=from[id];P[id]=f?[f[0]+(to[id][0]-f[0])*e,f[1]+(to[id][1]-f[1])*e]:to[id];if(!f)P._a[id]=e;}
+    render(s,P);});}
+function draw(w){W=w;if(cur>=0)render(D.steps[cur],pos(D.steps[cur]));}
+W=Math.max(360,st.clientWidth||900);
+stepper(D.steps.length,go);
+onResize(st,w=>draw(Math.max(360,w)));
+"""
+
+
+def _linked_steps(values, ops):
+    """연결 리스트 연산을 단계(노드 위치 · 화살표)로 바꿉니다."""
+    ids = {}
+    chain = []
+    for v in values:
+        nid = f"n{len(ids)}"
+        ids[nid] = str(v)
+        chain.append(nid)
+    steps = []
+
+    def snap(extra=(), edges=None, title="", desc="", ptr=None, **kw):
+        nodes = [dict(id=n, label=ids[n], x=i, y=0) for i, n in enumerate(chain)]
+        nodes.append(dict(id="None", label="None", x=len(chain), y=0, none=True))
+        nodes += [dict(n) for n in extra]
+        if edges is None:
+            edges = [[a, b] for a, b in zip(chain, chain[1:] + ["None"])]
+        p = {"head": chain[0] if chain else "None"}
+        p.update(ptr or {})
+        steps.append(dict(nodes=nodes, edges=edges, ptr=p, title=title, desc=desc, **kw))
+
+    def chain_edges():
+        return [[a, b] for a, b in zip(chain, chain[1:] + ["None"])]
+
+    def label(nid):
+        return ids[nid]
+
+    snap(title="연결 리스트", desc=" → ".join(ids[n] for n in chain) + " → None. 노드마다 값과 「다음 노드」를 가리키는 화살표가 있습니다")
+    for op in ops:
+        kind, *args = op
+        if kind == "push_front":
+            nid = f"n{len(ids)}"
+            ids[nid] = str(args[0])
+            first = chain[0] if chain else "None"
+            snap(extra=[dict(id=nid, label=ids[nid], x=0, y=1)], edges=chain_edges() + [[nid, first]], new=[nid], on=[[nid, first]],
+                 title=f"{args[0]}를 맨 앞에 넣기 ①", desc=f"새 노드 {args[0]}를 만들고, 다음 화살표가 지금의 맨 앞({ids.get(first, 'None')})을 가리키게 합니다")
+            chain.insert(0, nid)
+            snap(new=[nid], title=f"{args[0]}를 맨 앞에 넣기 ②", desc="head가 새 노드를 가리키게 바꾸면 끝. 다른 노드는 움직이지 않습니다 → O(1)")
+        elif kind in ("find", "append", "insert_after", "remove"):
+            target = None if kind == "append" else str(args[0])
+            seen = 0
+            found = None
+            for i, n in enumerate(chain):
+                seen += 1
+                last = i == len(chain) - 1
+                hit = (kind != "append" and ids[n] == target)
+                if kind == "append" and not last:
+                    snap(hi=[n], ptr={"cur": n}, title="맨 끝 찾기", desc=f"{ids[n]}의 다음이 None이 아니니 다음 노드로 갑니다")
+                    continue
+                if kind == "append":
+                    snap(hi=[n], ptr={"cur": n}, title="맨 끝 찾기", desc=f"{ids[n]}의 다음이 None, 여기가 맨 끝입니다 (노드 {seen}개를 거침 → O(n))")
+                    found = i
+                    break
+                snap(hi=[n], ptr={"cur": n}, title=f"{target} 찾기", desc=(f"{ids[n]} = {target}, 찾았습니다! (노드 {seen}개를 거침)" if hit
+                                                                                else f"{ids[n]} ≠ {target}, 다음 노드로 갑니다"))
+                if hit:
+                    found = i
+                    break
+            if found is None and kind != "append":
+                snap(ptr={"cur": "None"}, title=f"{target} 없음", desc="None에 닿았습니다. 끝까지 봐도 없습니다 → 찾기는 O(n)")
+                continue
+            if kind == "find":
+                snap(ok=[chain[found]], ptr={"cur": chain[found]}, title=f"{target} 찾기 끝",
+                     desc="배열처럼 a[i]로 바로 갈 수 없어서 앞에서부터 하나씩 따라가야 합니다")
+            elif kind in ("append", "insert_after"):
+                val = str(args[-1])
+                nid = f"n{len(ids)}"
+                ids[nid] = val
+                a = chain[found]
+                b = chain[found + 1] if found + 1 < len(chain) else "None"
+                ex = [dict(id=nid, label=val, x=found + 0.5, y=1)]
+                verb = "뒤에 붙이기" if kind == "append" else "끼워 넣기"
+                snap(extra=ex, edges=chain_edges() + [[nid, b]], new=[nid], hi=[a], ptr={"cur": a}, on=[[nid, b]],
+                     title=f"{val} {verb} ①", desc=f"새 노드 {val}의 다음 화살표가 {ids.get(b, 'None')}를 가리키게 합니다")
+                e2 = [e for e in chain_edges() if e != [a, b]] + [[a, nid], [nid, b]]
+                snap(extra=ex, edges=e2, new=[nid], hi=[a], ptr={"cur": a}, on=[[a, nid]],
+                     title=f"{val} {verb} ②", desc=f"{ids[a]}의 다음 화살표를 {val}로 바꿉니다. 화살표 두 개만 바꾸면 끝 → O(1)")
+                chain.insert(found + 1, nid)
+                snap(new=[nid], title=f"{val} {verb} 끝", desc=("맨 끝을 찾는 데 O(n), 붙이는 건 O(1). tail 포인터를 따로 두면 O(1)이 됩니다" if kind == "append"
+                                                          else "다른 노드는 한 칸도 옮기지 않았습니다. 배열이었다면 뒤의 값을 모두 한 칸씩 밀어야 합니다"))
+            elif kind == "remove":
+                r = chain[found]
+                pv = chain[found - 1] if found > 0 else None
+                nx = chain[found + 1] if found + 1 < len(chain) else "None"
+                rest = [n for n in chain if n != r]
+                nodes_x = {n: i for i, n in enumerate(chain)}
+                ex_edges = [e for e in chain_edges() if e[0] != r and e[1] != r]
+                if pv:
+                    ex_edges.append([pv, nx])
+                    desc = f"{ids[pv]}의 다음 화살표가 {ids[r]}를 건너뛰고 {ids.get(nx, 'None')}를 가리키게 합니다"
+                else:
+                    desc = f"head가 {ids.get(nx, 'None')}를 가리키게 합니다"
+                snap(edges=ex_edges + [[r, nx]], hi=[pv] if pv else [], dim=[r], cut=[[r, nx]], on=[[pv, nx]] if pv else [],
+                     ptr={"head": nx if not pv else chain[0]}, title=f"{target} 지우기 ①", desc=desc)
+                chain.remove(r)
+                snap(title=f"{target} 지우기 끝", desc=f"아무도 가리키지 않는 {target} 노드는 파이썬이 알아서 치웁니다. 화살표 하나만 바꿨습니다")
+        elif kind == "reverse":
+            # prev, cur, nxt 세 포인터로 화살표를 하나씩 뒤집습니다
+            nodes0 = list(chain)
+            nxt_of = {a: b for a, b in zip(chain, chain[1:] + ["None"])}
+            extra = [dict(id="None0", label="None", x=-1, y=0, none=True)]
+            prev_ = "None0"
+            for c in nodes0:
+                nx = nxt_of[c]
+                e = [[a, b] for a, b in nxt_of.items()]
+                snap(extra=extra, edges=e, hi=[c], ptr={"head": nodes0[0], "prev": prev_, "cur": c}, cut=[[c, nx]],
+                     title=f"{ids[c]}의 화살표 뒤집기", desc=f"nxt = {ids.get(nx, 'None')}를 기억해 두고, {ids[c]}의 화살표를 앞({ids.get(prev_, 'None')})으로 돌립니다")
+                nxt_of[c] = prev_
+                prev_ = c
+            e = [[a, b] for a, b in nxt_of.items()]
+            snap(extra=extra, edges=e, ok=nodes0, ptr={"head": nodes0[-1], "prev": nodes0[-1]},
+                 title="뒤집기 끝", desc=f"head = prev. 이제 {' → '.join(ids[n] for n in reversed(nodes0))} → None 순서입니다 (O(n), 추가 메모리 O(1))")
+            chain[:] = list(reversed(nodes0))
+            snap(title="뒤집은 연결 리스트", desc=" → ".join(ids[n] for n in chain) + " → None")
+        else:
+            raise ValueError(f"모르는 연산: {kind}")
+    return steps
+
+
+def linked(values, ops=(), *, doubly: bool = False, title: str | None = None, interval: float = 1.6,
+           autoplay: bool | None = None, repeat: bool | None = False) -> HTML:
+    """연결 리스트의 노드와 화살표를 그리고, 연산을 단계로 보여 줍니다. 노드는 자리를 옮길 때 움직입니다.
+
+    values: 처음 값들, 예: ["A", "B", "C"]
+    ops: [("push_front", "X"), ("append", "D"), ("insert_after", "A", "X"), ("remove", "B"), ("find", "C"), ("reverse",)]
+    doubly=True면 화살표를 양방향(이중 연결 리스트)으로 그립니다 (연산 없이 모양만 보일 때).
+    """
+    steps = _linked_steps(values, ops)
+    if doubly:
+        for s in steps:
+            s["edges"] = s["edges"] + [[b, a] for a, b in s["edges"] if b != "None"]
+    rows = 2 if any(n["y"] for s in steps for n in s["nodes"]) else 1
+    body = (_title(title) + '<div class="panel needjs"><div class="stage"></div><p class="caption" aria-live="polite"></p>'
+            + (_controls() if len(steps) > 1 else "") + '</div>')
+    fb = "".join(_li(s["title"], s["desc"]) for s in steps)
+    return _render("link", LINK_CSS, body, LINK_JS, dict(steps=steps, doubly=doubly, rows=rows, title=title,
+                                                        interval=int(interval * 1000)),
+                   fallback=fb, autoplay=autoplay if len(steps) > 1 else False, repeat=repeat)
+
 
 # ---------------------------------------------------------------- C 메모리: 스택 · 힙 · 포인터 (cmem)
 

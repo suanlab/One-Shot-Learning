@@ -1,0 +1,6 @@
+[project]
+name = "mini-search"
+version = "1.0.0"
+description = "자료구조로 만든 강의 노트 검색기: 역색인 · 트라이 · 힙 · LRU 캐시 (#07 자료구조 한번에 끝내기)"
+requires-python = ">=3.10"
+dependencies = []
