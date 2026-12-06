@@ -46,13 +46,13 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.5.0"
+__version__ = "2027.6.0"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
            "trace", "array", "sort_demo", "search_demo", "matmul", "heatmap", "graph", "bfs", "dfs",
            "network", "tokens", "attention", "quiz", "compare", "slides", "slide", "block", "chapter", "slide_css", "slide_html",
-           "play", "save_html"]
+           "play", "terminal", "save_html"]
 
 # 이수안컴퓨터연구소 채널 아트에서 뽑은 브랜드 색
 BRAND = dict(sky="#427EF0", navy="#003096", purple="#6D319E", violet="#A842EA", yellow="#FCC000",
@@ -494,6 +494,7 @@ PIPE_CSS = """
 
 PIPE_JS = """
 const st=$('.stage'),n=D.stages.length;let boxes=[],arrows=[],dot,stopA=()=>{},ctl=null;
+if(n<=D.per_row)root.dataset.minw=n*158;   // 슬라이드에서 한 줄로 그릴 수 있는 최소 폭
 function wrap2(t,txt,maxw,fs){// 너무 길면 두 줄로 나눕니다
   const words=String(txt).split(' ');if(words.length<2)return false;
   let best=1,bd=1e9;for(let k=1;k<words.length;k++){const a=words.slice(0,k).join(' ').length,b=words.slice(k).join(' ').length;
@@ -2210,6 +2211,98 @@ def slides(items, *, title: str | None = None, _single: bool = False) -> HTML:
 
 # ---------------------------------------------------------------- 내보내기
 
+
+
+# ---------------------------------------------------------------- 터미널 + 폴더 트리 (terminal)
+
+TERM_CSS = """
+#{id} .tgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:stretch}
+@media (max-width:720px){#{id} .tgrid{grid-template-columns:1fr}}
+#{id} .term{background:#0F1630;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-height:260px;
+  box-shadow:0 1px 0 rgba(0,0,0,.04)}
+#{id} .tbar{display:flex;align-items:center;gap:7px;padding:9px 12px;background:#1B2446}
+#{id} .tbar i{width:11px;height:11px;border-radius:50%;background:#FF5F57}#{id} .tbar i:nth-child(2){background:#FEBC2E}
+#{id} .tbar i:nth-child(3){background:#28C840}#{id} .tbar span{margin-left:8px;font-size:12px;color:#9AA6C8;font-weight:700}
+#{id} .tbody{padding:12px 14px 14px;font:13.5px/1.6 MONO;color:#E6EAF5;flex:1;overflow:hidden;display:flex;flex-direction:column;
+  justify-content:flex-end}
+#{id} .tl{white-space:pre-wrap;word-break:break-all}
+#{id} .tl .pr{color:#7FD1FF}#{id} .tl .cm{color:#FFE27A;font-weight:700}#{id} .tl.tout{color:#AEB8D6}
+#{id} .tl.old{opacity:.55}
+#{id} .cur{display:inline-block;width:8px;height:1.05em;background:#E6EAF5;vertical-align:-2px;margin-left:1px;animation:svblink 1s steps(1) infinite}
+@keyframes svblink{50%{opacity:0}}
+#{id} .tree{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:12px 14px;font:13.5px/1.75 MONO;
+  overflow:hidden}
+#{id} .tree .th{font:800 12px FONT;color:var(--ink3);letter-spacing:.02em;margin-bottom:4px}
+#{id} .tn{white-space:pre;border-radius:6px;padding:0 6px;transition:background .3s,color .3s}
+#{id} .tn .ic{display:inline-block;width:1.4em}
+#{id} .tn.dir{font-weight:700;color:var(--navy)}#{id} .tn.file{color:var(--ink2)}
+#{id} .tn.here{background:var(--tint);box-shadow:inset 3px 0 0 var(--accent)}
+#{id} .tn.here::after{content:"  ← 지금 여기";font:800 11.5px FONT;color:var(--accent)}
+#{id} .tn.new{animation:svnew 1.6s ease-out}
+@keyframes svnew{0%{background:rgba(190,242,60,.95)}100%{background:transparent}}
+#{id} .tn.gone{color:#c33;opacity:.75}#{id} .tn.gone .nm{text-decoration:line-through}#{id} .tn.gone::after{content:"  ← 지워짐";font:800 11.5px FONT;color:#c33}
+""".replace("FONT", FONT).replace("MONO", MONO)
+
+TERM_JS = """
+const tb=$('.tbody'),tr=$('.treebox'),ST=D.steps;let timerT=null;
+function norm(p){return p.replace(/\\/+$/,'')}
+function addP(set,p,isDir){const q=norm(p),parts=q.split('/');for(let j=1;j<parts.length;j++){const a=parts.slice(0,j).join('/');if(!set.has(a))set.set(a,true);}set.set(q,isDir);}
+function stateAt(i){const set=new Map();D.tree.forEach(p=>addP(set,p,p.endsWith('/')));let cwd=D.cwd,added=new Set(),gone=new Set();
+  for(let k=0;k<=i;k++){const s=ST[k];added=new Set();gone=new Set();
+    (s.add||[]).forEach(p=>{set.set(norm(p),p.endsWith('/'));added.add(norm(p));
+      const parts=norm(p).split('/');for(let j=1;j<parts.length;j++){const q=parts.slice(0,j).join('/');if(!set.has(q))set.set(q,true);}});
+    (s.remove||[]).forEach(p=>{const q=norm(p);[...set.keys()].forEach(x=>{if(x===q||x.startsWith(q+'/')){if(k===i)gone.add(x);else set.delete(x);}});});
+    if(k<i)(s.remove||[]).forEach(p=>{});if(s.cwd!=null)cwd=s.cwd;}
+  return{set,cwd:norm(cwd||''),added,gone};}
+function drawTree(st){tr.innerHTML='';const keys=[...st.set.keys()].sort((a,b)=>{const A=a.split('/'),B=b.split('/');
+    for(let j=0;j<Math.min(A.length,B.length);j++){if(A[j]!==B[j]){const da=j<A.length-1||st.set.get(A.slice(0,j+1).join('/')),
+      db=j<B.length-1||st.set.get(B.slice(0,j+1).join('/'));if(da!==db)return da?-1:1;return A[j]<B[j]?-1:1;}}return A.length-B.length;});
+  keys.forEach(k=>{const d=st.set.get(k),parts=k.split('/'),name=parts[parts.length-1];
+    const e=H('div',{class:'tn '+(d?'dir':'file')},tr,'');
+    e.innerHTML='  '.repeat(parts.length-1)+`<span class="ic">${d?'📁':'📄'}</span><span class="nm">${esc(name)}${d?'/':''}</span>`;
+    if(d&&k===st.cwd)e.classList.add('here');if(st.added.has(k))e.classList.add('new');if(st.gone.has(k))e.classList.add('gone');});}
+function prompt(cwd){return esc(D.prompt.replace('{cwd}',D.show_cwd(cwd)))}
+D.show_cwd=c=>{c=norm(c||'');return (D.home&&c===D.home)?'~':(D.home&&c.startsWith(D.home+'/')?'~/'+c.slice(D.home.length+1):c)};
+function lines(i,typing){if(timerT){stopEvery(timerT);timerT=null;}tb.innerHTML='';let cwd=D.cwd;
+  const from=Math.max(0,i-D.keep+1);for(let k=0;k<from;k++)if(ST[k].cwd!=null)cwd=ST[k].cwd;
+  for(let k=from;k<=i;k++){const s=ST[k],old=k<i?' old':'';const l=H('div',{class:'tl'+old},tb,`<span class="pr">${prompt(cwd)}</span>`);
+    const cm=H('span',{class:'cm'},l,'');const outs=(s.out||'').split('\\n').filter(x=>x!=='');
+    const os=outs.map(o=>{const e=H('div',{class:'tl tout'+old},tb,'');e.textContent=o;return e;});
+    if(k===i&&typing&&!RM){os.forEach(e=>e.style.visibility='hidden');let c=0;const cur=H('span',{class:'cur'},l,'');
+      timerT=every(()=>{c++;cm.textContent=s.cmd.slice(0,c);if(c>=s.cmd.length){stopEvery(timerT);timerT=null;cur.remove();
+        later(()=>os.forEach(e=>e.style.visibility=''),180);}},Math.max(18,Math.min(60,900/Math.max(1,s.cmd.length))));}
+    else cm.textContent=s.cmd;
+    if(s.cwd!=null)cwd=s.cwd;}
+  if(!typing||RM){H('div',{class:'tl'},tb,`<span class="pr">${prompt(cwd)}</span><span class="cur"></span>`);}}
+function go(i,how){lines(i,how==='next'||how==='start'||how==='wrap');drawTree(stateAt(i));
+  const s=ST[i];$('.caption').innerHTML=`<b>${esc(s.cmd)}</b><small>${esc(s.desc||'')}</small>`;}
+const ctl=stepper(ST.length,go);
+"""
+
+
+def terminal(steps, *, tree=(), cwd: str = "", home: str = "", prompt: str = "{cwd} $ ", shell: str = "터미널",
+             title: str | None = None, keep: int = 7, interval: float = 3.2, autoplay: bool | None = None,
+             repeat: bool | None = None) -> HTML:
+    """터미널에 명령을 하나씩 치면 오른쪽 폴더 트리가 그에 맞게 바뀌는 모습을 보여 줍니다.
+
+    steps: [{"cmd": 명령, "out": 출력(여러 줄은 \\n), "desc": 아래 설명,
+             "cwd": 명령 뒤의 현재 폴더, "add": [새로 생기는 경로], "remove": [지워지는 경로]}]
+    tree: 처음 폴더 트리(경로 목록, 폴더는 끝에 "/"), cwd: 처음 현재 폴더, home: 「~」로 줄여 쓸 폴더,
+    prompt: 프롬프트 모양("{cwd}" 자리에 현재 폴더), shell: 창 제목, keep: 터미널에 남겨 둘 명령 수.
+    예: sv.terminal([dict(cmd="mkdir hello", add=["home/hello/"], desc="폴더를 만듭니다")], tree=["home/"], cwd="home", home="home")
+    """
+    st = []
+    for s in steps:
+        s = dict(s)
+        st.append(dict(cmd=s.get("cmd", ""), out=s.get("out", ""), desc=s.get("desc", ""), cwd=s.get("cwd"),
+                       add=list(s.get("add", [])), remove=list(s.get("remove", []))))
+    body = (_title(title) + '<div class="panel needjs"><div class="tgrid"><div class="term"><div class="tbar"><i></i><i></i><i></i>'
+            f'<span>{_e(shell)}</span></div><div class="tbody"></div></div><div class="tree"><div class="th">폴더 트리</div>'
+            '<div class="treebox"></div></div></div><p class="caption" aria-live="polite"></p>' + _controls() + "</div>")
+    fb = "".join(_li(s["cmd"], s["desc"]) for s in st)
+    return _render("term", TERM_CSS, body, TERM_JS, dict(steps=st, tree=list(tree), cwd=cwd, home=home, prompt=prompt,
+                                                        keep=int(keep), interval=int(interval * 1000)),
+                   fallback=fb, autoplay=autoplay, repeat=repeat)
 
 # ---------------------------------------------------------------- matplotlib 애니메이션 재생기
 

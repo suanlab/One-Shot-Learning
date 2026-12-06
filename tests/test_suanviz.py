@@ -365,3 +365,10 @@ def test_play_animation():
     h = sv.play(anim).data
     plt.close(fig)
     assert h.count("data:image/png;base64,") == 4 and "L=true" in h and "anim-controls" not in h and "<button" not in h
+
+
+def test_terminal():
+    import suanviz as sv
+    h = sv.terminal([dict(cmd="mkdir a", add=["h/a/"], desc="d"), dict(cmd="cd a", cwd="h/a")],
+                    tree=["h/"], cwd="h", home="h", prompt="{cwd} $ ").data
+    assert '"cmd": "mkdir a"' in h and "treebox" in h and "<li>" in h

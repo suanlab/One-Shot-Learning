@@ -204,13 +204,16 @@ def slide_specs(cell) -> list:
     return []
 
 
+ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+
+
 def code_output(cell, limit=MAX_OUT) -> tuple[str, str]:
     """(텍스트 결과, 그림 결과 HTML)."""
     texts, img = [], ""
     for o in cell.get("outputs", []):
         d = o.get("data", {})
         if o.get("output_type") == "stream":
-            texts.append(o.get("text", ""))
+            texts.append(ANSI.sub("", o.get("text", "")))   # 터미널 색 코드는 지웁니다
         elif "image/png" in d:
             img = f'<img class="png" alt="" src="data:image/png;base64,{d["image/png"]}">'
         elif "text/plain" in d and "text/html" not in d:
@@ -222,6 +225,28 @@ def code_output(cell, limit=MAX_OUT) -> tuple[str, str]:
 
 
 # ---------------------------------------------------------------- 슬라이드 조각
+
+def is_shell(src: str) -> bool:
+    """셀이 터미널 명령(`!명령`)과 주석으로만 이루어져 있는지."""
+    ls = [l.strip() for l in src.split("\n") if l.strip()]
+    return bool(ls) and all(l.startswith(("!", "#", "%cd")) for l in ls) and any(l.startswith("!") for l in ls)
+
+
+def shell_html(src: str) -> str:
+    """`!명령`은 `$ 명령`으로, 주석은 주석색으로 보여 줍니다."""
+    out = []
+    for l in src.split("\n"):
+        t = l.strip()
+        if t.startswith("!"):
+            out.append(f'<span class="gp">$</span> <span class="nb">{html.escape(t[1:].strip())}</span>')
+        elif t.startswith("%cd"):
+            out.append(f'<span class="gp">$</span> <span class="nb">cd {html.escape(t[3:].strip())}</span>')
+        elif t.startswith("#"):
+            out.append(f'<span class="c1">{html.escape(t)}</span>')
+        else:
+            out.append(html.escape(l))
+    return "\n".join(out)
+
 
 def highlight(src: str) -> str:
     try:
@@ -342,7 +367,9 @@ class Deck:
         lines = src.split("\n")
         shown = lines[:MAX_CODE] + (["# …"] if len(lines) > MAX_CODE else [])
         size = "" if len(shown) <= 14 else " sm" if len(shown) <= 20 else " xs"
-        code = f'<pre class="code{size}"><span class="lb">Python</span>{highlight(chr(10).join(shown))}</pre>'
+        body = chr(10).join(shown)
+        code = (f'<pre class="code{size} sh"><span class="lb">터미널</span>{shell_html(body)}</pre>' if is_shell(src)
+                else f'<pre class="code{size}"><span class="lb">Python</span>{highlight(body)}</pre>')
         res = ""
         if output or img:
             res = ('<div class="out"><span class="lb">실행 결과</span>'
@@ -506,6 +533,7 @@ code{font-family:'JetBrains Mono',Consolas,monospace;font-size:.88em;background:
 .fa-fast-forward:before{content:"▶▶|"}.fa-fast-backward:before{content:"|◀◀"}.fa-minus:before{content:"−"}.fa-plus:before{content:"+"}
 .fa-play.fa-flip-horizontal:before{content:"◀"}.figbox img{max-width:100%;height:auto}.figbox>.png{display:block;margin:0 auto}.fig-host>img.png,.out img.png{width:auto;max-width:100%;max-height:100%;object-fit:contain}
 .codewrap{flex:1;min-height:0;display:flex;gap:22px;align-items:flex-start}.codewrap>*{max-height:100%}.codewrap.two>pre.code{flex:1.45}.resultwrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}.resultwrap>.out{flex:none;max-width:100%;max-height:100%;padding:44px 36px 28px}.out.big pre{font-size:24px;line-height:1.6}
+pre.code.sh .gp{color:#7FD1FF;font-weight:700}pre.code.sh .nb{color:#FFE27A;font-weight:700}
 .codewrap.stack{flex-direction:column;align-items:stretch;gap:14px}.codewrap.stack>pre.code{flex:0 0 auto;max-height:62%}.codewrap.stack>.out{flex:0 1 auto;min-height:0;width:100%}
 pre{margin:0;position:relative}
 .code{flex:1;min-width:0;background:var(--code-bg);color:var(--code-fg);border-radius:14px;padding:38px 24px 20px;font:400 19px/1.62 'JetBrains Mono',Consolas,monospace;white-space:pre-wrap;overflow:hidden;border-left:5px solid var(--yellow)}
@@ -581,6 +609,9 @@ function mount(s,final){[].forEach.call(s.querySelectorAll('.fig,.s-fig'),functi
      (폭이 바뀔 때마다 그림이 다시 그려지고 애니메이션이 처음부터 시작되므로, 그 과정이 보이면 깜박입니다) */
   var k=1;el.style.visibility='hidden';
   function fit(){var h=host.clientHeight,w=host.clientWidth,lo=.4,hi=1.7,i=0;if(!h||!w||!el.isConnected)return;
+    /* 폭에 따라 줄 수가 바뀌는 그림(단계 흐름)은 한 줄에 들어가는 최소 폭(data-minw)보다 좁게 그리지 않습니다 */
+    var mw=+(el.dataset&&el.dataset.minw)||0;[].forEach.call(el.querySelectorAll('[data-minw]'),function(e){mw=Math.max(mw,+e.dataset.minw||0)});
+    if(mw)hi=Math.max(1,Math.min(hi,w/mw));
     function set(q){el.style.width=(w/q)+'px';el.style.transform='scale('+q.toFixed(4)+')'}
     function ok(q){return (el.scrollHeight||1)*q<=h+1&&el.scrollWidth<=w/q+2&&!wide()}
     function wide(){var c=el.querySelectorAll('code,pre');for(var j=0;j<c.length;j++)if(c[j].scrollWidth>c[j].clientWidth+1)return true;return false}
@@ -612,6 +643,9 @@ function shrink(s){
         w.classList.add('stack');var c=w.querySelector('pre.code'),cs=c?fsz(c):16;
         if(c){fitH(c,c,14);if(c.scrollHeight>c.clientHeight+1){w.classList.remove('stack');c.style.fontSize=''}}
         if(w.classList.contains('stack')){o.style.fontSize='20px';fs=20;while(wideOut(o)&&fs>14){fs-=.5;o.style.fontSize=fs+'px'}}}
+      /* 결과까지 합쳐 자리를 넘치면 결과 글자를 줄입니다 (12px까지) */
+      var box=w.closest('.sb')||w,ob=o.closest('.out')||o;function past(){return ob.getBoundingClientRect().bottom>box.getBoundingClientRect().bottom+1}
+      while(past()&&fs>12){fs-=.5;o.style.fontSize=fs+'px'}
       if(wideOut(o))o.style.whiteSpace='pre-wrap'}});
   [].forEach.call(s.querySelectorAll('.resultwrap .out pre'),function(o){var fs=fsz(o);while(wideOut(o)&&fs>14){fs-=.5;o.style.fontSize=fs+'px'}if(wideOut(o))o.style.whiteSpace='pre-wrap'});
   [].forEach.call(s.querySelectorAll('pre.code'),function(e){fitH(e,e,10.5)});
