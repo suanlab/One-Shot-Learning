@@ -52,7 +52,7 @@ __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipelin
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
            "trace", "array", "sort_demo", "search_demo", "matmul", "heatmap", "graph", "bfs", "dfs",
            "network", "tokens", "attention", "quiz", "compare", "slides", "slide", "block", "chapter", "slide_css", "slide_html",
-           "play", "terminal", "save_html"]
+           "play", "terminal", "memory", "save_html"]
 
 # 이수안컴퓨터연구소 채널 아트에서 뽑은 브랜드 색
 BRAND = dict(sky="#427EF0", navy="#003096", purple="#6D319E", violet="#A842EA", yellow="#FCC000",
@@ -906,7 +906,7 @@ def _num(v) -> str:
 TRACE_CSS = """
 #{id} .tw{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
 @media (max-width:720px){#{id} .tw{grid-template-columns:1fr}}
-#{id} .code{font:500 14px/1.65 MONO;background:#fff;border:1px solid var(--rule);border-radius:10px;padding:8px 0;max-height:420px;overflow:auto}
+#{id} .code{font:500 14px/1.65 MONO;color:var(--ink);background:#fff;border:1px solid var(--rule);border-radius:10px;padding:8px 0;max-height:420px;overflow:auto}
 #{id} .ln{display:grid;grid-template-columns:38px 1fr;white-space:pre;padding:0 10px 0 0;border-left:4px solid transparent}
 #{id} .ln i{font-style:normal;color:var(--ink3);text-align:right;padding-right:10px;user-select:none}
 #{id} .ln.prev{background:var(--tint)}
@@ -2212,6 +2212,81 @@ def slides(items, *, title: str | None = None, _single: bool = False) -> HTML:
 # ---------------------------------------------------------------- 내보내기
 
 
+
+
+# ---------------------------------------------------------------- 이름표와 객체 (memory)
+
+MEM_CSS = """
+#{id} .mgrid{display:grid;grid-template-columns:minmax(min-content,auto) minmax(0,1fr);gap:18px;align-items:stretch}
+@media (max-width:720px){#{id} .mgrid{grid-template-columns:1fr}}
+#{id} .mcode{background:#0F1630;border-radius:12px;padding:12px 0;font:14px/1.75 MONO;color:#C9D2EA;overflow:hidden}
+#{id} .ml{white-space:pre;padding:0 14px;display:flex;gap:12px;transition:background .25s}
+#{id} .ml .no{color:#5C6A93;min-width:1.2em;text-align:right}
+#{id} .ml.done{color:#E6EAF5}#{id} .ml.now{background:rgba(190,242,60,.18);color:#fff;box-shadow:inset 3px 0 0 #BEF23C}
+#{id} .ml.todo{opacity:.45}
+#{id} .mspace{position:relative;background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:12px 14px 14px;
+  display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);column-gap:64px;align-content:start;min-height:200px}
+#{id} .mh{font:800 12px FONT;color:var(--ink3);margin-bottom:8px;letter-spacing:.02em}
+#{id} .mcol{display:flex;flex-direction:column;gap:12px}
+#{id} .nm{align-self:flex-start;font:700 15px MONO;color:var(--navy);background:#fff;border:2px solid var(--navy);border-radius:999px;padding:4px 14px;
+  position:relative;transition:box-shadow .3s}
+#{id} .ob{align-self:flex-start;background:#fff;border:1.5px solid var(--rule);border-radius:10px;padding:6px 12px 7px;min-width:5em;transition:box-shadow .3s}
+#{id} .ob .ty{display:block;font:800 11px FONT;color:var(--ink3)}#{id} .ob .vl{font:700 16px MONO;color:var(--ink);white-space:pre}
+#{id} .new{animation:svmnew 1.4s ease-out}
+@keyframes svmnew{0%{box-shadow:0 0 0 6px rgba(190,242,60,.95)}100%{box-shadow:0 0 0 0 rgba(190,242,60,0)}}
+#{id} .ob.gone{opacity:.35;border-style:dashed}#{id} .ob.gone .ty::after{content:" · 쓰레기 (아무도 안 가리킴)"}
+#{id} svg.arr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#{id} svg.arr path.ln{fill:none;stroke:var(--accent);stroke-width:2.2}#{id} svg.arr marker path{fill:var(--accent)}
+""".replace("FONT", FONT).replace("MONO", MONO)
+
+MEM_JS = """
+const cbox=$('.mcode'),sp=$('.mspace'),nc=$('.ncol'),oc=$('.ocol'),ST=D.steps;
+D.code.forEach((l,i)=>{const e=H('div',{class:'ml todo'},cbox,`<span class="no">${i+1}</span><span></span>`);e.lastChild.textContent=l;});
+const lines=[...cbox.children];
+const SVGNS='http://www.w3.org/2000/svg';const svg=document.createElementNS(SVGNS,'svg');svg.setAttribute('class','arr');sp.appendChild(svg);
+svg.innerHTML='<defs><marker id="'+root.id+'-h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>';
+svg.style.color='var(--accent)';
+function draw(i){const s=ST[i],p=i>0?ST[i-1]:{names:{},objects:{}};
+  lines.forEach((e,k)=>{e.className='ml '+(k===s.line?'now':(k<s.line||(s.line==null)?'done':'todo'))});
+  nc.innerHTML='';oc.innerHTML='';const pos={};
+  const used=new Set(Object.values(s.names));
+  Object.entries(s.objects).forEach(([id,o])=>{const e=H('div',{class:'ob'},oc,`<span class="ty">${esc(o.type||'')}</span><span class="vl"></span>`);
+    e.querySelector('.vl').textContent=o.value;pos[id]=e;const po=p.objects[id];
+    if(!po||po.value!==o.value)e.classList.add('new');if(!used.has(id)&&!(o.keep))e.classList.add('gone');});
+  const ns={};Object.entries(s.names).forEach(([n,id])=>{const e=H('div',{class:'nm'},nc,'');e.textContent=n;ns[n]=e;
+    if(p.names[n]!==id)e.classList.add('new');});
+  requestAnimationFrame(()=>{const R=sp.getBoundingClientRect(),K=(R.width/sp.offsetWidth)||1;svg.querySelectorAll('path.ln').forEach(x=>x.remove());
+    Object.entries(s.names).forEach(([n,id])=>{const a=ns[n],b=pos[id];if(!a||!b)return;const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();
+      const x1=(ra.right-R.left)/K+2,y1=(ra.top+ra.height/2-R.top)/K,x2=(rb.left-R.left)/K-3,y2=(rb.top-R.top)/K+Math.min(rb.height/K/2,18),dx=(x2-x1)*.5;
+      const pa=document.createElementNS(SVGNS,'path');pa.setAttribute('class','ln');pa.setAttribute('d',`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`);
+      pa.setAttribute('marker-end',`url(#${root.id}-h)`);svg.appendChild(pa);});});
+  $('.caption').innerHTML=(s.line!=null?`<b>${esc(D.code[s.line]||'')}</b>`:'')+`<small>${esc(s.desc||'')}</small>`;}
+const ctl=stepper(ST.length,(i)=>draw(i));
+new ResizeObserver(()=>{if(ctl&&ctl.cur>=0)draw(ctl.cur)}).observe(sp);
+"""
+
+
+def memory(code, steps, *, title: str | None = None, interval: float = 3.0, autoplay: bool | None = None,
+           repeat: bool | None = None) -> HTML:
+    """변수는 「이름표」이고 값(객체)은 따로 있다는 것을 화살표로 보여 줍니다. (파이썬 튜터처럼)
+
+    code: 보여 줄 코드(여러 줄 문자열)
+    steps: [{"line": 실행한 줄 번호(0부터), "names": {이름: 객체 id}, "objects": {id: {"type", "value"}}, "desc": 설명}]
+      각 단계에는 그 순간의 전체 상태를 적습니다. 아무 이름도 가리키지 않는 객체는 흐리게 「쓰레기」로 보입니다.
+    """
+    lines = code.strip("\n").split("\n")
+    st = []
+    for s in steps:
+        objs = {str(k): (dict(type=v[0], value=v[1]) if isinstance(v, (tuple, list)) else dict(v)) for k, v in s.get("objects", {}).items()}
+        st.append(dict(line=s.get("line"), names={k: str(v) for k, v in s.get("names", {}).items()}, objects=objs,
+                       desc=s.get("desc", "")))
+    body = (_title(title) + '<div class="panel needjs"><div class="mgrid"><div class="mcode"></div><div class="mspace">'
+            '<div><div class="mh">이름(변수)</div><div class="mcol ncol"></div></div>'
+            '<div><div class="mh">객체(값)</div><div class="mcol ocol"></div></div></div></div>'
+            '<p class="caption" aria-live="polite"></p>' + _controls() + "</div>")
+    fb = "".join(_li(lines[s["line"]] if s["line"] is not None and s["line"] < len(lines) else "", s["desc"]) for s in st)
+    return _render("mem", MEM_CSS, body, MEM_JS, dict(code=lines, steps=st, interval=int(interval * 1000)),
+                   fallback=fb, autoplay=autoplay, repeat=repeat)
 
 # ---------------------------------------------------------------- 터미널 + 폴더 트리 (terminal)
 

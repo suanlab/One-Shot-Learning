@@ -372,3 +372,10 @@ def test_terminal():
     h = sv.terminal([dict(cmd="mkdir a", add=["h/a/"], desc="d"), dict(cmd="cd a", cwd="h/a")],
                     tree=["h/"], cwd="h", home="h", prompt="{cwd} $ ").data
     assert '"cmd": "mkdir a"' in h and "treebox" in h and "<li>" in h
+
+
+def test_memory():
+    import suanviz as sv
+    h = sv.memory("a = 1\nb = a", [dict(line=0, names={"a": 1}, objects={1: ("int", "1")}),
+                                   dict(line=1, names={"a": 1, "b": 1}, objects={1: ("int", "1")}, desc="d")]).data
+    assert '"names": {"a": "1", "b": "1"}' in h and "mspace" in h
