@@ -632,33 +632,41 @@ SEQ_CSS = """
 SEQ_JS = """
 const [vw,vh]=D.viewbox;
 const svg=S('svg',{viewBox:`0 0 ${vw} ${vh}`,role:'img','aria-label':D.title||'메시지 흐름'},$('.stage'));
+svg.style.cssText=`display:block;margin:0 auto;max-width:${vw*1.15}px`;  // 너무 크게 키우지 않아야 설명 글자가 함께 커집니다
 const B=D.boxes;
 function edge(a,b){const A=B[a],C=B[b];
   if(Math.abs(A.x-C.x)<1)return A.y<C.y?[A.x,A.y+A.h/2,C.x,C.y-C.h/2]:[A.x,A.y-A.h/2,C.x,C.y+C.h/2];
   const left=C.x<A.x;return[A.x+(left?-1:1)*A.w/2,A.y+(C.y-A.y)*.35,C.x+(left?1:-1)*C.w/2,C.y];}
 const lines={};
-for(const k in D.links){const [x1,y1,x2,y2]=edge(...D.links[k]);lines[k]={el:S('line',{x1,y1,x2,y2,class:'sl'},svg),p:[x1,y1,x2,y2]};}
+for(const k in D.links){const [a,b,how]=D.links[k];let d;
+  if(how==='below'||how==='above'){const A=B[a],C=B[b],s=how==='below'?1:-1,
+      ya=A.y+s*A.h/2,yc=C.y+s*C.h/2,ym=(s>0?Math.max(ya,yc):Math.min(ya,yc))+s*90;   // 사이의 상자를 피해 아래(위)로 돌아갑니다
+    d=`M${A.x},${ya} C${A.x},${ym} ${C.x},${ym} ${C.x},${yc}`;}
+  else{const [x1,y1,x2,y2]=edge(a,b);d=`M${x1},${y1} L${x2},${y2}`;}
+  lines[k]={el:S('path',{d,class:'sl',fill:'none'},svg)};}
 D.groups.forEach(g=>S('text',{x:g[0],y:g[1],class:'grp','text-anchor':'middle'},svg,g[2]));
 const boxes={};
 for(const k in B){const b=B[k],g=S('g',{class:'sb'+(b.soft?' soft':''),transform:`translate(${b.x},${b.y})`},svg);
   S('rect',{x:-b.w/2,y:-b.h/2,width:b.w,height:b.h,rx:b.pill?b.h/2:8},g);
   const tags=b.tags||[],dy=tags.length?-12:0;
   S('text',{y:(b.sub?-2:5)+dy},g,b.title);if(b.sub)S('text',{y:13+dy,class:'sub'},g,b.sub);
-  tags.forEach((lab,i)=>{const dx=(i-(tags.length-1)/2)*110,tg=S('g',{class:'tag',transform:`translate(${dx},${b.h/2-18})`},g);
-    S('rect',{x:-50,y:-11,width:100,height:22,rx:4},tg);S('text',{y:4},tg,lab);});
+  const tw=Math.min(100,(b.w-20-6*(tags.length-1))/Math.max(1,tags.length));  // 꼬리표가 상자 밖으로 나가지 않게
+  tags.forEach((lab,i)=>{const dx=(i-(tags.length-1)/2)*(tw+6),tg=S('g',{class:'tag',transform:`translate(${dx},${b.h/2-18})`},g);
+    S('rect',{x:-tw/2,y:-11,width:tw,height:22,rx:4},tg);const t=S('text',{y:4},tg,lab);
+    if(t.getComputedTextLength&&t.getComputedTextLength()>tw-8)t.setAttribute('textLength',tw-8),t.setAttribute('lengthAdjust','spacingAndGlyphs');});
   boxes[k]=g;}
 D.notes.forEach(n=>S('text',{x:n[0],y:n[1],class:n[3]||'t2','font-size':11.5,'text-anchor':'middle'},svg,n[2]));
 const dot=S('circle',{r:6,class:'pulse',visibility:'hidden'},svg);
 let mode=Object.keys(D.flows)[0],stopAnim=()=>{},ctl=null;
-const modes=$('.modes');
+const modes=$('.modes');if(Object.keys(D.flows).length<2)modes.style.display='none';  // 흐름이 하나면 버튼이 필요 없습니다
 for(const m in D.flows){const b=H('button',{class:'btn'+(m===mode?'':' ghost'),type:'button'},modes);b.textContent=D.flows[m].label;
   b.addEventListener('click',()=>{mode=m;$$('.modes .btn').forEach(x=>x.classList.toggle('ghost',x!==b));ctl.restart();});}
 function go(i,how){const st=D.flows[mode].steps[i];
   for(const k in lines)lines[k].el.classList.toggle('on',k===st.link);
   const [a,b]=D.links[st.link];for(const k in boxes)boxes[k].classList.toggle('on',k===(st.dir>0?b:a));
   $('.caption').innerHTML=`${i+1}. ${esc(st.title)}<small>${esc(st.desc)}</small>`;
-  stopAnim();const [x1,y1,x2,y2]=lines[st.link].p;dot.setAttribute('visibility','visible');
-  stopAnim=animate(800,k=>{const e=st.dir>0?k:1-k;dot.setAttribute('cx',x1+(x2-x1)*e);dot.setAttribute('cy',y1+(y2-y1)*e);});}
+  stopAnim();const P=lines[st.link].el,L=P.getTotalLength();dot.setAttribute('visibility','visible');
+  stopAnim=animate(800,k=>{const q=P.getPointAtLength(L*(st.dir>0?k:1-k));dot.setAttribute('cx',q.x);dot.setAttribute('cy',q.y);});}
 ctl=stepper(()=>D.flows[mode].steps.length,go);
 """
 
@@ -669,7 +677,7 @@ def sequence(boxes: dict, links: dict, flows: dict, *, groups=(), notes=(), titl
     """구성 요소 사이를 오가는 메시지를 단계별로 재생합니다.
 
     boxes: {키: {"x","y","w","h","title","sub"(선택),"soft"(옅은 테두리),"pill","tags"(상자 안 꼬리표 목록)}}
-    links: {키: [출발 상자, 도착 상자]}
+    links: {키: [출발 상자, 도착 상자]} — 세 번째 값으로 "below"/"above"를 주면 사이의 상자를 피해 아래/위로 돌아가는 곡선
     flows: {모드: {"label": 버튼 이름, "steps": [[링크 키, 방향(1 또는 -1), 설명, 보충 설명], ...]}}
            단계는 {"link","dir","title","desc"} dict로 써도 됩니다.
     groups: [(x, y, 묶음 이름)], notes: [(x, y, 문장, 클래스)]
@@ -1847,7 +1855,7 @@ SC .ss.s-chap.on .lg .sp{stroke-dasharray:1;animation:svdraw 1.1s .15s cubic-bez
 SC .ss.s-chap.on .s-badge{animation:svpop .5s .25s cubic-bezier(.3,1.5,.6,1) both}
 @keyframes svdraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes svpop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
-SC .ss .s-fh .bar,SC .ss .s-fh .hint{display:none!important}
+SC .ss .s-fh .bar:not(.modes),SC .ss .s-fh .hint{display:none!important}
 SC .ss .s-fh .sv{background:transparent!important;padding:0!important;max-width:none!important;border-radius:0!important}
 SC .ss .s-fh .sv .panel{background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important}
 SC .ss.on .an{animation:ssup .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i)*70ms + 60ms)}
