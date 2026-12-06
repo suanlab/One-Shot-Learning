@@ -207,13 +207,18 @@ def slide_specs(cell) -> list:
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
 
+def carriage(text: str) -> str:
+    """진행률처럼 \r로 같은 줄을 덮어쓴 출력은 터미널처럼 마지막 모습만 남깁니다."""
+    return "\n".join(next((p for p in reversed(line.split("\r")) if p), "") for line in text.split("\n"))
+
+
 def code_output(cell, limit=MAX_OUT) -> tuple[str, str]:
     """(텍스트 결과, 그림 결과 HTML)."""
     texts, img = [], ""
     for o in cell.get("outputs", []):
         d = o.get("data", {})
         if o.get("output_type") == "stream":
-            texts.append(ANSI.sub("", o.get("text", "")))   # 터미널 색 코드는 지웁니다
+            texts.append(carriage(ANSI.sub("", o.get("text", ""))))   # 터미널 색 코드는 지웁니다
         elif "image/png" in d:
             img = f'<img class="png" alt="" src="data:image/png;base64,{d["image/png"]}">'
         elif "text/plain" in d and "text/html" not in d:

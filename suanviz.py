@@ -52,7 +52,7 @@ __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipelin
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
            "trace", "array", "sort_demo", "search_demo", "matmul", "heatmap", "graph", "bfs", "dfs",
            "network", "tokens", "attention", "quiz", "compare", "slides", "slide", "block", "chapter", "slide_css", "slide_html",
-           "play", "terminal", "memory", "save_html"]
+           "play", "terminal", "memory", "gitgraph", "save_html"]
 
 # 이수안컴퓨터연구소 채널 아트에서 뽑은 브랜드 색
 BRAND = dict(sky="#427EF0", navy="#003096", purple="#6D319E", violet="#A842EA", yellow="#FCC000",
@@ -1702,15 +1702,15 @@ def quiz(questions, *, title: str | None = "퀴즈") -> HTML:
 CMP_CSS = """
 #{id} .cg{display:grid;grid-template-columns:minmax(90px,.7fr) minmax(0,1fr) minmax(0,1fr);gap:6px}
 #{id} .hd{font-weight:900;font-size:16px;color:#fff;border-radius:8px;padding:8px 12px;text-align:center}
-#{id} .lb{font-weight:800;font-size:13.5px;color:var(--ink2);display:flex;align-items:center;padding:8px 6px}
+#{id} .ck{position:static;font-weight:800;font-size:13.5px;color:var(--ink2);display:flex;align-items:center;padding:8px 6px}
 #{id} .cl{background:#fff;border:1px solid var(--rule);border-radius:8px;padding:8px 12px;font-size:14.5px}
 #{id} .cl.l{border-left:4px solid var(--accent)}#{id} .cl.r{border-left:4px solid var(--purple)}
 #{id} .rw{display:contents}
-@media (max-width:560px){#{id} .cg{grid-template-columns:1fr 1fr}#{id} .lb,#{id} .cg>.sp{grid-column:1/-1;padding:6px 2px 0}}
+@media (max-width:560px){#{id} .cg{grid-template-columns:1fr 1fr}#{id} .ck,#{id} .cg>.sp{grid-column:1/-1;padding:6px 2px 0}}
 """
 
 CMP_JS = """
-const rs=$$('.rw .lb, .rw .cl');let T=[];
+const rs=$$('.rw .ck, .rw .cl');let T=[];
 function reset(){T.forEach(cancel);T=[];$$('.rw').forEach(r=>r.classList.remove('in'));rs.forEach(e=>{e.style.opacity=0;});}
 function play(){reset();$('.restart').textContent='다시 재생';
   rs.forEach(e=>T.push(later(()=>{e.style.transition='opacity .4s';e.style.opacity=1;},RM?0:200+(+e.dataset.r)*380+(e.classList.contains('r')?180:0))));}
@@ -1726,7 +1726,7 @@ def compare(rows, *, left: str = "A", right: str = "B", title: str | None = None
     cells = ['<span class="sp"></span>', f'<div class="hd" style="background:{BRAND["sky"]}">{_e(left)}</div>',
              f'<div class="hd" style="background:{BRAND["purple"]}">{_e(right)}</div>']
     for i, (k, a, b) in enumerate(rows):
-        cells.append(f'<div class="rw"><div class="lb" data-r="{i}">{_e(k)}</div><div class="cl l" data-r="{i}">{_e(a)}</div>'
+        cells.append(f'<div class="rw"><div class="ck" data-r="{i}">{_e(k)}</div><div class="cl l" data-r="{i}">{_e(a)}</div>'
                      f'<div class="cl r" data-r="{i}">{_e(b)}</div></div>')
     body = _title(title) + f'<div class="panel"><div class="cg">{"".join(cells)}</div>' + _controls(False) + "</div>"
     return _render("cmp", CMP_CSS, body, CMP_JS, {}, autoplay=autoplay)
@@ -2377,6 +2377,196 @@ def terminal(steps, *, tree=(), cwd: str = "", home: str = "", prompt: str = "{c
     fb = "".join(_li(s["cmd"], s["desc"]) for s in st)
     return _render("term", TERM_CSS, body, TERM_JS, dict(steps=st, tree=list(tree), cwd=cwd, home=home, prompt=prompt,
                                                         keep=int(keep), interval=int(interval * 1000)),
+                   fallback=fb, autoplay=autoplay, repeat=repeat)
+
+
+# ---------------------------------------------------------------- Git 커밋 그래프 (gitgraph)
+
+GIT_CSS = """
+#{id} .gcmd{background:#0F1630;border-radius:10px;padding:9px 14px;font:600 14.5px/1.5 MONO;color:#E6EAF5;margin-bottom:10px;
+  white-space:pre-wrap;word-break:break-all;min-height:1.5em}
+#{id} .gcmd .pr{color:#7FD1FF}#{id} .gcmd .ok{color:#AEB8D6;font-weight:500}
+#{id} .gbox{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:8px 6px;overflow:hidden}
+#{id} svg.gg{display:block;margin:0 auto;width:100%;height:auto}
+#{id} .gg .edge{fill:none;stroke-width:3.2;stroke-linecap:round}
+#{id} .gg .cm circle{stroke:#fff;stroke-width:3}
+#{id} .gg .cm text.id{font:700 11px MONO;fill:var(--ink3)}
+#{id} .gg .cm text.msg{font:700 13px FONT;fill:var(--ink)}
+#{id} .gg .cm.ghost{opacity:.28}#{id} .gg .edge.ghost{opacity:.22;stroke-dasharray:5 5}
+#{id} .gg .cm.new circle{animation:svgnew 1.3s ease-out}
+@keyframes svgnew{0%{stroke:#BEF23C;stroke-width:12}100%{stroke:#fff;stroke-width:3}}
+#{id} .gg .ref rect{rx:11;stroke-width:2}
+#{id} .gg .ref text{font:800 12.5px FONT;dominant-baseline:central;text-anchor:middle}
+#{id} .gg .ref.head rect{stroke:#7BB300;stroke-width:3}
+#{id} .gg .ref.remote rect{fill:#fff;stroke:var(--ink3);stroke-dasharray:4 3}#{id} .gg .ref.remote text{fill:var(--ink2)}
+#{id} .gg .ref.moved rect{animation:svgref 1.2s ease-out}
+@keyframes svgref{0%{filter:drop-shadow(0 0 7px #BEF23C)}100%{filter:none}}
+#{id} .gg .lane{font:800 12px FONT;opacity:.9}
+#{id} .gbad{display:inline-block;background:#E03131;color:#fff;font:800 12px FONT;border-radius:6px;padding:2px 8px;margin-right:6px}
+""".replace("FONT", FONT).replace("MONO", MONO)
+
+GIT_JS = """
+const ST=D.steps,C=D.commits,box=$('.gbox'),cmdEl=$('.gcmd'),COL=D.colors;
+const XS=118,YS=104,X0=70,Y0=78,R=13;
+const NC=Object.keys(C).length,W=X0+Math.max(1,NC-1)*XS+90,Hh=Y0+(D.lanes.length-1)*YS+52;
+const svg=S('svg',{class:'gg',viewBox:`0 0 ${W} ${Hh}`},box);svg.style.maxWidth=Math.round(W*1.08)+'px';
+const xy=id=>{const c=C[id];return[X0+c.x*XS,Y0+c.lane*YS];};
+function draw(i){const s=ST[i],p=i>0?ST[i-1]:{refs:{},show:[]};svg.innerHTML='';
+  const show=new Set(s.show),ghost=new Set(s.ghost),nw=new Set(s.show.filter(k=>!p.show.includes(k)));
+  const ge=S('g',{},svg),gc=S('g',{},svg),gr=S('g',{},svg);
+  s.show.forEach(id=>{const c=C[id];c.parents.forEach(pid=>{if(!show.has(pid))return;const[a,b]=xy(pid),[x,y]=xy(id);
+    const d=b===y?`M${a},${b} L${x},${y}`:`M${a},${b} C${a+XS*.55},${b} ${x-XS*.55},${y} ${x},${y}`;
+    S('path',{class:'edge'+(ghost.has(id)?' ghost':''),d,stroke:COL[c.lane%COL.length]},ge);});});
+  s.show.forEach(id=>{const c=C[id],[x,y]=xy(id);const g=S('g',{class:'cm'+(ghost.has(id)?' ghost':'')+(nw.has(id)?' new':'')},gc);
+    S('circle',{cx:x,cy:y,r:R,fill:COL[c.lane%COL.length]},g);
+    const t=S('text',{class:'msg',x,y:y+R+19,'text-anchor':'middle'},g,c.msg);fitText(t,XS-12,13,9.5);
+    S('text',{class:'id',x,y:y+R+35,'text-anchor':'middle'},g,id);});
+  const at={};Object.entries(s.refs).forEach(([n,id])=>{if(id==null||!show.has(id))return;(at[id]=at[id]||[]).push(n);});
+  Object.entries(at).forEach(([id,names])=>{const[x,y]=xy(id);
+    names.sort((a,b)=>(a.includes('/')-b.includes('/'))||(b===s.head)-(a===s.head));
+    names.forEach((n,k)=>{const rem=n.includes('/'),hd=n===s.head&&!s.detached;const lab=(hd?'HEAD → ':'')+n;
+      const w=Math.max(54,lab.length*8.2+20),yy=y-R-17-k*27;const g=S('g',{class:'ref'+(rem?' remote':'')+(hd?' head':'')+(p.refs[n]!==id?' moved':'')},gr);
+      const lane=(C[s.refs[n]]||{}).lane||0;const col=COL[(D.lanes.indexOf(n)>=0?D.lanes.indexOf(n):lane)%COL.length];
+      S('rect',{x:x-w/2,y:yy-11,width:w,height:22,fill:rem?'#fff':col,stroke:rem?'':col},g);
+      S('text',{x,y:yy,fill:rem?'':'#fff'},g,lab);});});
+  if(s.detached&&show.has(s.head)){const[x,y]=xy(s.head);const g=S('g',{class:'ref head'},gr);
+    S('rect',{x:x-34,y:y-R-28,width:68,height:22,fill:'#1A1F36',stroke:'#7BB300'},g);S('text',{x,y:y-R-17,fill:'#fff'},g,'HEAD');}
+  cmdEl.innerHTML=s.cmd?`<span class="pr">$</span> ${esc(s.cmd)}`+(s.out?`\\n<span class="ok">${esc(s.out)}</span>`:''):'';
+  $('.caption').innerHTML=(s.conflict?'<span class="gbad">충돌</span>':'')+`<small>${esc(s.desc||'')}</small>`;}
+const ctl=stepper(ST.length,(i)=>draw(i));
+"""
+
+
+def _git_sim(ops):
+    """git 명령 흐름을 흉내 내어 단계마다의 커밋 그래프 상태를 만듭니다."""
+    import hashlib
+    commits, order, refs, head, lanes, steps = {}, [], {"main": None}, "main", [], []
+    detached, pending = False, None
+
+    def cid(msg):
+        return hashlib.sha1(f"{len(order)}:{msg}".encode()).hexdigest()[:7]
+
+    def lane_of(branch):
+        if branch not in lanes:
+            lanes.append(branch)
+        return lanes.index(branch)
+
+    def new(msg, parents, branch):
+        k = cid(msg)
+        commits[k] = dict(msg=msg, parents=[p for p in parents if p], lane=lane_of(branch), x=len(order))
+        order.append(k)
+        return k
+
+    def ancestors(k):
+        seen, st = set(), [k]
+        while st:
+            c = st.pop()
+            if c and c not in seen:
+                seen.add(c)
+                st += commits[c]["parents"]
+        return seen
+
+    def back(k, n):
+        for _ in range(n):
+            k = commits[k]["parents"][0]
+        return k
+
+    for op in ops:
+        desc = out = None
+        if isinstance(op, (tuple, list)):
+            op, desc = op[0], op[1]
+        verb, _, arg = op.strip().partition(" ")
+        arg, conflict = arg.strip(), False
+        cur = head if not detached else None
+        if verb == "commit":
+            tip = refs[head]
+            if pending:
+                k = new(arg, [tip, refs[pending]], head)
+                auto = f"충돌을 고친 뒤 커밋하면 부모가 둘인 병합 커밋({k})이 생기고 병합이 끝납니다."
+                pending = None
+            else:
+                k = new(arg, [tip], head)
+                auto = f"{head} 브랜치에 새 커밋({k})이 생기고, {head} 이름표가 그 커밋으로 옮겨 갑니다."
+            refs[head] = k
+            cmd = f'git commit -m "{arg}"'
+        elif verb == "branch":
+            refs[arg] = refs[head]
+            cmd, auto = f"git branch {arg}", f"지금 커밋에 {arg} 이름표가 하나 더 붙습니다. 커밋을 복사하지 않습니다."
+        elif verb == "switch":
+            make = arg.startswith("-c ")
+            name = arg[3:].strip() if make else arg
+            if make:
+                refs[name] = refs[head]
+            head, detached = name, False
+            cmd = f"git switch {arg}"
+            auto = (f"{name} 이름표를 만들고 HEAD를 그쪽으로 옮깁니다." if make else f"HEAD가 {name} 브랜치로 옮겨 갑니다.") + f" 이제 새 커밋은 {name} 브랜치에 쌓입니다."
+        elif verb == "merge":
+            parts = arg.split()
+            other, conflict = parts[0], "conflict" in parts[1:2]
+            cfile = parts[2] if len(parts) > 2 else "ledger.csv"
+            a, b = refs[head], refs[other]
+            cmd = f"git merge {other}"
+            if conflict:
+                pending = other
+                auto = f"두 갈래가 같은 줄을 다르게 고쳐서 Git이 스스로 합치지 못합니다. 파일을 직접 고친 뒤 add · commit 합니다."
+                out = f"CONFLICT (content): Merge conflict in {cfile}"
+            elif a in ancestors(b):
+                refs[head] = b
+                auto = f"빨리 감기(fast-forward): {head} 브랜치가 {other} 브랜치의 바로 뒤에 있어서, {head} 이름표만 앞으로 옮깁니다."
+                out = "Fast-forward"
+            else:
+                k = new(f"Merge {other}", [a, b], head)
+                refs[head] = k
+                auto = f"두 갈래를 합친 병합 커밋({k})이 생깁니다. 부모가 둘입니다."
+        elif verb == "reset":
+            n = int(arg.split("~")[1]) if "~" in arg else 1
+            refs[head] = back(refs[head], n)
+            cmd = f"git reset --hard HEAD~{n}"
+            auto = f"{head} 이름표를 커밋 {n}개만큼 뒤로 옮깁니다. 앞에 있던 커밋은 어떤 이름표도 가리키지 않아 흐려집니다(기록이 사라진 것처럼 보임)."
+        elif verb == "revert":
+            target = refs[head] if arg in ("", "HEAD") else arg
+            k = new(f"Revert {commits[target]['msg']}", [refs[head]], head)
+            refs[head] = k
+            cmd = f"git revert {'HEAD' if arg in ('', 'HEAD') else arg}"
+            auto = f"「{commits[target]['msg']}」 커밋을 거꾸로 되돌리는 새 커밋({k})을 하나 더 쌓습니다. 기록은 그대로 남습니다."
+        elif verb == "push":
+            br = arg or head
+            refs[f"origin/{br}"] = refs[br]
+            cmd, auto = f"git push origin {br}", f"내 커밋을 GitHub로 보냅니다. GitHub 쪽 이름표(origin/{br})도 같은 커밋을 가리킵니다."
+        elif verb == "checkout":
+            head, detached = arg, True
+            cmd, auto = f"git switch --detach {arg}", "특정 커밋을 구경하러 갑니다. 이름표 없이 HEAD만 그 커밋을 가리킵니다."
+        else:
+            raise ValueError(f"모르는 명령: {op}")
+        reach = set()
+        for v in refs.values():
+            if v:
+                reach |= ancestors(v)
+        if detached:
+            reach |= ancestors(head)
+        show = list(order)
+        steps.append(dict(cmd=cmd, out=out, desc=desc or auto, refs=dict(refs), head=head, detached=detached,
+                          show=show, ghost=[k for k in show if k not in reach], conflict=conflict))
+        _ = cur
+    return commits, lanes or ["main"], steps
+
+
+def gitgraph(ops, *, title: str | None = None, interval: float = 2.6, autoplay: bool | None = None,
+             repeat: bool | None = None) -> HTML:
+    """Git 명령을 차례로 실행하며 커밋 그래프가 어떻게 바뀌는지 보여 줍니다.
+
+    ops: 명령 목록. 문자열 또는 (명령, 설명) 튜플. 설명을 생략하면 자동으로 씁니다.
+      "commit 메시지" · "branch 이름" · "switch 이름" · "switch -c 이름" · "merge 이름" · "merge 이름 conflict [파일]"
+      (충돌 뒤의 다음 "commit"이 병합 커밋이 됨) · "reset HEAD~1" · "revert" · "push [브랜치]" · "checkout 커밋id"
+    커밋 id는 메시지로 만든 가짜 해시(7자리)입니다. 실제 git의 해시와는 다릅니다.
+    """
+    commits, lanes, steps = _git_sim(ops)
+    colors = [BRAND["sky"], BRAND["purple"], "#E8590C", "#0CA678", BRAND["navy"]]
+    body = (_title(title) + '<div class="panel needjs"><div class="gcmd"></div><div class="gbox"></div>'
+            '<p class="caption" aria-live="polite"></p>' + _controls() + "</div>")
+    fb = "".join(_li(s["cmd"], s["desc"]) for s in steps)
+    return _render("git", GIT_CSS, body, GIT_JS, dict(commits=commits, lanes=lanes, steps=steps, colors=colors,
+                                                    interval=int(interval * 1000)),
                    fallback=fb, autoplay=autoplay, repeat=repeat)
 
 # ---------------------------------------------------------------- matplotlib 애니메이션 재생기

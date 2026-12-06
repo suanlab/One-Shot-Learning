@@ -39,6 +39,11 @@ def main() -> None:
     nb = nbformat.read(path, as_version=4)
     NotebookClient(nb, timeout=a.timeout, kernel_name="python3",
                    resources={"metadata": {"path": str(path.parent)}}).execute()
+    for cell in nb.cells:                      # \r로 덮어쓴 진행률은 마지막 모습만 남깁니다 (git push 등)
+        for o in cell.get("outputs", []):
+            if o.get("output_type") == "stream" and "\r" in o.text:
+                o.text = "\n".join(next((q for q in reversed(line.split("\r")) if q), "")
+                                   for line in re.sub(r"\x1b\[K", "", o.text).split("\n"))
 
     c = Config()
     c.TagRemovePreprocessor.enabled = True

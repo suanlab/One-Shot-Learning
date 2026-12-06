@@ -379,3 +379,22 @@ def test_memory():
     h = sv.memory("a = 1\nb = a", [dict(line=0, names={"a": 1}, objects={1: ("int", "1")}),
                                    dict(line=1, names={"a": 1, "b": 1}, objects={1: ("int", "1")}, desc="d")]).data
     assert '"names": {"a": "1", "b": "1"}' in h and "mspace" in h
+
+
+def test_gitgraph():
+    commits, lanes, steps = sv._git_sim(["commit a", "commit b", "switch -c f", "commit c", "switch main",
+                                         "commit d", "merge f", "push", "reset HEAD~1"])
+    assert lanes == ["main", "f"]
+    merge = steps[6]["refs"]["main"]
+    assert len(commits[merge]["parents"]) == 2
+    assert steps[7]["refs"]["origin/main"] == merge
+    # reset 뒤에도 origin/main이 병합 커밋을 가리키므로 흐려지지 않음
+    assert merge not in steps[8]["ghost"]
+    _, _, st2 = sv._git_sim(["commit a", "commit b", "reset HEAD~1"])
+    assert st2[2]["ghost"] == [st2[1]["refs"]["main"]]
+    _, _, st3 = sv._git_sim(["commit a", "switch -c f", "commit b", "switch main", "merge f"])
+    assert st3[-1]["out"] == "Fast-forward"
+    c4, _, st4 = sv._git_sim(["commit a", "switch -c f", "commit b", "switch main", "commit c", "merge f conflict", "commit fix"])
+    assert st4[5]["conflict"] and len(c4[st4[6]["refs"]["main"]]["parents"]) == 2
+    html = sv.gitgraph(["commit a", "commit b"], title="t").data
+    assert "sv-git-" in html and "git commit" in html
