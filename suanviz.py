@@ -2743,7 +2743,7 @@ def dptable(rows, cols, steps, *, init=(), corner: str = "", blocked=(), title: 
 # ---------------------------------------------------------------- CPU 스케줄링 간트 차트 (gantt)
 
 GANTT_CSS = """
-#{id} .gw{padding:8px 10px 0;overflow-x:auto}
+#{id} .gw{padding:8px 10px 0;overflow:visible}
 #{id} .gg{display:grid;align-items:center;row-gap:6px;column-gap:0;position:relative}
 #{id} .gn{font:700 15px FONT;color:var(--navy);padding-right:10px;text-align:right;white-space:nowrap}
 #{id} .gt{position:relative;height:34px;background:#F5F8FE;border-radius:6px}
