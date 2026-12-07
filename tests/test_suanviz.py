@@ -40,6 +40,7 @@ def all_components():
         "linked": sv.linked(["A", TRICKY[:4], "C"], [("insert_after", "A", "X"), ("remove", "C"), ("reverse",)]),
         "dptable": sv.dptable(["", TRICKY[:3]], ["a", "b"], [dict(cell=(1, 1), value=2, **{"from": [(0, 1)]}, formula=TRICKY, title=TRICKY)],
                               init=[(0, 0, 0), (0, 1, 1)], blocked=[(1, 0)]),
+        "gantt": sv.gantt([(TRICKY[:3], 0, 3), ("B", 1, 2)], [(TRICKY[:3], 0, 3), (None, 3, 4), ("B", 4, 6)], notes={1: TRICKY}),
         "sort_merge": sv.sort_demo([5, 2, 8, 1, 9], "merge"),
         "sort_quick": sv.sort_demo([5, 2, 8, 1, 9], "quick"),
         "network": sv.network([4, 6, 3]),
@@ -467,3 +468,14 @@ def test_dptable():
     h = sv.dptable([""], [0, 1, 2], [dict(cells=[(0, 0, 0), (0, 1, 1)]), dict(cell=(0, 2), value=1, **{"from": [(0, 0), (0, 1)]})], autoplay=False)
     d = json.loads(re.search(r"const D=(\{.*?\});\n", h.data, re.S).group(1))
     assert d["steps"][1]["cell"] == [0, 2] and d["steps"][1]["from"] == [[0, 0], [0, 1]] and d["steps"][0]["cells"][1] == [0, 1, "1"]
+
+
+def test_gantt():
+    import json, re
+    h = sv.gantt([("P1", 0, 3), ("P2", 1, 2)], [("P1", 0, 3), ("P2", 3, 5)], autoplay=False)
+    d = json.loads(re.search(r"const D=(\{.*?\});\n", h.data, re.S).group(1))
+    st = {r["name"]: r for r in d["stats"]}
+    assert st["P2"]["finish"] == 5 and st["P2"]["turnaround"] == 4 and st["P2"]["waiting"] == 2
+    assert d["avg_w"] == 1 and d["steps"][-1]["final"]
+    s1 = next(s for s in d["steps"] if s["t"] == 1)
+    assert s1["run"] == "P1" and s1["ready"] == ["P2"]

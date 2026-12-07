@@ -1,0 +1,6 @@
+[project]
+name = "os-sim"
+version = "1.0.0"
+description = "운영체제 시뮬레이터: CPU 스케줄링 · 페이지 교체 (#09 운영체제 한번에 끝내기)"
+requires-python = ">=3.10"
+dependencies = ["matplotlib>=3.8"]

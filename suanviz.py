@@ -46,13 +46,13 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.8.0"
+__version__ = "2027.9.0"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
            "trace", "array", "sort_demo", "search_demo", "matmul", "heatmap", "graph", "bfs", "dfs",
            "network", "tokens", "attention", "quiz", "compare", "slides", "slide", "block", "chapter", "slide_css", "slide_html",
-           "play", "terminal", "memory", "gitgraph", "cmem", "hashtable", "linked", "dptable", "save_html"]
+           "play", "terminal", "memory", "gitgraph", "cmem", "hashtable", "linked", "dptable", "gantt", "save_html"]
 
 # 이수안컴퓨터연구소 채널 아트에서 뽑은 브랜드 색
 BRAND = dict(sky="#427EF0", navy="#003096", purple="#6D319E", violet="#A842EA", yellow="#FCC000",
@@ -2737,6 +2737,98 @@ def dptable(rows, cols, steps, *, init=(), corner: str = "", blocked=(), title: 
     return _render("dp", DP_CSS, body, DP_JS, dict(rows=[str(r) for r in rows], cols=[str(c) for c in cols], steps=st,
                                                   init=[[int(r), int(c), str(v)] for r, c, v in init], corner=corner,
                                                   blocked=[cell(x) for x in blocked], interval=int(interval * 1000)),
+                   fallback=fb, autoplay=autoplay, repeat=repeat)
+
+
+# ---------------------------------------------------------------- CPU 스케줄링 간트 차트 (gantt)
+
+GANTT_CSS = """
+#{id} .gw{padding:8px 10px 0;overflow-x:auto}
+#{id} .gg{display:grid;align-items:center;row-gap:6px;column-gap:0;position:relative}
+#{id} .gn{font:700 15px FONT;color:var(--navy);padding-right:10px;text-align:right;white-space:nowrap}
+#{id} .gt{position:relative;height:34px;background:#F5F8FE;border-radius:6px}
+#{id} .gs{position:absolute;top:3px;bottom:3px;border-radius:5px;display:flex;align-items:center;justify-content:center;
+  font:700 14px MONO;color:#fff;overflow:hidden;transition:width .2s}
+#{id} .ga{position:absolute;top:-3px;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid var(--ink3);transform:translateX(-6px)}
+#{id} .gx{position:relative;height:20px;font:600 13.5px MONO;color:var(--ink3)}
+#{id} .gx span{position:absolute;transform:translateX(-50%)}
+#{id} .cur{position:absolute;top:0;bottom:0;width:2px;background:var(--purple);pointer-events:none;transition:left .2s}
+#{id} .gq{display:flex;gap:18px;flex-wrap:wrap;align-items:center;padding:8px 12px 0;font:600 15px FONT;color:var(--ink2)}
+#{id} .gq b{color:var(--navy)}
+#{id} .chip{display:inline-block;padding:2px 9px;border-radius:12px;color:#fff;font:700 14px MONO;margin-left:4px}
+#{id} table.st{border-collapse:collapse;margin:8px auto 0;font:600 14.5px FONT}
+#{id} table.st td,#{id} table.st th{padding:3px 12px;text-align:center;border-bottom:1px solid var(--ring)}
+#{id} table.st th{color:var(--ink2);font-weight:700}
+#{id} table.st tr.avg td{color:var(--purple);font-weight:800}
+""".replace("FONT", FONT).replace("MONO", MONO)
+
+GANTT_JS = """
+const P=D.procs,T=D.T,gw=$('.gw');const gg=H('div',{class:'gg'},gw);gg.style.gridTemplateColumns='max-content 1fr';
+const pal=['#427EF0','#6D319E','#003096','#A842EA','#F08C00','#2F9E44','#C2255C','#1098AD'];
+const col={};P.forEach((p,i)=>col[p.name]=pal[i%pal.length]);
+const tracks={};P.forEach(p=>{H('div',{class:'gn'},gg).textContent=p.name;const t=H('div',{class:'gt'},gg);tracks[p.name]=t;
+  const a=H('div',{class:'ga'},t);a.style.left=(100*p.arrival/T)+'%';a.title='도착 '+p.arrival;});
+H('div',{},gg);const ax=H('div',{class:'gx'},gg);const step=T>24?(T>48?5:2):1;
+for(let t=0;t<=T;t+=step){const s=H('span',{},ax);s.textContent=t;s.style.left=(100*t/T)+'%';}
+const cur=H('div',{class:'cur'},gg);
+const segs=D.timeline.map(([n,a,b])=>{if(!tracks[n])return null;const d=H('div',{class:'gs'},tracks[n]);d.style.left=(100*a/T)+'%';d.style.background=col[n];
+  return{d,a,b,n};}).filter(Boolean);
+function go(i){const s=D.steps[i],t=s.t;
+  segs.forEach(g=>{const w=Math.max(0,Math.min(t,g.b)-g.a);g.d.style.width=(100*w/T)+'%';g.d.textContent=w/T*tracks[g.n].clientWidth>=30?g.n:'';});
+  const r=gg.getBoundingClientRect(),tr=tracks[P[0].name].getBoundingClientRect();
+  cur.style.left=(tr.left-r.left+tr.width*t/T)+'px';cur.style.top='0';cur.style.height=(r.height-20)+'px';
+  const q=$('.gq');q.innerHTML='';const it=(lb,arr)=>{const sp=H('span',{},q);H('b',{},sp).textContent=lb+' ';
+    if(!arr.length){sp.appendChild(document.createTextNode('없음'));return;}arr.forEach(n=>{const c=H('span',{class:'chip'},sp);c.textContent=n;c.style.background=col[n];});};
+  H('span',{},q).textContent='시각 '+t;it('CPU',s.run?[s.run]:[]);it('대기 큐',s.ready);it('끝남',s.done);
+  const tb=$('.stw');tb.innerHTML='';if(s.final){const tab=H('table',{class:'st'},tb);const h=H('tr',{},tab);
+    ['프로세스','도착','실행 시간','끝난 시각','반환 시간','대기 시간'].forEach(x=>H('th',{},h).textContent=x);
+    D.stats.forEach(r=>{const tr=H('tr',{},tab);[r.name,r.arrival,r.burst,r.finish,r.turnaround,r.waiting].forEach(x=>H('td',{},tr).textContent=x);});
+    const av=H('tr',{class:'avg'},tab);['평균','','','',D.avg_t,D.avg_w].forEach(x=>H('td',{},av).textContent=x);}
+  $('.caption').innerHTML=`${i+1} / ${D.steps.length} · ${esc(s.title||'')}<small>${esc(s.desc||'')}</small>`;}
+stepper(D.steps.length,go);
+"""
+
+
+def gantt(procs, timeline, *, title: str | None = None, notes=None, interval: float = 0.8,
+          autoplay: bool | None = None, repeat: bool | None = False) -> HTML:
+    """CPU 스케줄링을 간트 차트로 보여 줍니다. 시각이 흐르며 막대가 자라고, CPU · 대기 큐 · 끝난 프로세스가 보입니다.
+
+    procs: [("P1", 도착 시각, 실행 시간), ...] 또는 dict(name, arrival, burst)
+    timeline: [("P1", 시작, 끝), ...] — CPU를 쓴 구간 (쉬는 구간은 이름 None)
+    notes: {시각: "설명"} — 그 시각 단계의 설명 (예: {4: "P2가 도착해 더 짧으니 빼앗음"})
+    마지막 단계에는 반환 시간(끝난 시각 - 도착)과 대기 시간(반환 - 실행)의 표와 평균이 나옵니다.
+    """
+    ps = [dict(name=str(p[0]), arrival=p[1], burst=p[2]) if isinstance(p, (tuple, list)) else dict(p) for p in procs]
+    tl = [(None if n is None else str(n), a, b) for n, a, b in timeline]
+    T = max(b for _, _, b in tl)
+    finish = {}
+    for n, a, b in tl:
+        if n is not None:
+            finish[n] = max(finish.get(n, 0), b)
+    stats = []
+    for p in ps:
+        f = finish.get(p["name"], T)
+        stats.append(dict(name=p["name"], arrival=p["arrival"], burst=p["burst"], finish=f,
+                          turnaround=f - p["arrival"], waiting=f - p["arrival"] - p["burst"]))
+    notes = {int(k): v for k, v in (notes or {}).items()}
+    marks = sorted({0, T} | {int(a) for _, a, _ in tl} | {int(b) for _, _, b in tl} | {int(p["arrival"]) for p in ps if p["arrival"] <= T} | set(notes))
+    steps = []
+    for t in marks:
+        run = next((n for n, a, b in tl if n is not None and a <= t < b), None)
+        done = [p["name"] for p in ps if finish.get(p["name"], T + 1) <= t]
+        ready = [p["name"] for p in sorted(ps, key=lambda p: p["arrival"]) if p["arrival"] <= t and p["name"] != run and p["name"] not in done]
+        arrived = [p["name"] for p in ps if p["arrival"] == t]
+        desc = notes.get(t) or ((", ".join(arrived) + " 도착. ") if arrived else "") + (f"{run}가 CPU를 씁니다" if run else ("모두 끝났습니다" if len(done) == len(ps) else "CPU가 쉽니다"))
+        steps.append(dict(t=t, run=run, ready=ready, done=done, title=f"시각 {t}", desc=desc))
+    avg_t = round(sum(s["turnaround"] for s in stats) / len(stats), 2)
+    avg_w = round(sum(s["waiting"] for s in stats) / len(stats), 2)
+    steps.append(dict(t=T, run=None, ready=[], done=[p["name"] for p in ps], final=True, title="결과",
+                      desc=f"평균 반환 시간 {avg_t} · 평균 대기 시간 {avg_w}"))
+    body = (_title(title) + '<div class="panel needjs"><div class="gw"></div><div class="gq"></div><div class="stw"></div>'
+            '<p class="caption" aria-live="polite"></p>' + _controls() + '</div>')
+    fb = "".join(_li(f"{n or '쉼'}", f"{a} ~ {b}") for n, a, b in tl)
+    return _render("gantt", GANTT_CSS, body, GANTT_JS, dict(procs=ps, timeline=tl, T=T, steps=steps, stats=stats, avg_t=avg_t, avg_w=avg_w,
+                                                          interval=int(interval * 1000)),
                    fallback=fb, autoplay=autoplay, repeat=repeat)
 
 
