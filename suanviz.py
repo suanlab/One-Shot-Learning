@@ -46,13 +46,13 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.9.0"
+__version__ = "2027.10.0"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
            "trace", "array", "sort_demo", "search_demo", "matmul", "heatmap", "graph", "bfs", "dfs",
            "network", "tokens", "attention", "quiz", "compare", "slides", "slide", "block", "chapter", "slide_css", "slide_html",
-           "play", "terminal", "memory", "gitgraph", "cmem", "hashtable", "linked", "dptable", "gantt", "save_html"]
+           "play", "terminal", "memory", "gitgraph", "cmem", "hashtable", "linked", "dptable", "gantt", "cpu", "save_html"]
 
 # 이수안컴퓨터연구소 채널 아트에서 뽑은 브랜드 색
 BRAND = dict(sky="#427EF0", navy="#003096", purple="#6D319E", violet="#A842EA", yellow="#FCC000",
@@ -2831,6 +2831,92 @@ def gantt(procs, timeline, *, title: str | None = None, notes=None, interval: fl
                                                           interval=int(interval * 1000)),
                    fallback=fb, autoplay=autoplay, repeat=repeat)
 
+
+# ---------------------------------------------------------------- CPU: 인출 · 해석 · 실행 (cpu)
+
+CPU_CSS = """
+#{id} .cph{display:flex;gap:8px;justify-content:center;margin:2px 0 10px}
+#{id} .cph span{font:800 14px FONT;padding:5px 16px;border-radius:16px;background:#EEF2FB;color:var(--ink3);transition:all .25s}
+#{id} .cph span.on{background:var(--navy);color:#fff;box-shadow:0 0 0 3px rgba(66,126,240,.25)}
+#{id} .cgr{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+#{id} .cgr.wide{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr) minmax(0,1fr)}
+#{id} .bx{background:#fff;border:1.5px solid var(--ring);border-radius:12px;padding:8px 10px}
+#{id} .bh{font:800 12px FONT;color:var(--ink3);margin:0 0 6px 2px;letter-spacing:.02em}
+#{id} .cpl{display:grid;grid-template-columns:auto auto 1fr;column-gap:10px;align-items:center;font:600 14px MONO;color:var(--ink2);
+  padding:2px 6px;border-radius:6px;transition:background .25s}
+#{id} .cpl .a{color:var(--ink3);font-size:12.5px;text-align:right;min-width:1.4em}
+#{id} .cpl .b{font-size:11.5px;color:var(--ink3);white-space:nowrap}
+#{id} .cpl .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+#{id} .cpl.on{background:rgba(190,242,60,.35);box-shadow:inset 3px 0 0 #7BB300}
+#{id} .cpl.on .t{font-weight:800}
+#{id} .rg{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;align-items:center}
+#{id} .rn{font:800 14px MONO;color:var(--navy);text-align:right}
+#{id} .rv{font:700 15px MONO;color:var(--ink);background:var(--surface);border:1.5px solid var(--rule);border-radius:7px;padding:2px 9px;
+  min-height:1.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .3s}
+#{id} .rv.ir{font-size:11px;letter-spacing:-.02em}
+#{id} .hl{background:rgba(190,242,60,.6)!important;border-color:#7BB300!important}
+#{id} .mg{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#{id} .mc{border:1.5px solid var(--rule);border-radius:7px;text-align:center;padding:2px 0 3px;background:#fff;transition:background .3s}
+#{id} .mc i{display:block;font:600 10.5px MONO;color:var(--ink3);font-style:normal}
+#{id} .mc b{font:700 15px MONO;color:var(--ink)}
+#{id} .ot{margin-top:8px;font:700 14px MONO;color:var(--purple);min-height:1.4em;word-break:break-all}
+#{id} .ot small{font:800 12px FONT;color:var(--ink3);margin-right:6px}
+""".replace("FONT", FONT).replace("MONO", MONO)
+
+CPU_JS = """
+const PH=[['fetch','① 인출'],['decode','② 해석'],['execute','③ 실행']];
+const usePh=D.steps.some(s=>s.phase);const ph=$('.cph');
+const phs={};if(usePh)PH.forEach(([k,lb])=>{phs[k]=H('span',{},ph);phs[k].textContent=lb;});else ph.style.display='none';
+if(D.showBits)$('.cgr').classList.add('wide');
+const pb=$('.cpg'),rows=D.program.map(p=>{const r=H('div',{class:'cpl'},pb);
+  H('span',{class:'a'},r).textContent=p[0];const b=H('span',{class:'b'},r);b.textContent=p[2]||'';if(!D.showBits)b.style.display='none';
+  H('span',{class:'t'},r).textContent=p[1];return r;});
+const rg=$('.rg'),cells={};
+function reg(k,cls){H('span',{class:'rn'},rg).textContent=k;cells[k]=H('span',{class:'rv'+(cls?' '+cls:'')},rg);}
+reg('PC');reg('IR','ir');D.regs.forEach(k=>reg(k));reg('Z');
+const mg=$('.mg');for(let i=0;i<D.memSize;i++){const c=H('div',{class:'mc'},mg);H('i',{},c).textContent=i;cells['M'+i]=H('b',{},c);cells['M'+i]._box=c;}
+const ot=$('.ot');
+function go(i){const s=D.steps[i];
+  rows.forEach((r,k)=>r.classList.toggle('on',D.program[k][0]===s.pc));
+  if(usePh)PH.forEach(([k])=>phs[k].classList.toggle('on',s.phase===k));
+  cells.PC.textContent=s.next_pc==null?s.pc:s.next_pc;cells.IR.textContent=s.ir||'';
+  D.regs.forEach((k,j)=>cells[k].textContent=s.reg[j]);cells.Z.textContent=s.flags?s.flags.Z:0;
+  for(let j=0;j<D.memSize;j++)cells['M'+j].textContent=s.mem[j];
+  Object.values(cells).forEach(c=>(c._box||c).classList.remove('hl'));
+  (s.changed||[]).forEach(k=>{const c=cells[k];if(c)(c._box||c).classList.add('hl');});
+  ot.innerHTML='<small>출력</small>'+esc((s.out||[]).join(', '));
+  $('.caption').innerHTML=`${i+1} / ${D.steps.length} · ${esc(s.title||'')}<small>${esc(s.desc||'')}</small>`;}
+stepper(D.steps.length,go);
+"""
+
+
+def cpu(program, steps, *, regs=("R0", "R1", "R2", "R3"), mem_size: int = 16, show_bits: bool = False,
+        title: str | None = None, interval: float = 1.4, autoplay: bool | None = None, repeat: bool | None = False) -> HTML:
+    """작은 CPU가 명령어를 하나씩 실행하는 모습: 프로그램(지금 명령 강조) · 레지스터 · 메모리 · 출력.
+
+    program: [(주소, "ADD R0, R1", "0100 00 01 00000000"), ...] — 세 번째(기계어)는 show_bits=True일 때 보임
+    steps: [dict(pc=지금 명령 주소, next_pc=다음 PC(없으면 pc), phase="fetch"|"decode"|"execute"(선택),
+                 ir="명령 레지스터에 든 것", reg=[R0, R1, ...], mem=[...], flags={"Z": 0}, out=[...],
+                 changed=["R0", "M15", "PC", "IR", "Z"], title, desc), ...]
+    phase를 준 단계가 하나라도 있으면 위에 「① 인출 · ② 해석 · ③ 실행」 표시가 나타납니다.
+    """
+    prog = [(p[0], str(p[1]), str(p[2]) if len(p) > 2 else "") if isinstance(p, (tuple, list)) else (i, str(p), "")
+            for i, p in enumerate(program)]
+    st = []
+    for s in steps:
+        s = dict(s)
+        s["reg"] = list(s.get("reg", [0] * len(regs)))
+        s["mem"] = (list(s.get("mem", [])) + [0] * mem_size)[:mem_size]
+        st.append(s)
+    body = (_title(title) + '<div class="panel needjs"><div class="cph"></div><div class="cgr">'
+            '<div class="bx"><div class="bh">프로그램 메모리</div><div class="cpg"></div></div>'
+            '<div class="bx"><div class="bh">CPU 레지스터</div><div class="rg"></div></div>'
+            '<div class="bx"><div class="bh">데이터 메모리</div><div class="mg"></div><div class="ot"></div></div>'
+            '</div><p class="caption" aria-live="polite"></p>' + _controls() + '</div>')
+    fb = "".join(_li(s.get("title", ""), s.get("desc", "")) for s in st)
+    return _render("cpu", CPU_CSS, body, CPU_JS, dict(program=prog, steps=st, regs=list(regs), memSize=mem_size,
+                                                      showBits=show_bits, interval=int(interval * 1000)),
+                   fallback=fb, autoplay=autoplay, repeat=repeat)
 
 # ---------------------------------------------------------------- C 메모리: 스택 · 힙 · 포인터 (cmem)
 

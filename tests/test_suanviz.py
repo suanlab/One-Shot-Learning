@@ -41,6 +41,8 @@ def all_components():
         "dptable": sv.dptable(["", TRICKY[:3]], ["a", "b"], [dict(cell=(1, 1), value=2, **{"from": [(0, 1)]}, formula=TRICKY, title=TRICKY)],
                               init=[(0, 0, 0), (0, 1, 1)], blocked=[(1, 0)]),
         "gantt": sv.gantt([(TRICKY[:3], 0, 3), ("B", 1, 2)], [(TRICKY[:3], 0, 3), (None, 3, 4), ("B", 4, 6)], notes={1: TRICKY}),
+        "cpu": sv.cpu([(0, TRICKY, "0001"), (1, "HALT")], [dict(pc=0, phase="fetch", ir=TRICKY, reg=[1, 2, 3, 4], mem=[5], changed=["R0", "M0", "PC"], title=TRICKY, desc=TRICKY),
+                                                          dict(pc=1, reg=[0, 0, 0, 0], out=[TRICKY])], show_bits=True),
         "sort_merge": sv.sort_demo([5, 2, 8, 1, 9], "merge"),
         "sort_quick": sv.sort_demo([5, 2, 8, 1, 9], "quick"),
         "network": sv.network([4, 6, 3]),
@@ -479,3 +481,11 @@ def test_gantt():
     assert d["avg_w"] == 1 and d["steps"][-1]["final"]
     s1 = next(s for s in d["steps"] if s["t"] == 1)
     assert s1["run"] == "P1" and s1["ready"] == ["P2"]
+
+
+def test_cpu():
+    import json, re
+    h = sv.cpu(["SET R0, 1", "HALT"], [dict(pc=0, reg=[1, 0, 0, 0], mem=[3]), dict(pc=1, phase="execute")], mem_size=4, autoplay=False)
+    d = json.loads(re.search(r"const D=(\{.*?\});\n", h.data, re.S).group(1))
+    assert d["program"][1] == [1, "HALT", ""] and d["memSize"] == 4
+    assert d["steps"][0]["mem"] == [3, 0, 0, 0] and d["steps"][1]["reg"] == [0, 0, 0, 0]

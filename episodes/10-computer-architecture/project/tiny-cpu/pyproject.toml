@@ -1,0 +1,6 @@
+[project]
+name = "tiny-cpu"
+version = "1.0.0"
+description = "나만의 8비트 CPU 시뮬레이터: 논리 게이트 덧셈기 · 어셈블러 · 캐시 (#10 컴퓨터 구조 한번에 끝내기)"
+requires-python = ">=3.10"
+dependencies = []
