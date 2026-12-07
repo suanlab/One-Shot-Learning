@@ -649,7 +649,8 @@ const boxes={};
 for(const k in B){const b=B[k],g=S('g',{class:'sb'+(b.soft?' soft':''),transform:`translate(${b.x},${b.y})`},svg);
   S('rect',{x:-b.w/2,y:-b.h/2,width:b.w,height:b.h,rx:b.pill?b.h/2:8},g);
   const tags=b.tags||[],dy=tags.length?-12:0;
-  S('text',{y:(b.sub?-2:5)+dy},g,b.title);if(b.sub)S('text',{y:13+dy,class:'sub'},g,b.sub);
+  const fk=b.fs||D.fontScale||1;
+  S('text',{y:(b.sub?-2*fk:5*fk)+dy,style:`font-size:${13*fk}px`},g,b.title);if(b.sub)S('text',{y:13*fk+dy,class:'sub',style:`font-size:${11*fk}px`},g,b.sub);
   const tw=Math.min(100,(b.w-20-6*(tags.length-1))/Math.max(1,tags.length));  // 꼬리표가 상자 밖으로 나가지 않게
   tags.forEach((lab,i)=>{const dx=(i-(tags.length-1)/2)*(tw+6),tg=S('g',{class:'tag',transform:`translate(${dx},${b.h/2-18})`},g);
     S('rect',{x:-tw/2,y:-11,width:tw,height:22,rx:4},tg);const t=S('text',{y:4},tg,lab);
@@ -672,9 +673,11 @@ ctl=stepper(()=>D.flows[mode].steps.length,go);
 
 
 def sequence(boxes: dict, links: dict, flows: dict, *, groups=(), notes=(), title: str | None = None,
-             viewbox=(760, 372), interval: float = 2.6, autoplay: bool | None = None,
+             viewbox=(760, 372), font_scale: float = 1.0, interval: float = 2.6, autoplay: bool | None = None,
              repeat: bool | None = None) -> HTML:
     """구성 요소 사이를 오가는 메시지를 단계별로 재생합니다.
+
+    font_scale: 상자 안 글씨(이름 · 설명)의 배율. 상자가 크고 개수가 적으면 1.3 ~ 1.5로 키웁니다. 상자마다 "fs"로 따로 줄 수도 있습니다.
 
     boxes: {키: {"x","y","w","h","title","sub"(선택),"soft"(옅은 테두리),"pill","tags"(상자 안 꼬리표 목록)}}
     links: {키: [출발 상자, 도착 상자]} — 세 번째 값으로 "below"/"above"를 주면 사이의 상자를 피해 아래/위로 돌아가는 곡선
@@ -699,7 +702,8 @@ def sequence(boxes: dict, links: dict, flows: dict, *, groups=(), notes=(), titl
     fb = "".join(f'<li><b>{_e(f["label"])}</b><ol>' + "".join(_li(s["title"], s["desc"]) for s in f["steps"])
                  + "</ol></li>" for f in flows2.values())
     data = dict(boxes=boxes, links=links, flows=flows2, groups=[list(g) for g in groups],
-                notes=[list(n) for n in notes], title=title, interval=int(interval * 1000), viewbox=list(viewbox))
+                notes=[list(n) for n in notes], title=title, interval=int(interval * 1000), viewbox=list(viewbox),
+                fontScale=font_scale)
     return _render("seq", SEQ_CSS, body, SEQ_JS, data, fallback=fb, autoplay=autoplay, repeat=repeat)
 
 
