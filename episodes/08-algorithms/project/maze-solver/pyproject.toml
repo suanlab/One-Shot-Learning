@@ -1,0 +1,6 @@
+[project]
+name = "maze-solver"
+version = "1.0.0"
+description = "미로 만들고 풀기: 백트래킹 · BFS · DFS · 다익스트라 · A* (#08 알고리즘 한번에 끝내기)"
+requires-python = ">=3.10"
+dependencies = ["matplotlib>=3.8", "numpy>=1.26"]

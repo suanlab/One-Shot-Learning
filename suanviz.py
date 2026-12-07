@@ -46,13 +46,13 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.7.0"
+__version__ = "2027.8.0"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
            "trace", "array", "sort_demo", "search_demo", "matmul", "heatmap", "graph", "bfs", "dfs",
            "network", "tokens", "attention", "quiz", "compare", "slides", "slide", "block", "chapter", "slide_css", "slide_html",
-           "play", "terminal", "memory", "gitgraph", "cmem", "hashtable", "linked", "save_html"]
+           "play", "terminal", "memory", "gitgraph", "cmem", "hashtable", "linked", "dptable", "save_html"]
 
 # 이수안컴퓨터연구소 채널 아트에서 뽑은 브랜드 색
 BRAND = dict(sky="#427EF0", navy="#003096", purple="#6D319E", violet="#A842EA", yellow="#FCC000",
@@ -1113,7 +1113,7 @@ def array(frames, *, title: str | None = None, cells: bool = False, interval: fl
 def _sort_frames(data, algo: str, limit: int = 400):
     a = list(data)
     n = len(a)
-    F = [dict(values=list(a), title="시작", desc=f"{n}개의 수를 {dict(bubble='버블', selection='선택', insertion='삽입')[algo]} 정렬합니다")]
+    F = [dict(values=list(a), title="시작", desc=f"{n}개의 수를 {dict(bubble='버블', selection='선택', insertion='삽입', merge='병합', quick='퀵').get(algo, algo)} 정렬합니다")]
     add = lambda **k: F.append(dict(values=list(a), **k)) if len(F) < limit else None
     done = []
     if algo == "bubble":
@@ -1150,15 +1150,71 @@ def _sort_frames(data, algo: str, limit: int = 400):
                 a[j - 1], a[j] = a[j], a[j - 1]
                 j -= 1
                 add(sw=[j, j + 1], ok=list(range(i + 1)), title="한 칸 앞으로", desc="앞의 수가 더 크므로 바꿉니다")
+    elif algo == "merge":
+        def outside(lo, hi):
+            return [k for k in range(n) if k < lo or k >= hi]
+
+        def ms(lo, hi):
+            if hi - lo <= 1:
+                return
+            mid = (lo + hi) // 2
+            add(dim=outside(lo, hi), hi=list(range(lo, hi)), ptr=dict(mid=mid), title="나누기",
+                desc=f"{lo} ~ {hi - 1}번 칸을 반으로 나눕니다 ({lo} ~ {mid - 1} | {mid} ~ {hi - 1})")
+            ms(lo, mid)
+            ms(mid, hi)
+            left, right = a[lo:mid], a[mid:hi]
+            i = j = 0
+            for k in range(lo, hi):
+                if j >= len(right) or (i < len(left) and left[i] <= right[j]):
+                    a[k] = left[i]
+                    i += 1
+                    side = "왼쪽"
+                else:
+                    a[k] = right[j]
+                    j += 1
+                    side = "오른쪽"
+                add(dim=outside(lo, hi), sw=[k], ok=list(range(lo, k)), title="합치기",
+                    desc=f"두 묶음의 맨 앞 중 더 작은 {a[k]}({side})를 {k}번 칸에 놓습니다")
+            add(dim=outside(lo, hi), ok=list(range(lo, hi)), title="합치기 끝", desc=f"{lo} ~ {hi - 1}번 칸이 정렬되었습니다")
+        ms(0, n)
+    elif algo == "quick":
+        fixed = []
+
+        def qs(lo, hi):
+            if lo > hi:
+                return
+            if lo == hi:
+                fixed.append(lo)
+                return
+            pv = a[hi]
+            i = lo
+            add(hi=[hi], ok=list(fixed), dim=[k for k in range(n) if k < lo or k > hi], ptr=dict(pivot=hi, i=i), title="기준값 고르기",
+                desc=f"{lo} ~ {hi}번 칸에서 맨 끝 {pv}를 기준값(pivot)으로 삼습니다")
+            for j in range(lo, hi):
+                add(hi=[j, hi], ok=list(fixed), dim=[k for k in range(n) if k < lo or k > hi], ptr=dict(pivot=hi, i=i, j=j), title="기준값과 비교",
+                    desc=f"{a[j]} {'<' if a[j] < pv else '≥'} {pv}" + (" → 작으니 앞쪽(i)으로 보냅니다" if a[j] < pv else " → 그대로 둡니다"))
+                if a[j] < pv:
+                    a[i], a[j] = a[j], a[i]
+                    if i != j:
+                        add(sw=[i, j], ok=list(fixed), dim=[k for k in range(n) if k < lo or k > hi], ptr=dict(pivot=hi, i=i, j=j), title="앞으로 보내기",
+                            desc=f"{a[i]}를 {i}번 칸으로 옮깁니다")
+                    i += 1
+            a[i], a[hi] = a[hi], a[i]
+            fixed.append(i)
+            add(sw=[i, hi] if i != hi else [i], ok=list(fixed), dim=[k for k in range(n) if k < lo or k > hi], title="기준값 자리 확정",
+                desc=f"기준값 {pv}를 {i}번 칸에 놓습니다. 왼쪽은 모두 작고 오른쪽은 모두 크거나 같습니다")
+            qs(lo, i - 1)
+            qs(i + 1, hi)
+        qs(0, n - 1)
     else:
-        raise ValueError("algo는 bubble, selection, insertion 중 하나입니다")
+        raise ValueError("algo는 bubble, selection, insertion, merge, quick 중 하나입니다")
     F.append(dict(values=list(a), ok=list(range(n)), title="정렬 완료", desc=f"비교·교환 단계 {len(F) - 1}번"))
     return F
 
 
 def sort_demo(data, algo: str = "bubble", *, title: str | None = None, **kw) -> HTML:
-    """정렬 과정을 막대로 보여 줍니다. algo: "bubble", "selection", "insertion"."""
-    name = dict(bubble="버블 정렬", selection="선택 정렬", insertion="삽입 정렬")[algo]
+    """정렬 과정을 막대로 보여 줍니다. algo: "bubble", "selection", "insertion", "merge"(병합), "quick"(퀵)."""
+    name = dict(bubble="버블 정렬", selection="선택 정렬", insertion="삽입 정렬", merge="병합 정렬", quick="퀵 정렬")[algo]
     return array(_sort_frames(data, algo), title=title or name, **kw)
 
 
@@ -2617,6 +2673,71 @@ def linked(values, ops=(), *, doubly: bool = False, title: str | None = None, in
     return _render("link", LINK_CSS, body, LINK_JS, dict(steps=steps, doubly=doubly, rows=rows, title=title,
                                                         interval=int(interval * 1000)),
                    fallback=fb, autoplay=autoplay if len(steps) > 1 else False, repeat=repeat)
+
+
+# ---------------------------------------------------------------- 동적 계획법 표 (dptable)
+
+DP_CSS = """
+#{id} .dpw{overflow-x:auto;padding:8px 6px 2px}
+#{id} table.dp{border-collapse:separate;border-spacing:4px;margin:0 auto}
+#{id} .dp th{font:700 15px FONT;color:var(--ink2);padding:2px 6px;text-align:center;white-space:nowrap}
+#{id} .dp th.rh{text-align:right}
+#{id} .dp td{min-width:44px;height:40px;border:1.5px solid var(--ring);border-radius:7px;background:#fff;text-align:center;
+  font:700 16px MONO;color:var(--navy);transition:background .25s,border-color .25s}
+#{id} .dp td.f{background:#DCE6FB;border-color:#9DB8F5}
+#{id} .dp td.cur{background:#FFE58A;border-color:var(--yellow);transform:scale(1.05)}
+#{id} .dp td.src{background:#E5D6F3;border-color:var(--purple)}
+#{id} .dp td.path{background:var(--navy);border-color:var(--navy);color:#fff}
+#{id} .dp td.x{background:#F2F4F8;color:var(--ink3);border-style:dashed}
+#{id} .fml{font:700 15px MONO;color:var(--purple);text-align:center;min-height:22px;margin:4px 0 0}
+""".replace("FONT", FONT).replace("MONO", MONO)
+
+DP_JS = """
+const tb=H('table',{class:'dp'},$('.dpw'));const hr=H('tr',{},tb);H('th',{},hr).textContent=D.corner||'';
+D.cols.forEach(c=>{H('th',{},hr).textContent=c;});
+const T=D.rows.map((r,i)=>{const tr=H('tr',{},tb);H('th',{class:'rh'},tr).textContent=r;return D.cols.map(()=>H('td',{},tr));});
+function go(i){const val={},fresh=new Set();
+  D.init.forEach(([r,c,v])=>{val[r+','+c]=v;});
+  for(let k=0;k<=i;k++){const s=D.steps[k];(s.cells||[]).forEach(([r,c,v])=>{val[r+','+c]=v;});if(s.cell)val[s.cell.join(',')]=s.value;}
+  const s=D.steps[i],cur=s.cell?s.cell.join(','):'',src=new Set((s.from||[]).map(x=>x.join(','))),pa=new Set((s.path||[]).map(x=>x.join(','))),
+    xs=new Set((D.blocked||[]).map(x=>x.join(',')));
+  T.forEach((row,r)=>row.forEach((td,c)=>{const k=r+','+c;const has=k in val;td.textContent=has?val[k]:'';
+    td.className=(xs.has(k)?'x':'')+(has?' f':'')+(src.has(k)?' src':'')+(k===cur?' cur':'')+(pa.has(k)?' path':'');}));
+  $('.fml').textContent=s.formula||'';
+  $('.caption').innerHTML=`${i+1} / ${D.steps.length} · ${esc(s.title||'')}<small>${esc(s.desc||'')}</small>`;}
+stepper(D.steps.length,go);
+"""
+
+
+def dptable(rows, cols, steps, *, init=(), corner: str = "", blocked=(), title: str | None = None, interval: float = 1.2,
+            autoplay: bool | None = None, repeat: bool | None = False) -> HTML:
+    """동적 계획법의 표가 한 칸씩 채워지는 과정을 보여 줍니다. 지금 칸(노랑)과 참고한 칸(보라)이 함께 보입니다.
+
+    rows, cols: 줄 · 칸 이름 목록 (1차원이면 rows=[""] 하나)
+    steps: [{"cell": (r, c), "value": 값, "from": [(r, c), ...], "formula": "f(4) = f(3) + f(2) = 3 + 2",
+             "title", "desc", "cells": [(r, c, 값), ...] 한꺼번에 채울 칸, "path": [(r, c), ...] 답을 따라가는 길}]
+    init: 처음부터 채워 둘 칸 [(r, c, 값)] · blocked: 쓰지 않는 칸 [(r, c)] (점선)
+    """
+    def cell(x):
+        return [int(x[0]), int(x[1])]
+
+    st = []
+    for s in steps:
+        s = dict(s)
+        if "cell" in s:
+            s["cell"] = cell(s["cell"])
+            s["value"] = str(s.get("value", ""))
+        s["from"] = [cell(x) for x in s.get("from", [])]
+        s["path"] = [cell(x) for x in s.get("path", [])]
+        s["cells"] = [[int(r), int(c), str(v)] for r, c, v in s.get("cells", [])]
+        st.append(s)
+    body = (_title(title) + '<div class="panel needjs"><div class="dpw"></div><p class="fml"></p>'
+            '<p class="caption" aria-live="polite"></p>' + _controls() + '</div>')
+    fb = "".join(_li(s.get("title", ""), s.get("desc", "")) for s in st[:12])
+    return _render("dp", DP_CSS, body, DP_JS, dict(rows=[str(r) for r in rows], cols=[str(c) for c in cols], steps=st,
+                                                  init=[[int(r), int(c), str(v)] for r, c, v in init], corner=corner,
+                                                  blocked=[cell(x) for x in blocked], interval=int(interval * 1000)),
+                   fallback=fb, autoplay=autoplay, repeat=repeat)
 
 
 # ---------------------------------------------------------------- C 메모리: 스택 · 힙 · 포인터 (cmem)

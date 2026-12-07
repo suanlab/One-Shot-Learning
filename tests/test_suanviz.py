@@ -38,6 +38,10 @@ def all_components():
         "graph_steps": sv.graph([1, 2, 3], [(1, 2), (1, 3)], [dict(hide=[3]), dict(labels={1: TRICKY[:3]})], layout="tree", root=1),
         "hashtable": sv.hashtable([(TRICKY, 1), ("배", 2), ("귤", 3)], size=3, find=["배", "없음"]),
         "linked": sv.linked(["A", TRICKY[:4], "C"], [("insert_after", "A", "X"), ("remove", "C"), ("reverse",)]),
+        "dptable": sv.dptable(["", TRICKY[:3]], ["a", "b"], [dict(cell=(1, 1), value=2, **{"from": [(0, 1)]}, formula=TRICKY, title=TRICKY)],
+                              init=[(0, 0, 0), (0, 1, 1)], blocked=[(1, 0)]),
+        "sort_merge": sv.sort_demo([5, 2, 8, 1, 9], "merge"),
+        "sort_quick": sv.sort_demo([5, 2, 8, 1, 9], "quick"),
         "network": sv.network([4, 6, 3]),
         "tokens": sv.tokens(["안녕", "하세요", TRICKY], [1, 2, 3], text="안녕하세요"),
         "attention": sv.attention(["나는", "밥을", "먹었다"], [[.6, .2, .2], [.1, .7, .2], [.3, .3, .4]]),
@@ -446,3 +450,20 @@ def test_graph_hide_labels():
     h = sv.graph([1, 2, 3], [(1, 2), (1, 3)], [dict(hide=[3]), dict(labels={1: "9"})], autoplay=False)
     st = json.loads(re.search(r"const D=(\{.*?\});\n", h.data, re.S).group(1))["steps"]
     assert st[0]["hide"] == ["3"] and st[1]["labels"] == {"1": "9"}
+
+
+def test_sort_merge_quick():
+    import random
+    random.seed(1)
+    for algo in ("merge", "quick"):
+        for _ in range(20):
+            data = [random.randint(0, 20) for _ in range(random.randint(1, 12))]
+            F = sv._sort_frames(data, algo, limit=10_000)
+            assert F[-1]["values"] == sorted(data), (algo, data)
+
+
+def test_dptable():
+    import json, re
+    h = sv.dptable([""], [0, 1, 2], [dict(cells=[(0, 0, 0), (0, 1, 1)]), dict(cell=(0, 2), value=1, **{"from": [(0, 0), (0, 1)]})], autoplay=False)
+    d = json.loads(re.search(r"const D=(\{.*?\});\n", h.data, re.S).group(1))
+    assert d["steps"][1]["cell"] == [0, 2] and d["steps"][1]["from"] == [[0, 0], [0, 1]] and d["steps"][0]["cells"][1] == [0, 1, "1"]
