@@ -2309,13 +2309,13 @@ def memory(code, steps, *, title: str | None = None, interval: float = 3.0, auto
 HT_CSS = """
 #{id} .hgrid{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.6fr);gap:18px;padding:10px 12px 4px;align-items:start}
 #{id} .calc{background:var(--tint);border:1px solid var(--ring);border-radius:10px;padding:12px 14px;font:600 15px FONT;color:var(--ink);min-height:120px}
-#{id} .calc .k{font:800 22px FONT;color:var(--navy);margin-bottom:8px}
-#{id} .calc .row{display:flex;gap:8px;align-items:baseline;margin:5px 0;flex-wrap:wrap}
-#{id} .calc .lb{font:600 13px FONT;color:var(--ink3);min-width:58px}
-#{id} .calc .v{font:700 15px MONO;color:var(--ink)}
-#{id} .calc .v.big{font-size:20px;color:var(--purple)}
-#{id} .calc .op{font:800 13px FONT;color:#fff;background:var(--navy);border-radius:5px;padding:1px 8px;display:inline-block;margin-bottom:6px}
-#{id} .calc .op.find{background:var(--purple)}
+#{id} .calc .hk{font:800 22px FONT;color:var(--navy);margin-bottom:8px}
+#{id} .calc .hrow{display:flex;gap:8px;align-items:baseline;margin:5px 0;flex-wrap:wrap}
+#{id} .calc .hlb{font:600 13px FONT;color:var(--ink3);min-width:58px}
+#{id} .calc .hv{font:700 15px MONO;color:var(--ink)}
+#{id} .calc .hv.big{font-size:20px;color:var(--purple)}
+#{id} .calc .hop{font:800 13px FONT;color:#fff;background:var(--navy);border-radius:5px;padding:1px 8px;display:inline-block;margin-bottom:6px}
+#{id} .calc .hop.find{background:var(--purple)}
 #{id} .bk{display:flex;flex-direction:column;gap:5px}
 #{id} .brow{display:flex;align-items:center;gap:0;min-height:40px;border-radius:8px;padding:2px 4px;transition:background .25s}
 #{id} .brow.hi{background:#FFF4CC}
@@ -2347,11 +2347,11 @@ function go(i){const s=D.steps[i];
       const b=H('span',{class:cl},e.c);b.appendChild(document.createTextNode(kv[0]));
       if(kv[1]!==null&&kv[1]!==undefined&&kv[1]!=='')H('small',{},b).textContent=': '+kv[1];});});
   const c=$('.calc');c.innerHTML='';
-  if(s.key!==undefined){H('div',{class:'op'+(s.op==='find'?' find':'')},c).textContent=s.op==='find'?'찾기':'넣기';
-    H('div',{class:'k'},c).textContent=JSON.stringify(s.key).replace(/^"|"$/g,'"');
-    const row=(lb,v,big)=>{const r=H('div',{class:'row'},c);H('span',{class:'lb'},r).textContent=lb;H('span',{class:'v'+(big?' big':'')},r).textContent=v;};
+  if(s.key!==undefined){H('div',{class:'hop'+(s.op==='find'?' find':'')},c).textContent=s.op==='find'?'찾기':'넣기';
+    H('div',{class:'hk'},c).textContent=JSON.stringify(s.key).replace(/^"|"$/g,'"');
+    const row=(lb,v,big)=>{const r=H('div',{class:'hrow'},c);H('span',{class:'hlb'},r).textContent=lb;H('span',{class:'hv'+(big?' big':'')},r).textContent=v;};
     row('해시값',s.hcalc);row('칸 번호',s.h+' % '+D.size+' = '+s.bucket,true);}
-  else{H('div',{class:'k'},c).textContent=s.title||'';}
+  else{H('div',{class:'hk'},c).textContent=s.title||'';}
   $('.foot').textContent=`칸 ${D.size}개 · 들어 있는 키 ${s.count}개 · 채움 비율 ${(s.count/D.size).toFixed(2)}`;
   $('.caption').innerHTML=`${i+1} / ${D.steps.length} · ${esc(s.title||'')}<small>${esc(s.desc||'')}</small>`;}
 stepper(D.steps.length,go);
