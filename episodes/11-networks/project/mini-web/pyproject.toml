@@ -1,0 +1,6 @@
+[project]
+name = "mini-web"
+version = "1.0.0"
+description = "소켓으로 만든 작은 웹 서버와 HTTP 클라이언트 (#11 네트워크 한번에 끝내기)"
+requires-python = ">=3.10"
+dependencies = []

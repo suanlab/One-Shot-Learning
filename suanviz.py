@@ -46,13 +46,13 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.10.0"
+__version__ = "2027.11.0"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
            "trace", "array", "sort_demo", "search_demo", "matmul", "heatmap", "graph", "bfs", "dfs",
            "network", "tokens", "attention", "quiz", "compare", "slides", "slide", "block", "chapter", "slide_css", "slide_html",
-           "play", "terminal", "memory", "gitgraph", "cmem", "hashtable", "linked", "dptable", "gantt", "cpu", "save_html"]
+           "play", "terminal", "memory", "gitgraph", "cmem", "hashtable", "linked", "dptable", "gantt", "cpu", "encap", "save_html"]
 
 # 이수안컴퓨터연구소 채널 아트에서 뽑은 브랜드 색
 BRAND = dict(sky="#427EF0", navy="#003096", purple="#6D319E", violet="#A842EA", yellow="#FCC000",
@@ -2916,6 +2916,88 @@ def cpu(program, steps, *, regs=("R0", "R1", "R2", "R3"), mem_size: int = 16, sh
     fb = "".join(_li(s.get("title", ""), s.get("desc", "")) for s in st)
     return _render("cpu", CPU_CSS, body, CPU_JS, dict(program=prog, steps=st, regs=list(regs), memSize=mem_size,
                                                       showBits=show_bits, interval=int(interval * 1000)),
+                   fallback=fb, autoplay=autoplay, repeat=repeat)
+
+# ---------------------------------------------------------------- 캡슐화: 계층마다 헤더 붙이기 · 떼기 (encap)
+
+ENC_CSS = """
+#{id} .eg{display:grid;grid-template-columns:minmax(108px,.6fr) minmax(0,3.2fr) minmax(108px,.6fr);gap:6px 10px;align-items:stretch}
+#{id} .eh{font:800 13px FONT;color:var(--ink3);text-align:center;padding-bottom:2px}
+#{id} .el{border:1.5px solid var(--rule);border-radius:10px;padding:6px 10px;background:#fff;transition:all .25s;display:flex;flex-direction:column;justify-content:center;min-height:52px}
+#{id} .el b{font:800 14px FONT;color:var(--ink)}
+#{id} .el small{font:600 12px FONT;color:var(--ink3)}
+#{id} .el.cur{background:var(--navy);border-color:var(--navy)}
+#{id} .el.cur b,#{id} .el.cur small{color:#fff}
+#{id} .em{display:flex;align-items:center;min-height:52px}
+#{id} .em.rt{justify-content:flex-end}
+#{id} .pk{display:flex;align-items:stretch;max-width:100%;border-radius:8px;overflow:hidden;box-shadow:0 2px 10px rgba(0,48,150,.14);animation:pkin .35s ease}
+#{id} .sg{padding:6px 7px;font:700 13px FONT;color:#fff;white-space:nowrap;display:flex;flex-direction:column;justify-content:center;line-height:1.15;min-width:0;flex:0 1 auto}
+#{id} .sg i{font:600 11px MONO;font-style:normal;opacity:.9;overflow:hidden;text-overflow:ellipsis}
+#{id} .sg.dt{flex:0 0 auto;background:#fff;color:var(--ink);border:2px solid var(--ink3);font-family:MONO;font-weight:700}
+#{id} .wire{flex:1;height:34px;border-radius:17px;background:repeating-linear-gradient(90deg,#EEF2FB 0 18px,#DCE4F7 18px 36px);
+  font:700 14px MONO;color:var(--navy);display:flex;align-items:center;overflow:hidden;white-space:nowrap;position:relative}
+#{id} .wire span{position:absolute;left:0;animation:flow 2.4s linear infinite}
+@keyframes pkin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes flow{from{transform:translateX(-30%)}to{transform:translateX(60%)}}
+""".replace("FONT", FONT).replace("MONO", MONO)
+
+ENC_JS = """
+const L=D.layers,n=L.length,g=$('.eg');
+['보내는 컴퓨터','',(D.recvLabel||'받는 컴퓨터')].forEach(t=>{H('div',{class:'eh'},g).textContent=t;});
+const snd=[],mid=[],rcv=[];
+L.forEach((l,i)=>{
+  const a=H('div',{class:'el'},g);a.innerHTML=`<b>${esc(l.name)}</b><small>${esc(l.proto||'')}</small>`;snd.push(a);
+  mid.push(H('div',{class:'em'},g));
+  const b=H('div',{class:'el'},g);b.innerHTML=a.innerHTML;rcv.push(b);});
+function packet(depth){const p=document.createElement('div');p.className='pk';
+  const hs=[];for(let k=depth;k>=1;k--)if(L[k].hdr)hs.push(k);
+  hs.forEach(k=>{const s=H('div',{class:'sg'},p);s.style.background=L[k].color;s.innerHTML=`${esc(L[k].hdr)}<i>${esc(L[k].hdrSub||'')}</i>`;});
+  const d=H('div',{class:'sg dt'},p);d.textContent=D.payload;
+  for(let k=1;k<=depth;k++)if(L[k].trailer){const s=H('div',{class:'sg'},p);s.style.background=L[k].color;s.textContent=L[k].trailer;}
+  return p;}
+function go(i){const s=D.steps[i];
+  snd.concat(rcv).forEach(e=>e.classList.remove('cur'));mid.forEach(m=>{m.innerHTML='';m.classList.remove('rt');});
+  if(s.side==='wire'){snd[n-1].classList.add('cur');rcv[n-1].classList.add('cur');
+    const w=H('div',{class:'wire'},mid[n-1]);H('span',{},w).textContent=D.bits;}
+  else{(s.side==='send'?snd:rcv)[s.layer].classList.add('cur');const m=mid[s.layer];if(s.side==='recv')m.classList.add('rt');
+    m.appendChild(packet(Math.min(s.layer,n-2)));}
+  $('.caption').innerHTML=`${i+1} / ${D.steps.length} · ${esc(s.title)}<small>${esc(s.desc)}</small>`;}
+stepper(D.steps.length,go);
+"""
+
+_ENC_COLORS = ["#2563EB", "#6D319E", "#D6336C", "#F08C00", "#2F9E44"]
+
+
+def encap(layers, payload: str, *, bits: str = "0100 0101 0000 0000 0000 0001 1100 1101 0110 1010 1011 0001 ...",
+          recv_label: str | None = None, title: str | None = None, interval: float = 2.0,
+          autoplay: bool | None = None, repeat: bool | None = None) -> HTML:
+    """데이터가 계층을 내려가며 헤더를 붙이고(캡슐화), 전선을 지나, 받는 쪽에서 하나씩 떼는(역캡슐화) 모습.
+
+    layers: 위(응용)에서 아래(물리) 순서로 [dict(name="전송 계층", proto="TCP", hdr="TCP 헤더", hdr_sub="포트 443",
+            trailer=None, color=None, send="보내는 쪽에서 하는 일", recv="받는 쪽에서 하는 일"), ...]
+            맨 위 계층은 데이터를 만들고, 맨 아래 계층은 비트로 바꿔 보냅니다(hdr 없음).
+    payload: 맨 위 계층이 만든 데이터 (예: "GET / HTTP/1.1")
+    """
+    Ls = []
+    for i, l in enumerate(layers):
+        l = _norm(dict(l))
+        Ls.append(dict(name=l.get("name", ""), proto=l.get("proto", ""), hdr=l.get("hdr"), hdrSub=l.get("hdr_sub", ""),
+                       trailer=l.get("trailer"), color=l.get("color") or _ENC_COLORS[i % len(_ENC_COLORS)],
+                       send=l.get("send", ""), recv=l.get("recv", "")))
+    n = len(Ls)
+    steps = []
+    for i in range(n - 1):
+        steps.append(dict(layer=i, side="send", title=f"보내는 쪽 {Ls[i]['name']}" + (f": {Ls[i]['hdr']} 붙이기" if Ls[i]["hdr"] else ""),
+                          desc=Ls[i]["send"]))
+    steps.append(dict(layer=n - 1, side="wire", title=f"{Ls[-1]['name']}: 비트로 바꿔 전송", desc=Ls[-1]["send"]))
+    for i in range(n - 2, -1, -1):
+        steps.append(dict(layer=i, side="recv", title=f"받는 쪽 {Ls[i]['name']}" + (f": {Ls[i]['hdr']} 확인하고 떼기" if Ls[i]["hdr"] else ""),
+                          desc=Ls[i]["recv"]))
+    body = (_title(title) + '<div class="panel needjs"><div class="eg"></div>'
+            '<p class="caption" aria-live="polite"></p>' + _controls() + '</div>')
+    fb = "".join(_li(s["title"], s["desc"]) for s in steps)
+    return _render("encap", ENC_CSS, body, ENC_JS, dict(layers=Ls, payload=payload, bits=bits, recvLabel=recv_label,
+                                                        steps=steps, interval=int(interval * 1000)),
                    fallback=fb, autoplay=autoplay, repeat=repeat)
 
 # ---------------------------------------------------------------- C 메모리: 스택 · 힙 · 포인터 (cmem)

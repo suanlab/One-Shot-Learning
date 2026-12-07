@@ -253,3 +253,9 @@ sv.block(title="메모리 계층", table=[["위치", "시간"], ["캐시", "수 
 - `sv.cpu(program, steps, show_bits=False, mem_size=16)`: 왼쪽에 프로그램 메모리(지금 명령 강조, `show_bits=True`면 기계어도), 가운데에 PC · IR · 레지스터 · Z 플래그, 오른쪽에 데이터 메모리와 출력이 보입니다.
 - 단계마다 `pc`, `next_pc`, `ir`, `reg`, `mem`, `flags`, `out`, `changed`(초록으로 표시할 칸: `"R0"`, `"M15"`, `"PC"`, `"IR"`, `"Z"`), `title`, `desc`를 줍니다.
 - 단계에 `phase="fetch" | "decode" | "execute"`를 주면 위에 「① 인출 · ② 해석 · ③ 실행」이 나타나 명령 하나를 세 단계로 나눠 보여 줄 수 있습니다. #10에서는 tiny-cpu의 `CPU.step()` 기록으로 단계를 만듭니다.
+
+## 캡슐화 (`sv.encap`)
+
+- `sv.encap(layers, payload)`: 왼쪽에 보내는 컴퓨터, 오른쪽에 받는 컴퓨터의 계층이 있고, 가운데에서 데이터가 계층을 내려가며 헤더를 붙이고(보내는 쪽), 물리 계층에서 비트로 흐른 뒤, 받는 쪽에서 아래부터 헤더를 떼는 모습을 단계별로 보여 줍니다.
+- `layers`는 위(응용)에서 아래(물리) 순서로 `dict(name, proto, hdr, hdr_sub, trailer, send, recv)`. 맨 위 계층은 데이터를 만들고, 맨 아래 계층은 hdr 없이 비트로 보냅니다. `send` · `recv`는 그 계층에서 하는 일의 설명입니다.
+- 헤더 설명(`hdr_sub`)은 짧게 씁니다. 바깥 계층으로 갈수록 헤더가 늘어 패킷이 길어지면 설명이 줄임표로 잘립니다.

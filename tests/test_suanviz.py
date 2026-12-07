@@ -43,6 +43,8 @@ def all_components():
         "gantt": sv.gantt([(TRICKY[:3], 0, 3), ("B", 1, 2)], [(TRICKY[:3], 0, 3), (None, 3, 4), ("B", 4, 6)], notes={1: TRICKY}),
         "cpu": sv.cpu([(0, TRICKY, "0001"), (1, "HALT")], [dict(pc=0, phase="fetch", ir=TRICKY, reg=[1, 2, 3, 4], mem=[5], changed=["R0", "M0", "PC"], title=TRICKY, desc=TRICKY),
                                                           dict(pc=1, reg=[0, 0, 0, 0], out=[TRICKY])], show_bits=True),
+        "encap": sv.encap([dict(name=TRICKY, proto=TRICKY), dict(name="전송", hdr=TRICKY, hdr_sub=TRICKY), dict(name="링크", hdr="MAC", trailer=TRICKY),
+                           dict(name="물리")], TRICKY),
         "sort_merge": sv.sort_demo([5, 2, 8, 1, 9], "merge"),
         "sort_quick": sv.sort_demo([5, 2, 8, 1, 9], "quick"),
         "network": sv.network([4, 6, 3]),
@@ -489,3 +491,12 @@ def test_cpu():
     d = json.loads(re.search(r"const D=(\{.*?\});\n", h.data, re.S).group(1))
     assert d["program"][1] == [1, "HALT", ""] and d["memSize"] == 4
     assert d["steps"][0]["mem"] == [3, 0, 0, 0] and d["steps"][1]["reg"] == [0, 0, 0, 0]
+
+
+
+def test_encap():
+    import json, re
+    h = sv.encap([dict(name="응용"), dict(name="전송", hdr="TCP"), dict(name="네트워크", hdr="IP"), dict(name="물리")], "GET /", autoplay=False)
+    d = json.loads(re.search(r"const D=(\{.*?\});\n", h.data, re.S).group(1))
+    assert [(s["layer"], s["side"]) for s in d["steps"]] == [(0, "send"), (1, "send"), (2, "send"), (3, "wire"), (2, "recv"), (1, "recv"), (0, "recv")]
+    assert d["layers"][1]["color"] and d["payload"] == "GET /"
