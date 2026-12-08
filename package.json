@@ -1,0 +1,8 @@
+{
+  "name": "one-shot-learning-2027",
+  "private": true,
+  "description": "덱 · 검토본의 수식을 KaTeX HTML로 바꾸는 데만 씁니다 (scripts/katexify.py). npm install 한 번.",
+  "devDependencies": {
+    "katex": "0.16.47"
+  }
+}

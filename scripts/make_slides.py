@@ -32,6 +32,7 @@ import nbformat
 import sys as _sys
 _sys.path.insert(0, str(Path(__file__).resolve().parent))
 from inline_images import inline_images  # noqa: E402
+from katexify import katexify  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_BULLETS, MAX_CHARS, MAX_CODE, MAX_OUT = 6, 330, 26, 14
@@ -967,7 +968,7 @@ def build(nb_path: Path, out: Path, run: bool = True, pdf: bool = False) -> Path
     script = load_script(nb_path.parent / "script.md")
     if script and max(script) != len(deck.slides):
         print(f"주의: 스크립트는 {max(script)}장, 덱은 {len(deck.slides)}장입니다. 번호가 맞는지 확인하세요.")
-    out.write_text(inline_images(render(deck, ep, title, script)), encoding="utf-8")
+    out.write_text(katexify(inline_images(render(deck, ep, title, script))), encoding="utf-8")
     print(f"만들었습니다: {out} (슬라이드 {len(deck.slides)}장, {out.stat().st_size // 1024} KB)")
     if pdf:
         print(f"만들었습니다: {to_pdf(out)}")

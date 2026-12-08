@@ -23,3 +23,15 @@ def test_bad_math_falls_back_to_text():
 
 def test_dollar_amounts_are_left_alone():
     assert "sv-tex" not in sv._md("가격은 $ 5 정도")
+
+
+def test_katexify_turns_svg_into_text():
+    import sys, pytest
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent.parent / "scripts"))
+    import katexify
+    if not katexify.available():
+        pytest.skip("node · KaTeX 없음 (npm install)")
+    page = "<html><head></head><body>" + sv._md("$\\frac{a}{b}$ 와 $O(n \\log n)$") + "</body></html>"
+    out = katexify.katexify(page)
+    assert '<svg class="sv-tex"' not in out and out.count("sv-katex") >= 2 and "font/woff2" in out
+    assert katexify.prep(r"\left[\genfrac{}{}{0}{0}{a}{c}\;\genfrac{}{}{0}{0}{b}{d}\right]") == r"\begin{bmatrix}a & b \\ c & d\end{bmatrix}"
