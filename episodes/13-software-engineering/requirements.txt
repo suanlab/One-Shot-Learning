@@ -1,0 +1,6 @@
+# 이 편에서 쓰는 패키지 (녹화 시점 버전으로 고정)
+pytest>=8.0
+ruff>=0.6
+mypy>=1.10
+coverage>=7.5
+matplotlib>=3.8

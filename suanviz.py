@@ -46,13 +46,13 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.12.0"
+__version__ = "2027.13.0"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
            "trace", "array", "sort_demo", "search_demo", "matmul", "heatmap", "graph", "bfs", "dfs",
            "network", "tokens", "attention", "quiz", "compare", "slides", "slide", "block", "chapter", "slide_css", "slide_html",
-           "play", "terminal", "memory", "gitgraph", "cmem", "hashtable", "linked", "dptable", "gantt", "cpu", "encap", "btree", "save_html"]
+           "play", "terminal", "memory", "gitgraph", "cmem", "hashtable", "linked", "dptable", "gantt", "cpu", "encap", "btree", "testrun", "save_html"]
 
 # 이수안컴퓨터연구소 채널 아트에서 뽑은 브랜드 색
 BRAND = dict(sky="#427EF0", navy="#003096", purple="#6D319E", violet="#A842EA", yellow="#FCC000",
@@ -3107,6 +3107,67 @@ def btree(keys, search=(), *, fanout: int = 4, title: str | None = None, interva
             '<p class="caption" aria-live="polite"></p>' + _controls() + '</div>')
     fb = "".join(_li(s["title"], s["desc"]) for s in steps)
     return _render("btree", BT_CSS, body, BT_JS, dict(levels=levels, steps=steps, interval=int(interval * 1000)),
+                   fallback=fb, autoplay=autoplay, repeat=repeat)
+
+# ---------------------------------------------------------------- 테스트 실행 · TDD (testrun)
+
+TR_CSS = """
+#{id} .tph{display:flex;gap:8px;justify-content:center;margin:2px 0 10px}
+#{id} .tph span{font:800 14px FONT;padding:5px 16px;border-radius:16px;background:#EEF2FB;color:var(--ink3);transition:all .25s}
+#{id} .tph span.on.red{background:#D6336C;color:#fff}
+#{id} .tph span.on.green{background:#2F9E44;color:#fff}
+#{id} .tph span.on.refactor{background:var(--navy);color:#fff}
+#{id} .tg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
+#{id} .tc{background:#0E1A3D;color:#E6ECFF;border-radius:12px;padding:12px 14px;font:500 13.5px/1.5 MONO;white-space:pre;overflow:hidden;margin:0;min-height:120px}
+#{id} .tc b{color:#BEF23C;font-weight:700}
+#{id} .tl{background:#fff;border:1.5px solid var(--ring);border-radius:12px;padding:8px 10px}
+#{id} .tsum{font:800 14px FONT;margin:2px 2px 8px;display:flex;gap:10px}
+#{id} .tsum .p{color:#2F9E44}#{id} .tsum .f{color:#D6336C}#{id} .tsum .n{color:var(--ink3)}
+#{id} .tbar{height:8px;border-radius:4px;background:#EEF2FB;overflow:hidden;display:flex;margin:0 2px 8px}
+#{id} .tbar i{display:block;height:100%;transition:width .3s}
+#{id} .tr{display:flex;gap:8px;align-items:center;font:600 13.5px MONO;color:var(--ink2);padding:3px 4px;border-radius:6px;transition:background .25s}
+#{id} .tr .ic{width:1.3em;text-align:center;font-weight:900}
+#{id} .tr.pass .ic{color:#2F9E44}#{id} .tr.fail .ic{color:#D6336C}#{id} .tr.none .ic{color:var(--rule)}
+#{id} .tr.fail{background:rgba(214,51,108,.08)}
+#{id} .tr.chg{background:rgba(190,242,60,.35)}
+""".replace("FONT", FONT).replace("MONO", MONO)
+
+TR_JS = """
+const PH=[['red','① Red: 실패하는 테스트'],['green','② Green: 통과시키기'],['refactor','③ Refactor: 다듬기']];
+const usePh=D.steps.some(s=>s.phase),ph=$('.tph'),phs={};
+if(usePh)PH.forEach(([k,lb])=>{phs[k]=H('span',{class:k},ph);phs[k].textContent=lb;});else ph.style.display='none';
+const tl=$('.tl'),sum=H('div',{class:'tsum'},tl),bar=H('div',{class:'tbar'},tl),bp=H('i',{},bar),bf=H('i',{},bar);
+bp.style.background='#2F9E44';bf.style.background='#D6336C';
+const rows=D.tests.map(t=>{const r=H('div',{class:'tr none'},tl);H('span',{class:'ic'},r).textContent='·';H('span',{},r).textContent=t;return r;});
+let prev={};
+function go(i){const s=D.steps[i],st=s.status||{};
+  if(usePh)PH.forEach(([k])=>phs[k].classList.toggle('on',s.phase===k));
+  $('.tc').innerHTML=esc(s.code||'').replace(/⟦(.*?)⟧/g,'<b>$1</b>');
+  let p=0,f=0;
+  D.tests.forEach((t,j)=>{const v=st[t]||'none',r=rows[j];r.className='tr '+v+((i>0&&prev[t]!==st[t]&&v!=='none')?' chg':'');
+    r.firstChild.textContent=v==='pass'?'✓':v==='fail'?'✗':'·';if(v==='pass')p++;if(v==='fail')f++;});
+  const n=D.tests.length;bp.style.width=(100*p/n)+'%';bf.style.width=(100*f/n)+'%';
+  sum.innerHTML=`<span class="p">${p} passed</span><span class="f">${f} failed</span><span class="n">${n-p-f} 아직</span>`;
+  prev=st;
+  $('.caption').innerHTML=`${i+1} / ${D.steps.length} · ${esc(s.title||'')}<small>${esc(s.desc||'')}</small>`;}
+stepper(D.steps.length,go);
+"""
+
+
+def testrun(tests, steps, *, title: str | None = None, interval: float = 2.2,
+            autoplay: bool | None = None, repeat: bool | None = None) -> HTML:
+    """코드가 바뀔 때마다 테스트 결과(✓ · ✗)가 어떻게 바뀌는지 보여 줍니다. TDD의 Red → Green → Refactor에 씁니다.
+
+    tests: 테스트 이름 목록
+    steps: [dict(code="그때의 코드 (⟦강조⟧)", status={"테스트 이름": "pass" | "fail"}, phase="red" | "green" | "refactor",
+                 title, desc), ...]  status에 없는 테스트는 「아직」(·)으로 보입니다.
+    """
+    st = [dict(s) for s in steps]
+    body = (_title(title) + '<div class="panel needjs"><div class="tph"></div><div class="tg">'
+            '<pre class="tc"></pre><div class="tl"></div></div>'
+            '<p class="caption" aria-live="polite"></p>' + _controls() + '</div>')
+    fb = "".join(_li(s.get("title", ""), s.get("desc", "")) for s in st)
+    return _render("testrun", TR_CSS, body, TR_JS, dict(tests=list(tests), steps=st, interval=int(interval * 1000)),
                    fallback=fb, autoplay=autoplay, repeat=repeat)
 
 # ---------------------------------------------------------------- C 메모리: 스택 · 힙 · 포인터 (cmem)

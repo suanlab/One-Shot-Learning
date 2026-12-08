@@ -1,0 +1,18 @@
+# GitHub Actions 예시: 저장소 루트의 .github/workflows/ci.yml 로 두면
+# push · PR마다 GitHub 서버가 자동으로 린트와 테스트를 돌립니다.
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: uv sync --group dev
+      - run: uv run ruff check .           # 코드 스타일 · 흔한 실수
+      - run: uv run pytest -q              # 테스트

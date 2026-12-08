@@ -1,0 +1,19 @@
+[project]
+name = "gradebook"
+version = "1.0.0"
+description = "리팩터링 전후 비교와 테스트: 성적표 만들기 (#13 소프트웨어 공학 한번에 끝내기)"
+requires-python = ">=3.10"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6", "coverage>=7"]
+
+[tool.ruff]
+line-length = 120
+exclude = ["before"]          # 리팩터링 전 코드는 비교용으로 그대로 둠
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "N", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
