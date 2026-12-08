@@ -695,6 +695,8 @@ function mount(s,final){[].forEach.call(s.querySelectorAll('.fig,.s-fig'),functi
   /* 글꼴이 늦게 들어와 높이가 늘면 폭은 그대로 두고(다시 그리지 않고) 배율만 줄입니다 */
   function guard(){if(!el.isConnected)return;var h=host.clientHeight,eh=el.scrollHeight;if(eh*k>h+1)el.style.transform='scale('+(h/eh).toFixed(4)+')';mid()}
   setTimeout(fit,60);setTimeout(guard,1500);
+  /* 단계를 넘기며 그림이 자라면(명령 결과 · 터미널 줄이 늘어남) 그때마다 배율을 다시 줄여 아래가 잘리지 않게 합니다 */
+  if(window.ResizeObserver)setTimeout(function(){if(!el.isConnected)return;new ResizeObserver(function(){guard()}).observe(el)},1600);
   if(final)setTimeout(function(){var a=step(s);if(a&&a.n)a.show(a.n-1,'jump')},120);})}
 function shrink(s){
   /* 실행 결과는 16px에서 시작해 14px까지만 줄입니다. 그래도 줄이 칸보다 길면 결과를 코드 아래(슬라이드 폭 전체)로 옮기고,
