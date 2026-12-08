@@ -1,0 +1,35 @@
+# GitHub Actions 예시: 저장소 루트의 .github/workflows/deploy.yml 로 두면
+# main에 push할 때마다 테스트 → 이미지 만들기 → 레지스트리에 올리기 → 배포를 자동으로 합니다.
+name: deploy
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --group dev
+      - run: uv run pytest -q
+
+  build-and-deploy:
+    needs: test                      # 테스트가 통과해야만
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write                # GitHub 컨테이너 레지스트리(ghcr.io)에 올릴 권한
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          push: true
+          tags: ghcr.io/${{ github.repository }}:${{ github.sha }}
+      - name: 배포 서비스에 새 이미지 알리기
+        run: curl -fsS -X POST "${{ secrets.DEPLOY_HOOK_URL }}?image=ghcr.io/${{ github.repository }}:${{ github.sha }}"

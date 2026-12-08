@@ -1,0 +1,14 @@
+# docker compose up --build  →  http://localhost:8000
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"            # 내 컴퓨터 8000 → 컨테이너 8000
+    environment:
+      APP_VERSION: "1.1.0"
+    volumes:
+      - notes-data:/data       # 컨테이너를 지워도 노트는 남게
+    restart: unless-stopped
+
+volumes:
+  notes-data:
