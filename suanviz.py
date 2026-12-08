@@ -46,7 +46,7 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.14.0"
+__version__ = "2027.16.0"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
@@ -636,7 +636,8 @@ svg.style.cssText=`display:block;margin:0 auto;max-width:${vw*1.15}px`;  // 너�
 const B=D.boxes;
 function edge(a,b){const A=B[a],C=B[b];
   if(Math.abs(A.x-C.x)<1)return A.y<C.y?[A.x,A.y+A.h/2,C.x,C.y-C.h/2]:[A.x,A.y-A.h/2,C.x,C.y+C.h/2];
-  const left=C.x<A.x;return[A.x+(left?-1:1)*A.w/2,A.y+(C.y-A.y)*.35,C.x+(left?1:-1)*C.w/2,C.y];}
+  const left=C.x<A.x,m=Math.max(0,A.h/2-6),dy=Math.max(-m,Math.min(m,(C.y-A.y)*.35));  // 시작점이 상자 밖으로 나가지 않게
+  return[A.x+(left?-1:1)*A.w/2,A.y+dy,C.x+(left?1:-1)*C.w/2,C.y];}
 const lines={};
 for(const k in D.links){const [a,b,how]=D.links[k];let d;
   if(how==='below'||how==='above'){const A=B[a],C=B[b],s=how==='below'?1:-1,

@@ -686,8 +686,9 @@ function mount(s,final){[].forEach.call(s.querySelectorAll('.fig,.s-fig'),functi
       var q=(lo+hi)/2;if(i>0){if(ok(q))lo=q;else hi=q}
       if(++i<8){set((lo+hi)/2);loop();return}
       done(lo)})})})()}
-  /* 애니메이션(sv.play)은 남는 높이의 가운데에 둡니다 */
-  function mid(){if(!el.querySelector('.sv-play'))return;var m=/scale\(([\d.]+)\)/.exec(el.style.transform),q=m?+m[1]:1;
+  /* 애니메이션(sv.play)과 높이가 일정한 그림(흐름 · 계층 · 막대 · 카드 · 메시지 · 그래프 …)은 남는 높이의 가운데에 둡니다 */
+  function mid(){var r=el.querySelector('.sv')||el,c=/^sv-(pipe|stack|bars|cards|seq|heat|loop|tl|cmp|graph)-/.test(r.id||'');
+    if(!el.querySelector('.sv-play')&&!c)return;var m=/scale\(([\d.]+)\)/.exec(el.style.transform),q=m?+m[1]:1;
     el.style.setProperty('margin-top',Math.max(0,(host.clientHeight-el.scrollHeight*q)/2)+'px','important')}
   /* 글꼴이 늦게 들어와 높이가 늘면 폭은 그대로 두고(다시 그리지 않고) 배율만 줄입니다 */
   function guard(){if(!el.isConnected)return;var h=host.clientHeight,eh=el.scrollHeight;if(eh*k>h+1)el.style.transform='scale('+(h/eh).toFixed(4)+')';mid()}
