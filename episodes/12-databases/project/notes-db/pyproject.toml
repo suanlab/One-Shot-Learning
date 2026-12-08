@@ -1,0 +1,6 @@
+[project]
+name = "notes-db"
+version = "1.0.0"
+description = "SQLite로 만드는 메모 검색 데이터베이스: LIKE · FTS5 · 벡터 검색 (#12 데이터베이스 한번에 끝내기)"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26"]

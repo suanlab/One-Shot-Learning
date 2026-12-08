@@ -46,13 +46,13 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.11.0"
+__version__ = "2027.12.0"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
            "trace", "array", "sort_demo", "search_demo", "matmul", "heatmap", "graph", "bfs", "dfs",
            "network", "tokens", "attention", "quiz", "compare", "slides", "slide", "block", "chapter", "slide_css", "slide_html",
-           "play", "terminal", "memory", "gitgraph", "cmem", "hashtable", "linked", "dptable", "gantt", "cpu", "encap", "save_html"]
+           "play", "terminal", "memory", "gitgraph", "cmem", "hashtable", "linked", "dptable", "gantt", "cpu", "encap", "btree", "save_html"]
 
 # 이수안컴퓨터연구소 채널 아트에서 뽑은 브랜드 색
 BRAND = dict(sky="#427EF0", navy="#003096", purple="#6D319E", violet="#A842EA", yellow="#FCC000",
@@ -3002,6 +3002,111 @@ def encap(layers, payload: str, *, bits: str = "0100 0101 0000 0000 0000 0001 11
     fb = "".join(_li(s["title"], s["desc"]) for s in steps)
     return _render("encap", ENC_CSS, body, ENC_JS, dict(layers=Ls, payload=payload, bits=bits, recvLabel=recv_label,
                                                         steps=steps, interval=int(interval * 1000)),
+                   fallback=fb, autoplay=autoplay, repeat=repeat)
+
+# ---------------------------------------------------------------- B+ 트리 인덱스 찾기 (btree)
+
+BT_CSS = """
+#{id} .bw{position:relative;padding:6px 4px 2px}
+#{id} .blv{flex-wrap:nowrap}
+#{id} .bsv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#{id} .bsv line{stroke:var(--rule);stroke-width:1.6}
+#{id} .bsv line.on{stroke:var(--navy);stroke-width:3}
+#{id} .bsv path{fill:none;stroke:var(--ink3);stroke-width:1.2;stroke-dasharray:3 3}
+#{id} .blv{display:flex;justify-content:space-around;gap:6px;margin:0 0 30px;position:relative;z-index:1}
+#{id} .blv:last-child{margin-bottom:6px}
+#{id} .bn{display:flex;border:1.8px solid var(--ring);border-radius:8px;background:#fff;overflow:hidden;transition:all .25s}
+#{id} .bn span{font:700 15px MONO;color:var(--ink);padding:5px 8px;min-width:1.9em;text-align:center;border-left:1px solid var(--rule);transition:background .25s}
+#{id} .bn span:first-child{border-left:0}
+#{id} .bn.vis{border-color:var(--navy);background:#EEF2FB}
+#{id} .bn.cur{border-color:var(--navy);box-shadow:0 0 0 3px rgba(66,126,240,.3)}
+#{id} .bn span.cmp{background:rgba(250,176,5,.45)}
+#{id} .bn span.hit{background:rgba(190,242,60,.8)}
+#{id} .bn span.miss{background:rgba(214,51,108,.3)}
+#{id} .blb{font:800 12px FONT;color:var(--ink3);margin:0 0 4px 2px}
+""".replace("FONT", FONT).replace("MONO", MONO)
+
+BT_JS = """
+const w=$('.bw'),svg=S('svg',{class:'bsv'},w),nodes=[];
+D.levels.forEach((lv,li)=>{const row=H('div',{class:'blv'},w);nodes.push(lv.map(n=>{const b=H('div',{class:'bn'},row);
+  n.keys.forEach(k=>{H('span',{},b).textContent=k;});return b;}));});
+let lines=[];
+function box(e){let x=0,y=0,el=e;while(el&&el!==w){x+=el.offsetLeft;y+=el.offsetTop;el=el.offsetParent;}
+  return {left:x,top:y,width:e.offsetWidth,height:e.offsetHeight,right:x+e.offsetWidth,bottom:y+e.offsetHeight};}
+function draw(){svg.innerHTML='';lines=[];   // offset 값은 덱의 확대 · 축소(transform)에 영향을 받지 않음
+  D.levels.forEach((lv,li)=>lv.forEach((n,ni)=>(n.children||[]).forEach(ci=>{
+    const a=box(nodes[li][ni]),b=box(nodes[li+1][ci]);
+    const l=S('line',{x1:a.left+a.width/2,y1:a.bottom,x2:b.left+b.width/2,y2:b.top},svg);
+    l.dataset.k=li+':'+ni+':'+ci;lines.push(l);})));
+  const lf=nodes[nodes.length-1];for(let i=0;i+1<lf.length;i++){const a=box(lf[i]),b=box(lf[i+1]);
+    const y=a.bottom+5;S('path',{d:`M${a.right-6},${y} L${b.left+6},${y}`},svg);}}
+new ResizeObserver(()=>{draw();if(cur>=0)go(cur);}).observe(w);
+let cur=-1;
+function go(i){cur=i;const s=D.steps[i];
+  nodes.flat().forEach(b=>{b.classList.remove('vis','cur');[...b.children].forEach(c=>c.classList.remove('cmp','hit','miss'));});
+  lines.forEach(l=>l.classList.remove('on'));
+  (s.path||[]).forEach(([li,ni],j)=>{nodes[li][ni].classList.add('vis');
+    if(j>0){const [pl,pn]=s.path[j-1];const l=lines.find(l=>l.dataset.k===pl+':'+pn+':'+ni);if(l)l.classList.add('on');}});
+  if(s.at){const b=nodes[s.at[0]][s.at[1]];b.classList.add('cur');if(s.cell!=null&&b.children[s.cell])b.children[s.cell].classList.add(s.mark||'cmp');}
+  $('.caption').innerHTML=`${i+1} / ${D.steps.length} · ${esc(s.title)}<small>${esc(s.desc)}</small>`;}
+stepper(D.steps.length,go);
+"""
+
+
+def _bplus(keys, fanout):
+    keys = sorted(set(keys))
+    per = fanout - 1
+    leaves = [dict(keys=keys[i:i + per], lo=keys[i]) for i in range(0, len(keys), per)]
+    levels = [leaves]
+    while len(levels[0]) > 1:
+        below = levels[0]
+        up = []
+        g = -(-len(below) // fanout)                       # 노드 수, 자식을 고르게 나눔
+        bounds = [round(k * len(below) / g) for k in range(g + 1)]
+        for a, b in zip(bounds, bounds[1:]):
+            group = list(range(a, b))
+            up.append(dict(keys=[below[c]["lo"] for c in group[1:]], children=group, lo=below[group[0]]["lo"]))
+        levels.insert(0, up)
+    return [[dict(keys=n["keys"], children=n.get("children", [])) for n in lv] for lv in levels]
+
+
+def btree(keys, search=(), *, fanout: int = 4, title: str | None = None, interval: float = 1.5,
+          autoplay: bool | None = None, repeat: bool | None = None) -> HTML:
+    """B+ 트리 인덱스에서 값을 찾아 내려가는 모습. 루트에서 비교 → 자식으로 → 잎에서 찾음.
+
+    keys: 인덱스에 넣을 값들 (정렬 · 중복 제거해서 씀)
+    search: 차례로 찾을 값들. 없는 값도 됩니다.
+    fanout: 노드 하나의 자식 수 (잎에는 fanout-1개씩). 실제 데이터베이스는 수백.
+    """
+    levels = _bplus(keys, fanout)
+    n_keys = len(set(keys))
+    steps = [dict(path=[], title=f"B+ 트리 인덱스: 값 {n_keys}개, 높이 {len(levels)}",
+                  desc="위는 길 안내(나누는 값), 맨 아래 잎에 실제 값이 정렬되어 있고 옆으로 이어져 있습니다")]
+    for q in search:
+        path, ni = [], 0
+        for li, lv in enumerate(levels):
+            node = lv[ni]
+            path.append([li, ni])
+            if li < len(levels) - 1:
+                j = sum(1 for k in node["keys"] if q >= k)
+                cell = max(j - 1, 0) if node["keys"] else None
+                why = ("자식이 하나뿐 → 그대로 아래로" if not node["keys"] else
+                       f"{q} < {node['keys'][0]} → 왼쪽 첫 자식" if j == 0 else
+                       f"{q} ≥ {node['keys'][j - 1]}" + (f", < {node['keys'][j]}" if j < len(node["keys"]) else "") + f" → {j + 1}번째 자식")
+                steps.append(dict(path=list(path), at=[li, ni], cell=cell, mark="cmp",
+                                  title=f"{q} 찾기 · {li + 1}층 노드에서 비교", desc=why))
+                ni = node["children"][j]
+            else:
+                found = q in node["keys"]
+                cell = node["keys"].index(q) if found else None
+                steps.append(dict(path=list(path), at=[li, ni], cell=cell, mark="hit" if found else "miss",
+                                  title=f"{q} 찾기 · 잎에서 " + ("찾음!" if found else "없음"),
+                                  desc=(f"노드 {len(levels)}개만 읽었습니다. 처음부터 훑으면 최대 {n_keys}개를 봐야 합니다"
+                                        if found else f"이 잎에 없으니 테이블 어디에도 없습니다. 노드 {len(levels)}개만 읽고 알았습니다")))
+    body = (_title(title) + '<div class="panel needjs"><div class="bw"></div>'
+            '<p class="caption" aria-live="polite"></p>' + _controls() + '</div>')
+    fb = "".join(_li(s["title"], s["desc"]) for s in steps)
+    return _render("btree", BT_CSS, body, BT_JS, dict(levels=levels, steps=steps, interval=int(interval * 1000)),
                    fallback=fb, autoplay=autoplay, repeat=repeat)
 
 # ---------------------------------------------------------------- C 메모리: 스택 · 힙 · 포인터 (cmem)

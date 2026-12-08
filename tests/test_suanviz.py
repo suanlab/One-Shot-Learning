@@ -45,6 +45,7 @@ def all_components():
                                                           dict(pc=1, reg=[0, 0, 0, 0], out=[TRICKY])], show_bits=True),
         "encap": sv.encap([dict(name=TRICKY, proto=TRICKY), dict(name="전송", hdr=TRICKY, hdr_sub=TRICKY), dict(name="링크", hdr="MAC", trailer=TRICKY),
                            dict(name="물리")], TRICKY),
+        "btree": sv.btree(list(range(3, 60, 2)), [21, 22], title=TRICKY),
         "sort_merge": sv.sort_demo([5, 2, 8, 1, 9], "merge"),
         "sort_quick": sv.sort_demo([5, 2, 8, 1, 9], "quick"),
         "network": sv.network([4, 6, 3]),
@@ -500,3 +501,15 @@ def test_encap():
     d = json.loads(re.search(r"const D=(\{.*?\});\n", h.data, re.S).group(1))
     assert [(s["layer"], s["side"]) for s in d["steps"]] == [(0, "send"), (1, "send"), (2, "send"), (3, "wire"), (2, "recv"), (1, "recv"), (0, "recv")]
     assert d["layers"][1]["color"] and d["payload"] == "GET /"
+
+
+
+def test_btree():
+    levels = sv._bplus(range(1, 28), 4)
+    assert [len(lv) for lv in levels] == [1, 3, 9]
+    assert levels[0][0]["keys"] == [10, 19] and levels[-1][0]["keys"] == [1, 2, 3]
+    import json, re
+    h = sv.btree(range(1, 28), [14, 100], autoplay=False)
+    d = json.loads(re.search(r"const D=(\{.*?\});\n", h.data, re.S).group(1))
+    last = d["steps"][-1]
+    assert last["mark"] == "miss" and d["steps"][3]["mark"] == "hit" and d["steps"][3]["path"] == [[0, 0], [1, 1], [2, 4]]
