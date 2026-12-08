@@ -586,6 +586,8 @@ code{font-family:'JetBrains Mono',Consolas,monospace;font-size:.88em;background:
 .toc li{break-inside:avoid;display:flex;gap:16px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line2);font-size:22px;font-weight:600}
 .toc em{font-style:normal;font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--sky);font-size:18px}
 .cards{display:grid;gap:22px}.c1{grid-template-columns:1fr}.c2{grid-template-columns:1fr 1fr}
+/* 카드형 블록(sv.block의 cards)은 제목 아래 남는 높이의 가운데에 둡니다. 뒤에 강조 상자가 있으면 그 상자는 맨 아래로 */
+.s-raw .s-bd>.s-cds{margin-block:auto}
 .card{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
 .card .ch{color:#fff;font-weight:800;font-size:20px;padding:13px 20px;background:var(--navy)}.card.goal .ch{background:var(--purple)}
 .card .cb{padding:14px 16px}.card .pts li{font-size:19px;padding:6px 12px 6px 30px;background:none!important}.card .pts li::before{left:10px;top:17px}
