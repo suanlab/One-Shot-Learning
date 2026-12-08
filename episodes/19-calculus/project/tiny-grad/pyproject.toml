@@ -1,0 +1,12 @@
+[project]
+name = "tiny-grad"
+version = "2027.1.0"
+description = "미적분 한번에 끝내기 실습: 연쇄 법칙으로 기울기를 구하는 작은 자동 미분과 신경망"
+requires-python = ">=3.10"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
