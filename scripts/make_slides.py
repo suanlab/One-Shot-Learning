@@ -605,6 +605,8 @@ pre{margin:0;position:relative}
 .code.sm{font-size:16px}.code.xs{font-size:13.5px;line-height:1.5}
 .lb{position:absolute;top:10px;left:24px;font:700 11px 'Noto Sans KR',sans-serif;letter-spacing:2px;color:var(--yellow);text-transform:uppercase}
 .out{flex:1;min-width:0;background:var(--bg-soft);border:1px solid var(--line);border-radius:14px;padding:38px 20px 18px;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+/* 결과에 그림이 있으면 결과 칸을 코드 칸 높이까지 늘리고, 그림은 글자 결과 아래 남는 자리에 맞춰 줄입니다 */
+.codewrap>.out:has(img.png){align-self:stretch}.out img.png{flex:1 1 0;min-height:0;width:100%;max-height:none;object-fit:contain;object-position:center top}.out>pre{flex:none}
 .out .lb{color:var(--purple)}.out pre{font:400 16px/1.55 'JetBrains Mono',Consolas,monospace;white-space:pre;overflow:hidden;color:var(--ink)}
 .code .k,.code .kn,.code .kc,.code .kd,.code .ow{color:#7FB0FF;font-weight:600}.code .s,.code .s1,.code .s2,.code .sa,.code .si,.code .se{color:#FFD666}
 .code .sd{color:#B9C3DA}.code .c,.code .c1,.code .cm,.code .ch{color:#8B97B5;font-style:italic}.code .mi,.code .mf,.code .mh{color:#D3A6FF}
@@ -712,7 +714,7 @@ function shrink(s){
         if(c){fitH(c,c,14);if(c.scrollHeight>c.clientHeight+1){w.classList.remove('stack');c.style.fontSize=''}}
         if(w.classList.contains('stack')){o.style.fontSize='20px';fs=20;while(wideOut(o)&&fs>14){fs-=.5;o.style.fontSize=fs+'px'}}}
       /* 결과까지 합쳐 자리를 넘치면 결과 글자를 줄입니다 (12px까지) */
-      var box=w.closest('.sb')||w,ob=o.closest('.out')||o;function past(){return ob.getBoundingClientRect().bottom>box.getBoundingClientRect().bottom+1}
+      var box=w.closest('.sb')||w,ob=o.closest('.out')||o;function past(){if(ob.querySelector('img.png'))return false;return ob.getBoundingClientRect().bottom>box.getBoundingClientRect().bottom+1}
       while(past()&&fs>12){fs-=.5;o.style.fontSize=fs+'px'}
       if(wideOut(o))o.style.whiteSpace='pre-wrap'}});
   [].forEach.call(s.querySelectorAll('.resultwrap .out pre'),function(o){var fs=fsz(o);while(wideOut(o)&&fs>14){fs-=.5;o.style.fontSize=fs+'px'}if(wideOut(o))o.style.whiteSpace='pre-wrap'});
@@ -720,7 +722,7 @@ function shrink(s){
   /* 블록 슬라이드의 코드가 길면 아래 진행 막대에 닿지 않을 때까지 글자를 줄입니다 (12px까지) */
   [].forEach.call(s.querySelectorAll('pre.s-code'),function(c){c.style.fontSize='';var fs=fsz(c),r=s.getBoundingClientRect(),lim=r.top+r.height*.9;
     while(c.getBoundingClientRect().bottom>lim&&fs>12){fs-=.5;c.style.fontSize=fs+'px'}});
-  [].forEach.call(s.querySelectorAll('.out'),function(e){var t=e.querySelector('pre');if(t)fitH(e,t,12)})}
+  [].forEach.call(s.querySelectorAll('.out'),function(e){var t=e.querySelector('pre');if(t&&!e.querySelector('img.png'))fitH(e,t,12)})}
 function unmount(s){[].forEach.call(s.querySelectorAll('.fig-host,.s-fh'),function(h){h.innerHTML=''})}
 function step(s){var r=s.querySelector('.fig-host .sv,.s-fh .sv');return r&&r._svStep||null}
 /* ---------- 캔버스: 점 들판과 글자로 모이는 점 ---------- */
