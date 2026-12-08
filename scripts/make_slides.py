@@ -609,7 +609,7 @@ pre{margin:0;position:relative}
 .lb{position:absolute;top:10px;left:24px;font:700 11px 'Noto Sans KR',sans-serif;letter-spacing:2px;color:var(--yellow);text-transform:uppercase}
 .out{flex:1;min-width:0;background:var(--bg-soft);border:1px solid var(--line);border-radius:14px;padding:38px 20px 18px;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px}
 /* 결과에 그림이 있으면 결과 칸을 코드 칸 높이까지 늘리고, 그림은 글자 결과 아래 남는 자리에 맞춰 줄입니다 */
-.codewrap>.out:has(img.png){align-self:stretch}.out img.png{flex:1 1 0;min-height:0;width:100%;max-height:none;object-fit:contain;object-position:center top}.out>pre{flex:none}
+.codewrap>.out:has(img.png){align-self:stretch}.resultwrap>.out:has(>img.png){width:100%;height:100%}.resultwrap>.out>img.png{object-position:center}.out img.png{flex:1 1 0;min-height:0;width:100%;max-height:none;object-fit:contain;object-position:center top}.out>pre{flex:none}
 .out .lb{color:var(--purple)}.out pre{font:400 16px/1.55 'JetBrains Mono',Consolas,monospace;white-space:pre;overflow:hidden;color:var(--ink)}
 .code .k,.code .kn,.code .kc,.code .kd,.code .ow{color:#7FB0FF;font-weight:600}.code .s,.code .s1,.code .s2,.code .sa,.code .si,.code .se{color:#FFD666}
 .code .sd{color:#B9C3DA}.code .c,.code .c1,.code .cm,.code .ch{color:#8B97B5;font-style:italic}.code .mi,.code .mf,.code .mh{color:#D3A6FF}
