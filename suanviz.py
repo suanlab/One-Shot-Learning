@@ -41,12 +41,13 @@ from __future__ import annotations
 import hashlib
 import html
 import json
+import functools
 import re
 import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.17.1"
+__version__ = "2027.18.0"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
@@ -2059,23 +2060,82 @@ def compare(rows, *, left: str = "A", right: str = "B", title: str | None = None
 
     예: sv.compare([("계산 방식", "몇 개를 빠르게", "수천 개를 동시에")], left="CPU", right="GPU")
     """
-    cells = ['<span class="sp"></span>', f'<div class="hd" style="background:{BRAND["sky"]}">{_e(left)}</div>',
-             f'<div class="hd" style="background:{BRAND["purple"]}">{_e(right)}</div>']
+    cells = ['<span class="sp"></span>', f'<div class="hd" style="background:{BRAND["sky"]}">{_md(left)}</div>',
+             f'<div class="hd" style="background:{BRAND["purple"]}">{_md(right)}</div>']
     for i, (k, a, b) in enumerate(rows):
-        cells.append(f'<div class="rw"><div class="ck" data-r="{i}">{_e(k)}</div><div class="cl l" data-r="{i}">{_e(a)}</div>'
-                     f'<div class="cl r" data-r="{i}">{_e(b)}</div></div>')
+        cells.append(f'<div class="rw"><div class="ck" data-r="{i}">{_md(k)}</div><div class="cl l" data-r="{i}">{_md(a)}</div>'
+                     f'<div class="cl r" data-r="{i}">{_md(b)}</div></div>')
     body = _title(title) + f'<div class="panel"><div class="cg">{"".join(cells)}</div>' + _controls(False) + "</div>"
     return _render("cmp", CMP_CSS, body, CMP_JS, {}, autoplay=autoplay)
 
 
 # ---------------------------------------------------------------- 셀 안 슬라이드 (slides · chapter)
 
+# ---------------------------------------------------------------- 수식 (LaTeX)
+# 글 속의 $...$를 LaTeX 수식으로 그립니다. matplotlib의 mathtext(Computer Modern 글꼴)로 글자 모양을 선으로 따서
+# SVG로 넣으므로 외부 CDN · 글꼴 · 패키지 없이 Colab · 검토본 · 슬라이드 어디서나 같게 보입니다.
+# 지원: 분수 \frac, 제곱근 \sqrt, 첨자 _ ^, \sum \int \lim, 그리스 문자, \mathbf, \left( \right), 화살표 · 부등호 등.
+# 지원하지 않음: \begin{...} 환경(행렬은 [[a, b], [c, d]]처럼 글자로), 수식 안의 한글(한글은 $ 밖에 둡니다).
+
+TEX_RE = re.compile(r"\$(?!\s)([^$\n]+?)(?<!\s)\$")
+TEX_ERRORS: list = []        # 그리지 못한 수식 (검사용)
+
+
+def _tex_prep(src: str) -> str:
+    src = re.sub(r"(?<=[A-Za-z0-9}\)])\s*\\(log|ln|exp|sin|cos|tan|det|max|min|lim|arg)\b", r"\\,\\\1", src)   # n\log n의 띄어쓰기
+    src = re.sub(r"\\frac(?=\s*\{)", r"\\dfrac", src)   # 글줄 속 분수도 분자 · 분모를 본문 크기로
+    return src
+
+
+@functools.lru_cache(maxsize=8192)
+def _tex(src: str) -> str:
+    """LaTeX 수식 하나 → 글자 크기(em)를 따라가는 인라인 SVG. 색은 둘레 글자색(currentColor)을 따릅니다."""
+    try:
+        from matplotlib.textpath import TextPath
+        from matplotlib.font_manager import FontProperties
+        from matplotlib.path import Path as _MPath
+        size = 10.0
+        tp = TextPath((0, 0), f"${_tex_prep(src)}$", size=size, prop=FontProperties(math_fontfamily="cm"))
+    except Exception as err:          # 문법 오류 · matplotlib 없음 → 수식 글자 그대로
+        TEX_ERRORS.append((src, str(err).splitlines()[0][:160]))
+        return f'<code class="sv-tex-raw">{_e(src)}</code>'
+    f = lambda x, y: f"{x:.2f} {-y:.2f}"        # noqa: E731  (SVG는 y가 아래로)
+    d = []
+    for v, code in tp.iter_segments(curves=True, simplify=False):
+        pts = [f(v[i], v[i + 1]) for i in range(0, len(v), 2)]
+        if code == _MPath.MOVETO:
+            d.append("M" + pts[0])
+        elif code == _MPath.LINETO:
+            d.append("L" + pts[0])
+        elif code == _MPath.CURVE3:
+            d.append("Q" + " ".join(pts))
+        elif code == _MPath.CURVE4:
+            d.append("C" + " ".join(pts))
+        elif code == _MPath.CLOSEPOLY:
+            d.append("Z")
+    ex = tp.get_extents()
+    pad = 0.5
+    x0, x1 = ex.x0 - pad, ex.x1 + pad
+    top, bot = max(ex.y1, 7.2) + pad, min(ex.y0, -2.2) - pad      # 글자 높이만큼은 늘 확보 (줄 높이가 출렁이지 않게)
+    w, h = x1 - x0, top - bot
+    return (f'<svg class="sv-tex" role="img" aria-label="{_e(src)}" viewBox="{x0:.2f} {-top:.2f} {w:.2f} {h:.2f}" '
+            f'style="display:inline-block;width:{w / size:.3f}em;height:{h / size:.3f}em;vertical-align:{bot / size:.3f}em;overflow:visible">'
+            f'<title>{_e(src)}</title><path fill="currentColor" d="{"".join(d)}"/></svg>')
+
+
+def tex(src: str, size: int = 28) -> HTML:
+    """수식 하나를 셀 출력으로 그립니다. sv.tex(r"\frac{a}{b}")"""
+    return HTML(f'<div style="font-size:{int(size)}px;color:#1A1F36;padding:6px 0">{_tex(src)}</div>')
+
+
 def _md(s) -> str:
-    """한 줄 마크다운(**굵게**, `코드`, 줄바꿈)을 HTML로 바꿉니다."""
+    """한 줄 마크다운(**굵게**, `코드`, $수식$, 줄바꿈)을 HTML로 바꿉니다."""
     out = []
-    for part in re.split(r"(\*\*[^*]+\*\*|`[^`]+`)", "" if s is None else str(s)):
-        if part.startswith("**") and part.endswith("**") and len(part) > 4:
-            out.append(f"<b>{_e(part[2:-2])}</b>")
+    for part in re.split(r"(\*\*[^*]+\*\*|`[^`]+`|\$(?!\s)[^$\n]+?(?<!\s)\$)", "" if s is None else str(s)):
+        if TEX_RE.fullmatch(part or ""):
+            out.append(_tex(part[1:-1]))
+        elif part.startswith("**") and part.endswith("**") and len(part) > 4:
+            out.append(f"<b>{_md(part[2:-2])}</b>")
         elif part.startswith("`") and part.endswith("`") and len(part) > 2:
             out.append(f"<code>{_e(part[1:-1])}</code>")
         else:
@@ -2329,7 +2389,7 @@ def _slide_body(s: dict) -> str:
     if s.get("callout"):
         c = s["callout"]
         label, text = (c if isinstance(c, (list, tuple)) else ("핵심", c))
-        parts.append(f'<div class="s-call an"><div class="s-cl">{_e(label)}</div>{_md(text)}</div>')
+        parts.append(f'<div class="s-call an"><div class="s-cl">{_md(label)}</div>{_md(text)}</div>')
     side = ""
     if s.get("figure") is not None:
         f = s["figure"]

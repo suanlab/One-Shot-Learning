@@ -48,7 +48,19 @@ def main() -> None:
     c = Config()
     c.TagRemovePreprocessor.enabled = True
     c.TagRemovePreprocessor.remove_input_tags = {"hide-input"}
+    import importlib.util                      # 마크다운의 $수식$은 suanviz와 같은 LaTeX 모양 SVG로 (CDN 없이)
+    spec = importlib.util.spec_from_file_location("suanviz", ROOT / "suanviz.py")
+    svm = importlib.util.module_from_spec(spec); spec.loader.exec_module(svm)
+    maths = []
+
+    def keep(m):
+        maths.append(svm._tex(m.group(1)))
+        return f"SVTEXMARK{len(maths) - 1:04d}X"
+    for cell in nb.cells:
+        if cell.cell_type == "markdown":
+            cell.source = svm.TEX_RE.sub(keep, cell.source)
     body, _ = HTMLExporter(config=c).from_notebook_node(nb)
+    body = re.sub(r"SVTEXMARK(\d{4})X", lambda m: maths[int(m.group(1))], body)
 
     head = next((cell.source.splitlines()[0][2:].strip() for cell in nb.cells
                  if cell.cell_type == "markdown" and cell.source.startswith("# ")), path.stem)

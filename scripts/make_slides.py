@@ -40,14 +40,16 @@ MAX_BULLETS, MAX_CHARS, MAX_CODE, MAX_OUT = 6, 330, 26, 14
 # ---------------------------------------------------------------- 노트북 읽기
 
 def md_html(text: str) -> str:
-    """한 줄 마크다운(**굵게**, `코드`, [링크](url))을 HTML로 바꿉니다."""
+    """한 줄 마크다운(**굵게**, `코드`, [링크](url), $수식$)을 HTML로 바꿉니다."""
     text = re.sub(r"<(?!/?(?:b|i|br|sub|sup)\b)[^>]+>", "", text)
     out = []
-    for part in re.split(r"(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))", text):
+    for part in re.split(r"(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\)|\$(?!\s)[^$\n]+?(?<!\s)\$)", text):
         if not part:
             continue
-        if part.startswith("**"):
-            out.append(f"<b>{html.escape(part[2:-2])}</b>")
+        if _sv().TEX_RE.fullmatch(part):
+            out.append(_sv()._tex(part[1:-1]))          # $수식$ → LaTeX 모양 SVG
+        elif part.startswith("**"):
+            out.append(f"<b>{md_html(part[2:-2])}</b>")
         elif part.startswith("`"):
             out.append(f"<code>{html.escape(part[1:-1])}</code>")
         elif part.startswith("["):
@@ -59,6 +61,7 @@ def md_html(text: str) -> str:
 
 
 def plain(text: str) -> str:
+    text = re.sub(r"\$(?!\s)([^$\n]+?)(?<!\s)\$", r"\1", text)      # 메모 · 대본에는 수식 글자 그대로
     return re.sub(r"<[^>]+>", "", html.unescape(md_html(text))).strip()
 
 
@@ -869,6 +872,7 @@ if(document.fonts&&document.fonts.load)document.fonts.load('800 40px "Noto Sans 
 
 
 @functools.lru_cache(maxsize=None)
+@functools.lru_cache(maxsize=1)
 def _sv():
     import importlib.util
     spec = importlib.util.spec_from_file_location("suanviz", ROOT / "suanviz.py")
