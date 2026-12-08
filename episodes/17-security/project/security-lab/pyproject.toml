@@ -1,0 +1,19 @@
+[project]
+name = "security-lab"
+version = "1.0.0"
+description = "보안 실습실: 같은 메모 앱의 구멍 난 버전과 막은 버전, 공격 · 방어 테스트 (#17 정보 보안 한번에 끝내기)"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.ruff]
+line-length = 140
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "S"]
+ignore = ["S101", "S608", "S105", "S106"]   # 테스트의 assert, 일부러 만든 취약한 SQL · 연습용 비밀번호
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
