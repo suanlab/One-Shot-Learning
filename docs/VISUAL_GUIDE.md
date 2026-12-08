@@ -36,6 +36,7 @@
 - **그림 셀은 코드를 감춤**: 그림만 그리는 셀(suanviz, Matplotlib 애니메이션, 위젯, HTML)은 첫 줄에 `#@title 그림 이름 { display-mode: "form" }`을 쓰고, 셀 메타데이터에 `cellView: form`, `jupyter.source_hidden`, `hide-input` 태그를 붙입니다. Colab·JupyterLab·검토용 HTML 모두에서 결과만 보입니다. 개념을 설명하는 코드(계산, 출력, 검증)는 감추지 않습니다. `scripts/colab_format.py`가 suanviz·`FuncAnimation`·`HTML(` 셀에 이 표시를 자동으로 붙이고, CI가 검사합니다.
 - **표지가 맨 위**: 노트북 첫 셀은 `sv.title_card`입니다. 이 셀이 suanviz를 불러오고, 환경 설정 셀은 이 셀을 먼저 실행했는지만 확인합니다. CI가 첫 셀을 검사합니다.
 - **확인 가능한 시각화**: 시각화를 만든 함수(예: `draw_bits`)는 다른 셀에서 다시 쓸 수 있게 이름 붙여 정의합니다.
+- **수식은 LaTeX 모양**: 슬라이드·검토본·노트북에 들어가는 수식은 `$...$`로 씁니다 (예: `"$O(n \\log n)$"`, `"$\\frac{dy}{dx}$"`). suanviz가 matplotlib mathtext(Computer Modern 글꼴)로 인라인 SVG를 그리므로 MathJax·KaTeX CDN이 필요 없습니다. 한글은 `$...$` 밖에 둡니다 (`$x$가`). 행렬은 `\begin{bmatrix}`가 안 되므로 `\left[\genfrac{}{}{0}{0}{a}{c}\;\genfrac{}{}{0}{0}{b}{d}\right]`를 씁니다. 그래프 라벨도 `r"$\sigma(x)$"`처럼 쓰면 같은 글꼴로 나옵니다 (환경 설정 셀의 `mathtext.fontset = "cm"`). 문법 오류는 `sv.TEX_ERRORS`에 쌓이고 원래 글자로 보입니다. `#@title` 이름과 JS로 그리는 그림 속 글자에는 수식을 쓰지 않습니다.
 
 ## 편마다 목표
 
