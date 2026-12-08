@@ -46,7 +46,7 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.16.0"
+__version__ = "2027.16.1"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
@@ -588,7 +588,8 @@ L.forEach((l,i)=>{if(i>0&&!ST)downs.push(H('div',{class:'down'},box,'▼ '+esc(l
   const via=ST?`<div class="via">${i>0?'↘ '+esc(l.via||'번역'):'&nbsp;'}</div>`:'';
   const d=H('div',{class:'layer'},box,`${via}<div><b>${esc(l.title)}</b><span>${esc(l.sub)}</span></div><code></code>`);
   if(ST)d.style.setProperty('--i',i);
-  d.querySelector('code').textContent=l.code||'';ls.push(d);d.addEventListener('click',()=>{ctl.stop();ctl.show(i);});});
+  if(l.code)d.querySelector('code').textContent=l.code;else d.querySelector('code').remove();  // 예시가 없으면 빈 칸을 그리지 않음
+  ls.push(d);d.addEventListener('click',()=>{ctl.stop();ctl.show(i);});});
 function go(i){ls.forEach((d,j)=>{d.classList.toggle('on',j===i);d.classList.toggle('seen',j<i);});
   downs.forEach((d,j)=>d.classList.toggle('on',j===i-1));$('.caption').textContent=L[i].desc||'';}
 ctl=stepper(L.length,go);
