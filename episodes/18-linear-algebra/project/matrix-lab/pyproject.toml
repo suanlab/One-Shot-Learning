@@ -1,0 +1,12 @@
+[project]
+name = "matrix-lab"
+version = "2027.1.0"
+description = "선형대수 한번에 끝내기 실습: 벡터 · 행렬 연산을 직접 만들고 NumPy와 비교"
+requires-python = ">=3.10"
+dependencies = ["numpy>=2.0", "matplotlib>=3.8"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
