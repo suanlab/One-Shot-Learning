@@ -46,7 +46,7 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.13.0"
+__version__ = "2027.14.0"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
@@ -3169,6 +3169,120 @@ def testrun(tests, steps, *, title: str | None = None, interval: float = 2.2,
     fb = "".join(_li(s.get("title", ""), s.get("desc", "")) for s in st)
     return _render("testrun", TR_CSS, body, TR_JS, dict(tests=list(tests), steps=st, interval=int(interval * 1000)),
                    fallback=fb, autoplay=autoplay, repeat=repeat)
+
+# ---------------------------------------------------------------- 웹 페이지: 코드와 미리 보기 (web)
+
+WEB_CSS = """
+#{id} .wg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:stretch}
+#{id} .wg.nocode{grid-template-columns:1fr}#{id} .wg.nocode .wc{display:none}
+#{id} .wg.stack{grid-template-columns:1fr}
+#{id} .wc{display:flex;flex-direction:column;min-width:0}
+#{id} .wt{display:flex;gap:4px;margin-bottom:-1px}
+#{id} .wt button{font:700 12.5px MONO;border:1.5px solid var(--rule);border-bottom:0;background:#EEF2FB;color:var(--ink3);
+  padding:5px 12px;border-radius:8px 8px 0 0;cursor:pointer}
+#{id} .wt button.on{background:#0E1A3D;color:#fff;border-color:#0E1A3D}
+#{id} .wcode{flex:1;background:#0E1A3D;color:#E6ECFF;border-radius:0 10px 10px 10px;padding:10px 12px;font:500 13px/1.5 MONO;
+  white-space:pre-wrap;overflow-wrap:break-word;overflow:hidden;margin:0;min-height:var(--wh)}
+#{id} .wcode b{color:#0E1A3D;background:#BEF23C;font-weight:700;border-radius:3px}
+#{id} .wcode .cm{color:#8C9BC5}
+#{id} .wp{display:flex;flex-direction:column;border:1.5px solid var(--ring);border-radius:10px;overflow:hidden;background:#fff;min-width:0}
+#{id} .wbar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:#F1F4FA;border-bottom:1px solid var(--rule)}
+#{id} .wbar i{width:10px;height:10px;border-radius:50%;background:#D9DEE7;display:block}
+#{id} .wbar i:nth-child(1){background:#FF6B6B}#{id} .wbar i:nth-child(2){background:#FCC000}#{id} .wbar i:nth-child(3){background:#2F9E44}
+#{id} .wurl{flex:1;margin-left:8px;font:600 12px MONO;color:var(--ink3);background:#fff;border:1px solid var(--rule);border-radius:12px;padding:2px 10px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#{id} .wf{width:100%;height:var(--wh);border:0;display:block;background:#fff}
+#{id} .wlog{border-top:1px solid var(--rule);background:#FBFCFE;font:600 12.5px/1.5 MONO;color:var(--ink2);padding:6px 10px;
+  height:var(--wlh);overflow:hidden;white-space:pre-wrap}
+#{id} .wlog .h{font:800 11px FONT;color:var(--ink3);display:block;margin-bottom:2px}
+#{id} .wlog .er{color:#D6336C}
+""".replace("FONT", FONT).replace("MONO", MONO)
+
+WEB_JS = """
+const tabs=$('.wt'),code=$('.wcode'),frame=$('.wf'),log=$('.wlog'),url=$('.wurl');
+const KEYS=['html','css','js'].filter(k=>D.src[k]||D.steps.some(s=>s[k])),LB={html:'HTML',css:'CSS',js:'JS'};
+let tab=D.show||KEYS[0],cur=null;
+const btn={};KEYS.forEach(k=>{btn[k]=H('button',{type:'button'},tabs);btn[k].textContent=LB[k];btn[k].onclick=()=>{tab=k;paint();};});
+function mark(src,hl){let s=esc(src);
+  s=s.replace(/(\\/\\*[\\s\\S]*?\\*\\/|&lt;!--[\\s\\S]*?--&gt;|(^|\\n)(\\s*)(\\/\\/[^\\n]*))/g,m=>'<span class="cm">'+m+'</span>');
+  (hl||[]).forEach(h=>{if(!h)return;const e=esc(h);s=s.split(e).join('<b>'+e+'</b>');});return s;}
+function paint(){KEYS.forEach(k=>btn[k].classList.toggle('on',k===tab));
+  const st=cur!=null?D.steps[cur]:{};let src=D.src[tab]||'';
+  if(st.html&&tab==='html')src=st.html;
+  if(st[tab]&&tab!=='html')src=src+(src?'\\n':'')+st[tab];
+  code.innerHTML=mark(src,[].concat(st.hl||[],st[tab]&&tab!=='html'?[st[tab]]:[]));}
+const lines=[];
+function addLog(t,cls){if(!log)return;lines.push([t,cls]);while(lines.length>D.loglines)lines.shift();
+  log.innerHTML='<span class="h">콘솔</span>'+lines.map(([t,c])=>'<div'+(c?' class="'+c+'"':'')+'>'+esc(t)+'</div>').join('');}
+window.addEventListener('message',e=>{if(!e.data||e.data.svweb!==D.key)return;
+  if(e.data.log!==undefined)addLog(e.data.log,e.data.err?'er':'');});
+const BOOT='<scr'+'ipt>(function(){const K='+JSON.stringify(D.key)+';const send=(m,er)=>parent.postMessage({svweb:K,log:m,err:er},"*");'
+ +'const f=a=>a.map(x=>typeof x==="object"?JSON.stringify(x):String(x)).join(" ");'
+ +'console.log=(...a)=>send(f(a));console.error=(...a)=>send(f(a),1);window.onerror=(m)=>send(String(m),1);'
+ +'window.addEventListener("message",e=>{if(!e.data||e.data.svweb!==K)return;let s=document.getElementById("__sv");'
+ +'if(!s){s=document.createElement("style");s.id="__sv";document.head.appendChild(s);}s.textContent=e.data.css||"";'
+ +'if(e.data.html!=null)document.body.innerHTML=e.data.html;'
+ +'if(e.data.js){try{(new Function(e.data.js))();}catch(x){send(String(x),1);}}});})();</scr'+'ipt>';
+function doc(){const h=D.src.html||'';const css='<style>'+(D.hcss||'')+'</style><style>'+(D.src.css||'')+'</style>';
+  const sj=s=>'<scr'+'ipt>'+s.replace(/<\\/script/gi,'<\\\\/script')+'</scr'+'ipt>';
+  const js=(D.prelude?sj(D.prelude):'')+(D.src.js?sj(D.src.js):'');
+  const base='<style>body{font-family:'+D.font+';margin:12px;color:#1A1F36}</style>';
+  return /<html|<body/i.test(h)?h.replace(/<head>/i,'<head>'+base+BOOT+css).replace(/<\\/body>/i,js+'</body>')
+    :'<!doctype html><html><head><meta charset="utf-8">'+base+BOOT+css+'</head><body>'+h+js+'</body></html>';}
+let ready=false,pend=null;
+frame.addEventListener('load',()=>{ready=true;if(pend)frame.contentWindow.postMessage(pend,'*');});
+frame.srcdoc=doc();
+function go(i){cur=i;const st=D.steps[i];
+  if(st.tab&&KEYS.includes(st.tab))tab=st.tab;else if(st.css)tab='css';else if(st.js)tab=KEYS.includes('js')?'js':tab;else if(st.html)tab='html';
+  paint();if(st.url&&url)url.textContent=st.url;
+  if(st.clear&&log){lines.length=0;addLog('');lines.length=0;log.innerHTML='<span class="h">콘솔</span>';}
+  const m={svweb:D.key,css:st.css||'',html:st.html==null?null:st.html,js:(st.js||'')+(st.do?';'+st.do:'')};
+  if(st.reload){ready=false;pend=m;lines.length=0;if(log)log.innerHTML='<span class="h">콘솔</span>';frame.srcdoc=doc();return;}
+  if(ready)frame.contentWindow.postMessage(m,'*');else pend=m;
+  $('.caption').innerHTML=(D.steps.length>1?`${i+1} / ${D.steps.length} · `:'')+`${esc(st.title||'')}<small>${esc(st.desc||'')}</small>`;}
+if(log)log.innerHTML='<span class="h">콘솔</span>';
+if(D.steps.length)stepper(D.steps.length,go);else{paint();}
+"""
+
+
+def web(html: str = "", css: str = "", js: str = "", *, steps=None, title: str | None = None, show: str | None = None, prelude: str = "", hidden_css: str = "", code: bool = True,
+        height: int = 300, console: bool = False, log_lines: int = 5, url: str = "내 페이지", layout: str = "side",
+        interval: float = 2.6, autoplay: bool | None = None, repeat: bool | None = None) -> HTML:
+    """웹 페이지의 코드(HTML · CSS · JS 탭)와 브라우저 미리 보기를 나란히 보여 줍니다.
+
+    steps를 주면 단계마다 CSS · JS를 더하거나 HTML을 바꾸며 화면이 어떻게 달라지는지 보여 줍니다.
+        steps=[dict(css=".box{display:flex}", title="flex 켜기", desc="..."),
+               dict(js="document.querySelector('h1').textContent='안녕'", hl=["h1"])]
+        단계의 css · js는 그 단계에만 더해집니다(앞 단계에 쌓이지 않음). html은 body를 통째로 바꿉니다.
+        hl: 코드에서 강조할 글자들, tab: 보여 줄 탭, url: 주소창 글자, reload=True: 페이지를 처음부터 다시 실행
+        do: 코드 탭에 보이지 않게 실행할 스크립트 (버튼 누르기 · 입력하기 같은 시연용)
+    code=False면 코드 없이 미리 보기만 크게 보여 줍니다.
+    console=True면 미리 보기 아래에 console.log 출력을 보여 줍니다.
+    prelude: 코드 탭에는 보이지 않고 js보다 먼저 실행할 스크립트 (예: 가짜 서버 역할을 하는 fetch)
+    hidden_css: 코드 탭에는 보이지 않는 CSS (설명과 상관없는 글자 모양 등)
+    """
+    st = [dict(s) for s in (steps or [])]
+    for s in st:
+        if isinstance(s.get("hl"), str):
+            s["hl"] = [s["hl"]]
+    src = {"html": textwrap_dedent(html), "css": textwrap_dedent(css), "js": textwrap_dedent(js)}
+    key = uuid.uuid4().hex[:10]
+    body = (_title(title) + f'<div class="panel needjs" style="--wh:{int(height)}px;--wlh:{int(log_lines * 19 + 24)}px">'
+            f'<div class="wg{" stack" if layout == "stack" else ""}{"" if code else " nocode"}"><div class="wc"><div class="wt"></div><pre class="wcode"></pre></div>'
+            f'<div class="wp"><div class="wbar"><i></i><i></i><i></i><span class="wurl">{_e(url)}</span></div>'
+            '<iframe class="wf" sandbox="allow-scripts allow-forms" title="미리 보기"></iframe>'
+            + ('<div class="wlog"></div>' if console else '') + '</div></div>'
+            + ('<p class="caption" aria-live="polite"></p>' + _controls() if st else '') + '</div>')
+    fb = "".join(f"<li><code>{_e(k.upper())}</code><pre>{_e(v)}</pre></li>" for k, v in src.items() if v)
+    return _render("web", WEB_CSS, body, WEB_JS,
+                   dict(src=src, steps=st, show=show, key=key, prelude=prelude, hcss=hidden_css, font=FONT, loglines=log_lines, interval=int(interval * 1000)),
+                   fallback=fb, autoplay=autoplay, repeat=repeat)
+
+
+def textwrap_dedent(s: str) -> str:
+    import textwrap
+    return textwrap.dedent(s or "").strip("\\n")
+
 
 # ---------------------------------------------------------------- C 메모리: 스택 · 힙 · 포인터 (cmem)
 

@@ -46,6 +46,8 @@ def all_components():
         "encap": sv.encap([dict(name=TRICKY, proto=TRICKY), dict(name="전송", hdr=TRICKY, hdr_sub=TRICKY), dict(name="링크", hdr="MAC", trailer=TRICKY),
                            dict(name="물리")], TRICKY),
         "btree": sv.btree(list(range(3, 60, 2)), [21, 22], title=TRICKY),
+        "web": sv.web("<p>" + TRICKY + "</p>", "p{color:red}", "console.log('" + "x" + "')", console=True,
+                      steps=[dict(css="p{color:blue}", title=TRICKY, desc=TRICKY, hl=TRICKY)]),
         "testrun": sv.testrun([TRICKY, "b"], [dict(code=TRICKY + "⟦x⟧", status={TRICKY: "fail"}, phase="red", title=TRICKY, desc=TRICKY),
                                               dict(code="y", status={TRICKY: "pass", "b": "pass"}, phase="green")]),
         "sort_merge": sv.sort_demo([5, 2, 8, 1, 9], "merge"),
@@ -523,3 +525,12 @@ def test_testrun():
     h = sv.testrun(["t1", "t2"], [dict(code="a", status={"t1": "fail"}), dict(code="b", status={"t1": "pass", "t2": "pass"})], autoplay=False)
     d = json.loads(re.search(r"const D=(\{.*?\});\n", h.data, re.S).group(1))
     assert d["tests"] == ["t1", "t2"] and d["steps"][1]["status"]["t2"] == "pass"
+
+
+def test_web():
+    import json, re
+    h = sv.web("<h1>hi</h1>", "h1{color:red}", "console.log(1)", steps=[dict(css="h1{color:blue}", hl="h1")], console=True)
+    d = json.loads(re.search(r"const D=(\{.*?\});\n", h.data, re.S).group(1))
+    assert d["src"]["css"] == "h1{color:red}" and d["steps"][0]["hl"] == ["h1"]
+    assert 'sandbox="allow-scripts allow-forms"' in h.data and "allow-same-origin" not in h.data
+    assert "wlog" in h.data
