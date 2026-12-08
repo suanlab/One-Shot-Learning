@@ -46,7 +46,7 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.17.0"
+__version__ = "2027.17.1"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
@@ -314,6 +314,131 @@ ICONS = {
     "globe": '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/>',
 }
 
+
+ICONS.update({
+    # 하드웨어
+    "cpu": '<rect x="6" y="6" width="12" height="12" rx="1.5"/><rect x="9.5" y="9.5" width="5" height="5"/>'
+           '<path d="M9 2v4"/><path d="M15 2v4"/><path d="M9 18v4"/><path d="M15 18v4"/><path d="M2 9h4"/><path d="M2 15h4"/>'
+           '<path d="M18 9h4"/><path d="M18 15h4"/>',
+    "memory": '<rect x="2" y="7" width="20" height="9" rx="1"/><path d="M6 10.5v2"/><path d="M10 10.5v2"/><path d="M14 10.5v2"/>'
+              '<path d="M18 10.5v2"/><path d="M5 16v3"/><path d="M9 16v3"/><path d="M15 16v3"/><path d="M19 16v3"/>',
+    "hdd": '<rect x="3" y="13" width="18" height="7" rx="2"/><path d="M5.5 13 8 5h8l2.5 8"/><path d="M7 16.5h.01"/><path d="M11 16.5h6"/>',
+    "gpu": '<rect x="2" y="6" width="20" height="11" rx="1.5"/><circle cx="8" cy="11.5" r="3"/><circle cx="16" cy="11.5" r="3"/>'
+           '<path d="M5 17v3"/><path d="M9 17v3"/><path d="M13 17v3"/>',
+    "board": '<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="6.5" y="6.5" width="6" height="6" rx="1"/>'
+             '<path d="M15.5 7h2"/><path d="M15.5 10h2"/><path d="M7 16h10"/><path d="M7 18.5h6"/>',
+    "monitor": '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
+    "laptop": '<rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 19h20l-2-4H4z"/>',
+    "keyboard": '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01"/><path d="M10 10h.01"/><path d="M14 10h.01"/>'
+                '<path d="M18 10h.01"/><path d="M8 14h8"/>',
+    "pointer": '<path d="M5 3l14 7-6 2-2 6z"/><path d="m13 12 6 6"/>',
+    "mic": '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/>',
+    "plug": '<path d="M9 2v6"/><path d="M15 2v6"/><path d="M6 8h12v4a6 6 0 0 1-12 0z"/><path d="M12 18v4"/>',
+    "router": '<rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 17h.01"/><path d="M10 17h.01"/><path d="M12 13V9"/>'
+              '<path d="M8.5 6.5a5 5 0 0 1 7 0"/><path d="M6 4a8.5 8.5 0 0 1 12 0"/>',
+    "wifi": '<path d="M2 8.5a15 15 0 0 1 20 0"/><path d="M5 12a10.5 10.5 0 0 1 14 0"/><path d="M8.5 15.5a5 5 0 0 1 7 0"/><path d="M12 19h.01"/>',
+    "switch": '<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h.01"/><path d="M9.5 12h.01"/><path d="M13 12h.01"/>'
+              '<path d="M16.5 12h.01"/><path d="M6 7V4"/><path d="M18 7V4"/>',
+    "circuit": '<rect x="8" y="8" width="8" height="8" rx="1"/><path d="M3 6h3a2 2 0 0 1 2 2"/><path d="M3 18h3a2 2 0 0 0 2-2"/>'
+               '<path d="M16 12h5"/><circle cx="3" cy="6" r=".8"/><circle cx="3" cy="18" r=".8"/>',
+    "save": '<path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3"/><rect x="7" y="13" width="10" height="8"/>',
+    # 파일 · 코드
+    "folder": '<path d="M3 6a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    "folder-plus": '<path d="M3 6a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'
+                   '<path d="M12 10.5v6"/><path d="M9 13.5h6"/>',
+    "file-code": _f('<path d="m10 12-2 2.5 2 2.5"/><path d="m14 12 2 2.5-2 2.5"/>'),
+    "copy": '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+    "code": '<path d="m8 6-6 6 6 6"/><path d="m16 6 6 6-6 6"/>',
+    "braces": '<path d="M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2v1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1"/>'
+              '<path d="M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2v1a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1"/>',
+    "terminal": '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m6 9 3 3-3 3"/><path d="M12 15h5"/>',
+    "list": '<path d="M9 6h12"/><path d="M9 12h12"/><path d="M9 18h12"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/>',
+    "table": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M3 15h18"/><path d="M9 4v16"/>',
+    "columns": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path d="M15 4v16"/>',
+    "book": '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8"/>',
+    "pen": '<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/><path d="m14.5 5.5 3 3"/>',
+    "brush": '<path d="M18 2 9.5 10.5"/><path d="m21 5-8.5 8.5"/><path d="M9 11c-3 0-4 2-4 4 0 1.5-1 2.5-3 3 4 3 10 2 10-3z"/>',
+    "palette": '<path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.7-.9 1.4-1.8-.4-1.3.4-2.7 1.8-2.7H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5z"/>'
+               '<circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+    "layout": '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 9v12"/>',
+    "image": '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+    "type-cursor": '<path d="M4 7V5h12v2"/><path d="M10 5v14"/><path d="M7 19h6"/><path d="M19 9v10"/>',
+    # 흐름 · 동작
+    "play": '<circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/>',
+    "download": '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+    "upload": '<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+    "send": '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
+    "refresh": '<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/>',
+    "undo": '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/>',
+    "arrow-left": '<path d="M19 12H5"/><path d="m11 18-6-6 6-6"/>',
+    "move": '<path d="M5 12h14"/><path d="m15 8 4 4-4 4"/><path d="M5 6v12"/>',
+    "shuffle": '<path d="M2 6h4c4 0 8 12 12 12h4"/><path d="M2 18h4c4 0 8-12 12-12h4"/><path d="m19 3 3 3-3 3"/><path d="m19 15 3 3-3 3"/>',
+    "split": '<path d="M4 12h6"/><path d="M10 12c3 0 4-6 8-6h3"/><path d="M10 12c3 0 4 6 8 6h3"/><path d="m18 3 3 3-3 3"/><path d="m18 15 3 3-3 3"/>',
+    "filter": '<path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/>',
+    "sort": '<path d="M3 6h11"/><path d="M3 12h8"/><path d="M3 18h5"/><path d="M18 5v14"/><path d="m15 16 3 3 3-3"/>',
+    "scissors": '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20"/><path d="M8.1 15.9 20 4"/>',
+    "link": '<path d="M10 14a4 4 0 0 0 5.7 0l3.6-3.6a4 4 0 0 0-5.7-5.7L12 6.3"/><path d="M14 10a4 4 0 0 0-5.7 0l-3.6 3.6a4 4 0 0 0 5.7 5.7l1.6-1.6"/>',
+    "plus": '<circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path d="M8 12h8"/>',
+    "more": '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+    "zap": '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    "sparkles": '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+    "rocket": '<path d="M5 15c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z"/>'
+              '<path d="M12 15 9 12a22 22 0 0 1 2-4A13 13 0 0 1 22 2c0 2.7-.8 7.5-6 11a22 22 0 0 1-4 2z"/><path d="M9 12H4s.6-3 2-4c1.6-1 5 0 5 0"/>'
+              '<path d="M12 15v5s3-.6 4-2c1-1.6 0-5 0-5"/>',
+    "gauge": '<path d="M4 18a9 9 0 1 1 16 0"/><path d="m12 14 4-5"/><circle cx="12" cy="14" r="1.2"/>',
+    "trending-up": '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    "chart": '<path d="M3 3v18h18"/><path d="M8 17v-5"/><path d="M13 17V8"/><path d="M18 17v-9"/>',
+    "pie": '<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
+    # 개발 · git
+    "git-branch": '<circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="7" r="2.5"/>'
+                  '<path d="M6 7.5v9"/><path d="M18 9.5c0 4-6 3-11 6.5"/>',
+    "git-commit": '<circle cx="12" cy="12" r="3.5"/><path d="M2 12h6.5"/><path d="M15.5 12H22"/>',
+    "git-merge": '<circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="15" r="2.5"/>'
+                 '<path d="M6 7.5v9"/><path d="M6.5 8c1 4 5 7 9 7"/>',
+    "git-pr": '<circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/>'
+              '<path d="M6 7.5v9"/><path d="M18 16.5V9a3 3 0 0 0-3-3h-4"/><path d="m13 3-3 3 3 3"/>',
+    "issue": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/>',
+    "package": '<path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5"/><path d="M12 12v10"/>',
+    "archive": '<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+    "tag": '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+    "bug": '<rect x="7" y="7" width="10" height="14" rx="5"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/><path d="M3 11h4"/><path d="M17 11h4"/>'
+           '<path d="M3 17h4"/><path d="M17 17h4"/><path d="M12 11v10"/>',
+    # 사람 · 세상
+    "users": '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7"/><path d="M16 4a4 4 0 0 1 0 8"/><path d="M18.5 14c2 .8 3.5 3.5 3.5 7"/>',
+    "cloud": '<path d="M7 19a5 5 0 0 1-.7-9.9A7 7 0 0 1 19.5 10 4.5 4.5 0 0 1 18 19z"/>',
+    "map": '<path d="M9 4 3 6.5v14L9 18l6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v14"/><path d="M15 6.5v14"/>',
+    "map-pin": '<path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+    "calendar": '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18"/><path d="M8 2v4"/><path d="M16 2v4"/>'
+                '<path d="M7.5 13h.01"/><path d="M12 13h.01"/><path d="M16.5 13h.01"/><path d="M7.5 17h.01"/><path d="M12 17h.01"/>',
+    "star": '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
+    "flag": '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+    "trophy": '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4"/><path d="M17 6h3a3 3 0 0 1-3 4"/>'
+              '<path d="M12 14v4"/><path d="M8 21h8"/><path d="M9.5 18h5"/>',
+    "briefcase": '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M2 13h20"/>',
+    "lightbulb": '<path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.3 1 2.1h5c0-.8.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+    "calculator": '<rect x="5" y="2" width="14" height="20" rx="2"/><rect x="8" y="5" width="8" height="4" rx=".5"/>'
+                  '<path d="M8.5 13h.01"/><path d="M12 13h.01"/><path d="M15.5 13h.01"/><path d="M8.5 17h.01"/><path d="M12 17h.01"/><path d="M15.5 17h.01"/>',
+    "dice": '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h.01"/><path d="M16 8h.01"/><path d="M12 12h.01"/>'
+            '<path d="M8 16h.01"/><path d="M16 16h.01"/>',
+    "gamepad": '<path d="M6 8h12a4 4 0 0 1 4 4v2a3 3 0 0 1-5.4 1.8L15 14H9l-1.6 1.8A3 3 0 0 1 2 14v-2a4 4 0 0 1 4-4z"/>'
+               '<path d="M7 11v2.5"/><path d="M5.75 12.25h2.5"/><path d="M16 11.5h.01"/><path d="M18 13h.01"/>',
+    "music": '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    "cart": '<path d="M2 3h3l2.5 12h11L21 7H6"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/>',
+    "flask": '<path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A2 2 0 0 0 6.3 21.5h11.4a2 2 0 0 0 1.8-3L14 9V3"/><path d="M7 15h10"/>',
+    "dna": '<path d="M7 3c0 6 10 6 10 12v6"/><path d="M17 3c0 6-10 6-10 12v6"/><path d="M8.5 7h7"/><path d="M8.5 17h7"/>',
+    "waves": '<path d="M2 7c2-1.5 3-1.5 5 0s3 1.5 5 0 3-1.5 5 0 3 1.5 5 0"/><path d="M2 12c2-1.5 3-1.5 5 0s3 1.5 5 0 3-1.5 5 0 3 1.5 5 0"/>'
+             '<path d="M2 17c2-1.5 3-1.5 5 0s3 1.5 5 0 3-1.5 5 0 3 1.5 5 0"/>',
+    "warehouse": '<path d="M2 21V9l10-6 10 6v12"/><path d="M6 21v-9h12v9"/><path d="M6 15h12"/><path d="M6 18h12"/>',
+    "alert": '<path d="M10.3 4 2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    "box": '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M10 13h4"/>',
+    # 자료 구조
+    "array": '<rect x="2" y="8" width="20" height="8" rx="1"/><path d="M7 8v8"/><path d="M12 8v8"/><path d="M17 8v8"/>',
+    "tree": '<rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/>'
+            '<path d="M12 7v5"/><path d="M5 17v-2.5a2.5 2.5 0 0 1 2.5-2.5h9a2.5 2.5 0 0 1 2.5 2.5V17"/>',
+    "network": '<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><circle cx="19" cy="17" r="2"/>'
+               '<path d="M7.5 6h9"/><path d="m6.3 8.2 4.4 7.6"/><path d="m17.7 8.2-4.4 7.6"/><path d="M19 8.5V15"/>',
+    "pyramid": '<path d="M12 3 2 20h20z"/><path d="M6 13h12"/><path d="M9.5 7.5h5"/>',
+})
 
 def _icon(name) -> str:
     """아이콘 이름 → 그림 안에 넣을 SVG 조각 (24 × 24 격자). 이름이 없으면 빈 글자."""
@@ -894,11 +1019,12 @@ def bars(items, *, title: str | None = None, log: bool = False, note: str = "", 
 # ---------------------------------------------------------------- 정보 카드 (cards)
 
 CARDS_CSS = """
-#{id} .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+#{id} .grid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px}   /* 4개까지 한 줄 */
+@media (max-width:640px){#{id} .grid{grid-template-columns:1fr 1fr}}
 #{id} .card{background:var(--surface);border:1px solid var(--rule);border-top:4px solid var(--c);border-radius:10px;padding:12px 14px}
 #{id}.js .card{opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s}
 #{id}.js .card.in{opacity:1;transform:none}
-#{id} .card .k{font-size:12.5px;font-weight:800;color:var(--ink2);display:flex;align-items:center;gap:6px}#{id} .card .ci{color:var(--c);flex:none}
+#{id} .card .k{font-size:12.5px;font-weight:800;color:var(--ink2);display:flex;align-items:center;gap:6px}#{id} .card .ci{color:var(--c);flex:none;width:20px!important;height:20px!important;max-width:none!important}
 #{id} .card .v{font-size:21px;font-weight:900;margin:4px 0 2px;word-break:break-all}
 #{id} .card .n{font-size:12.5px;color:var(--ink2)}
 """
@@ -918,7 +1044,7 @@ def cards(items, *, title: str | None = None, colors=None, autoplay: bool | None
     grid = "".join(f'<div class="card" style="--c:{colors[i % len(colors)]}"><div class="k">{_icon_html(it.get("icon"), 18, "ci")}{_e(it.get("title"))}</div>'
                    f'<div class="v">{_e(it.get("value"))}</div><div class="n">{_e(it.get("desc", ""))}</div></div>'
                    for i, it in enumerate(items))
-    body = _title(title) + f'<div class="grid">{grid}</div>' + _controls(False)
+    body = _title(title) + f'<div class="grid" style="--n:{min(len(items), 4)}">{grid}</div>' + _controls(False)
     return _render("cards", CARDS_CSS, body, CARDS_JS, {}, autoplay=autoplay)
 
 
