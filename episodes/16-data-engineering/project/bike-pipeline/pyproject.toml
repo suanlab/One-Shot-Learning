@@ -1,0 +1,18 @@
+[project]
+name = "bike-pipeline"
+version = "1.0.0"
+description = "공공자전거 데이터 파이프라인: 수집 → 정제 → Parquet 레이크 → DuckDB 웨어하우스 (#16 데이터 엔지니어링 한번에 끝내기)"
+requires-python = ">=3.11"
+dependencies = ["pyarrow>=17", "duckdb>=1.1"]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.ruff]
+line-length = 140
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

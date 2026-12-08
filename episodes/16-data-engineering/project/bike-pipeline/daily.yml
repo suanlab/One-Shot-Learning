@@ -1,0 +1,26 @@
+# 매일 새벽에 어제치 데이터를 모으는 자동 실행 (저장소의 .github/workflows/로 옮기면 동작)
+name: daily-bike-pipeline
+
+on:
+  schedule:
+    - cron: "30 18 * * *"          # UTC 18:30 = 한국 시각 새벽 3:30
+  workflow_dispatch:               # 버튼으로 직접 돌리기 (지난 날짜 다시 받기에도 씀)
+    inputs:
+      date:
+        description: "받을 날짜 (비우면 어제)"
+        required: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --group dev
+      - run: uv run pytest -q                      # 코드가 망가졌으면 여기서 멈춤
+      - name: 파이프라인 실행
+        run: uv run main.py run ${{ inputs.date && format('--date {0}', inputs.date) || '' }} --api "${{ secrets.BIKE_API_URL }}"
+      - uses: actions/upload-artifact@v4           # 결과(레이크 · 웨어하우스)를 보관
+        with:
+          name: bike-data-${{ github.run_id }}
+          path: data/
