@@ -46,7 +46,7 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.16.1"
+__version__ = "2027.16.2"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
@@ -3289,7 +3289,7 @@ def textwrap_dedent(s: str) -> str:
 # ---------------------------------------------------------------- C 메모리: 스택 · 힙 · 포인터 (cmem)
 
 CMEM_CSS = """
-#{id} .cgrid{display:grid;grid-template-columns:max-content minmax(340px,1fr);gap:16px;align-items:stretch}
+#{id} .cgrid{display:grid;grid-template-columns:max-content minmax(max-content,1fr);gap:16px;align-items:stretch}  /* 메모리 칸이 내용보다 좁아져 잘리지 않게 */
 #{id} .cgrid .mcode{font-size:13.5px}
 @media (max-width:720px){#{id} .cgrid{grid-template-columns:1fr}}
 #{id} .mcode{background:#0F1630;border-radius:12px;padding:12px 0;font:14px/1.75 MONO;color:#C9D2EA;overflow:hidden}
@@ -3298,7 +3298,7 @@ CMEM_CSS = """
 #{id} .ml.done{color:#E6EAF5}#{id} .ml.now{background:rgba(190,242,60,.18);color:#fff;box-shadow:inset 3px 0 0 #BEF23C}
 #{id} .ml.todo{opacity:.45}
 #{id} .cspace{position:relative;background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:12px 14px 14px;
-  display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:64px;align-content:start;min-height:220px}
+  display:grid;grid-template-columns:max-content minmax(max-content,1fr);column-gap:48px;align-content:start;min-height:220px;min-width:340px}
 #{id} .mh{font:800 12px FONT;color:var(--ink3);margin-bottom:8px;letter-spacing:.02em}
 #{id} .mh small{font-weight:600;margin-left:6px}
 #{id} .col{display:flex;flex-direction:column;gap:10px}
