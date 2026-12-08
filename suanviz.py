@@ -46,7 +46,7 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.16.2"
+__version__ = "2027.17.0"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
@@ -230,6 +230,111 @@ def _norm(d: dict, *, keep: tuple = ()) -> dict:
     for k, v in d.items():
         out[k if k in keep else _ALIAS.get(k, k)] = v
     return out
+
+
+# ---------------------------------------------------------------- 아이콘 (icon)
+# 24 × 24 격자에 선(stroke)으로 그린 단순한 아이콘입니다. 이 파일에서 직접 그렸습니다.
+# 그림의 단계 · 카드 · 상자에 icon="이름"으로 붙입니다. 이름 목록은 sv.ICONS.keys()
+
+def _f(extra=""):  # 문서 모양 바탕
+    return '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>' + extra
+
+
+def _u(x=12, extra=""):  # 사람 모양 바탕
+    return (f'<circle cx="{x}" cy="8" r="4"/><path d="M{x - 8} 21c0-4 3.6-7 8-7s8 3 8 7"/>' + extra)
+
+
+ICONS = {
+    "search": '<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/>',
+    "login": '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M3 12h11"/><path d="m10 8 4 4-4 4"/>',
+    "key": '<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 20 3"/><path d="m15.5 7.5 3 3"/><path d="m18 5 2 2"/>',
+    "target": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    "eraser": '<path d="M3.5 15.5 13 6l5 5-7.5 7.5H6z"/><path d="m8.5 10.5 5 5"/><path d="M12 21h9"/>',
+    "eye": '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    "eye-off": '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/>',
+    "file": _f(),
+    "file-check": _f('<path d="m9 15 2 2 4-4"/>'),
+    "file-text": _f('<path d="M9 9h2"/><path d="M9 13h6"/><path d="M9 17h6"/>'),
+    "file-lock": _f('<rect x="8.5" y="14" width="7" height="5" rx="1"/><path d="M10 14v-1.5a2 2 0 0 1 4 0V14"/>'),
+    "activity": '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+    "layers": '<path d="M12 3 2 8l10 5 10-5z"/><path d="m2 12.5 10 5 10-5"/><path d="m2 17 10 5 10-5"/>',
+    "ban": '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
+    "door": '<path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17"/><path d="M3 21h18"/><path d="M15 12h.01"/>',
+    "ruler": '<path d="M3 17 17 3l4 4L7 21z"/><path d="m7.5 12.5 2 2"/><path d="m10.5 9.5 2 2"/><path d="m13.5 6.5 2 2"/>',
+    "list-check": '<path d="M11 6h10"/><path d="M11 12h10"/><path d="M11 18h10"/><path d="m3 6 1.5 1.5L7 5"/>'
+                  '<path d="m3 12 1.5 1.5L7 11"/><path d="m3 18 1.5 1.5L7 17"/>',
+    "safe": '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="4"/><path d="M12 8v1.5"/>'
+            '<path d="M12 14.5V16"/><path d="M8 12h1.5"/><path d="M14.5 12H16"/>',
+    "phone": '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+    "server": '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/>'
+              '<path d="M7 6.5h.01"/><path d="M7 17.5h.01"/>',
+    "database": '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/>'
+                '<path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+    "hash": '<path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="m16 3-2 18"/>',
+    "timer": '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M10 2h4"/>',
+    "trash": '<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/>'
+             '<path d="m5 6 1 14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-14"/><path d="M10 11v6"/><path d="M14 11v6"/>',
+    "wrench": '<path d="M15 3a5 5 0 0 0-4.6 6.9L3 17.3V21h3.7l7.4-7.4A5 5 0 0 0 21 9l-3 3-3-1-1-3z"/>',
+    "user": _u(),
+    "user-check": _u(9, '<path d="m16 11 2 2 4-4"/>').replace("M1 21", "M1 21"),
+    "user-x": _u(9, '<path d="m17 8 4 4"/><path d="m21 8-4 4"/>'),
+    "landmark": '<path d="M3 21h18"/><path d="M5 18v-7"/><path d="M9.5 18v-7"/><path d="M14.5 18v-7"/><path d="M19 18v-7"/>'
+                '<path d="M3 9 12 3l9 6z"/>',
+    "building": '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h1"/><path d="M14 7h1"/><path d="M9 11h1"/>'
+                '<path d="M14 11h1"/><path d="M9 15h1"/><path d="M14 15h1"/><path d="M10 21v-3h4v3"/>',
+    "certificate": '<path d="M12 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6"/><path d="M7 7h10"/><path d="M7 11h5"/>'
+                   '<circle cx="17" cy="15" r="3"/><path d="m15.5 17.6-.5 4.4 2-1 2 1-.5-4.4"/>',
+    "lock": '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    "unlock": '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.8-1.2"/>',
+    "type": '<path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/>',
+    "gear": '<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v4"/><path d="M12 18v4"/>'
+            '<path d="M2 12h4"/><path d="M18 12h4"/><path d="m4.9 4.9 2.8 2.8"/><path d="m16.3 16.3 2.8 2.8"/>'
+            '<path d="m4.9 19.1 2.8-2.8"/><path d="m16.3 7.7 2.8-2.8"/>',
+    "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    "clipboard": '<rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/>'
+                 '<path d="M9 12h6"/><path d="M9 16h4"/>',
+    "bell": '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+    "shield": '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',
+    "shield-check": '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+    "restore": '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>',
+    "message": '<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    "browser": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M6.5 6.5h.01"/><path d="M9.5 6.5h.01"/>',
+    "app": '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/>'
+           '<rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>',
+    "id-card": '<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="11" r="2"/>'
+               '<path d="M5 16c.5-1.4 1.6-2 3-2s2.5.6 3 2"/><path d="M14 10h5"/><path d="M14 14h4"/>',
+    "skull": '<path d="M12 3a8 8 0 0 0-8 8c0 2.6 1.2 4.3 3 5.5V20h10v-3.5c1.8-1.2 3-2.9 3-5.5a8 8 0 0 0-8-8z"/>'
+             '<circle cx="9" cy="11" r="1.5"/><circle cx="15" cy="11" r="1.5"/><path d="M10 20v-2"/><path d="M14 20v-2"/>',
+    "gift": '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/>'
+            '<path d="M12 8v13"/><path d="M12 8c-1.5-3-5-4-5.5-1.5S9 8 12 8c3 0 5.5.5 5-1.5S13.5 5 12 8"/>',
+    "bot": '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4"/><path d="M12 4h.01"/><path d="M9 13v1.5"/>'
+           '<path d="M15 13v1.5"/><path d="M2 13v3"/><path d="M22 13v3"/>',
+    "mail": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    "check": '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    "globe": '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/>',
+}
+
+
+def _icon(name) -> str:
+    """아이콘 이름 → 그림 안에 넣을 SVG 조각 (24 × 24 격자). 이름이 없으면 빈 글자."""
+    if not name:
+        return ""
+    if name not in ICONS:
+        raise ValueError(f"아이콘 '{name}'이 없습니다. 쓸 수 있는 이름: {', '.join(sorted(ICONS))}")
+    return ICONS[name]
+
+
+def _icon_html(name, size: int = 22, cls: str = "svi") -> str:
+    """HTML 안에 넣는 아이콘 (글자색을 따라갑니다)."""
+    if not name:
+        return ""
+    return (f'<svg class="{cls}" viewBox="0 0 24 24" width="{size}" height="{size}" fill="none" stroke="currentColor" '
+            f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{_icon(name)}</svg>')
+
+
+def icon(name: str, size: int = 32) -> HTML:
+    """아이콘 하나를 그려 봅니다. sv.icon("lock")"""
+    return HTML(_icon_html(name, size))
 
 
 def _li(title, desc="", extra="") -> str:
@@ -482,12 +587,14 @@ def loop(nodes: dict, edges: dict, steps: list, *, back_edge: str | None = None,
 # ---------------------------------------------------------------- 단계 흐름 (pipeline)
 
 PIPE_CSS = """
-#{id} .box rect{fill:var(--surface);stroke:var(--rule);stroke-width:1.5;transition:fill .3s,stroke .3s}
+#{id} .box>rect{fill:var(--surface);stroke:var(--rule);stroke-width:1.5;transition:fill .3s,stroke .3s}
+#{id} .box .ic{fill:none;stroke:var(--ink3);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:stroke .3s}
+#{id} .box.done .ic{stroke:var(--navy)}#{id} .box.on .ic{stroke:var(--accent)}
 #{id} .box text{text-anchor:middle;font-weight:800}
 #{id} .box .sub{font-weight:500;fill:var(--ink2)}
 #{id} .box .num{font-weight:800;fill:var(--ink3)}
-#{id} .box.done rect{stroke:var(--navy)}
-#{id} .box.on rect{stroke:var(--accent);stroke-width:2.5;fill:var(--tint)}
+#{id} .box.done>rect{stroke:var(--navy)}
+#{id} .box.on>rect{stroke:var(--accent);stroke-width:2.5;fill:var(--tint)}
 #{id} .arr{stroke:var(--rule);stroke-width:2;fill:none}
 #{id} .arr.on{stroke:var(--accent)}
 """
@@ -505,7 +612,8 @@ function wrap2(t,txt,maxw,fs){// 너무 길면 두 줄로 나눕니다
 function draw(W){st.innerHTML='';
   const gap=W<600?16:26,minBox=W<600?110:132;
   const perRow=Math.max(1,Math.min(D.per_row,n,Math.floor((W-24+gap)/(minBox+gap))));
-  const rowsN=Math.ceil(n/perRow),bw=(W-24-gap*(perRow-1))/perRow,bh=78,rowH=bh+44,VH=rowsN*rowH-24;
+  const IC=D.stages.some(s=>s.ic);   // 아이콘이 있으면 상자를 조금 높입니다
+  const rowsN=Math.ceil(n/perRow),bw=(W-24-gap*(perRow-1))/perRow,bh=IC?104:78,rowH=bh+44,VH=rowsN*rowH-24;
   const svg=S('svg',{viewBox:`0 0 ${W} ${VH}`,role:'img','aria-label':D.title||'단계 흐름'},st);
   S('defs',{},svg).innerHTML='<marker id="'+root.id+'-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>';
   const pos=i=>{const r=Math.floor(i/perRow),c=i%perRow;return[12+c*(bw+gap)+bw/2,10+r*rowH+bh/2];};
@@ -516,10 +624,12 @@ function draw(W){st.innerHTML='';
     arrows.push(S('path',{d,class:'arr','marker-end':`url(#${root.id}-ah)`},svg));}
   boxes=D.stages.map((s,i)=>{const [x,y]=pos(i),g=S('g',{class:'box',transform:`translate(${x},${y})`},svg);
     S('rect',{x:-bw/2,y:-bh/2,width:bw,height:bh,rx:10},g);
-    if(D.numbered)S('text',{y:-bh/2+16,class:'num','font-size':11},g,String(i+1).padStart(2,'0'));
-    const t=S('text',{y:s.sub?4:9,'font-size':14.5},g,s.title);
+    if(IC){if(D.numbered)S('text',{x:-bw/2+13,y:-bh/2+19,class:'num','font-size':11,'text-anchor':'start'},g,String(i+1).padStart(2,'0'));
+      if(s.ic)S('g',{class:'ic',transform:`translate(-14,${-bh/2+10}) scale(1.1667)`},g).innerHTML=s.ic;}
+    else if(D.numbered)S('text',{y:-bh/2+16,class:'num','font-size':11},g,String(i+1).padStart(2,'0'));
+    const oy=IC?13:0,t=S('text',{y:(s.sub?4:9)+oy,'font-size':14.5},g,s.title);
     if(fitText(t,bw-14,14.5,11.5)>bw-14)wrap2(t,s.title,bw-14,11.5);
-    if(s.sub){const u=S('text',{y:24,class:'sub','font-size':11.5},g,s.sub);fitText(u,bw-12,11.5,9.5);}
+    if(s.sub){const u=S('text',{y:24+oy,class:'sub','font-size':11.5},g,s.sub);fitText(u,bw-12,11.5,9.5);}
     g.style.cursor='pointer';g.addEventListener('click',()=>{ctl.stop();ctl.show(i);});return g;});
   dot=S('circle',{r:6,class:'pulse',visibility:'hidden'},svg);
   if(ctl&&ctl.cur>=0)go(ctl.cur,'jump');}
@@ -540,10 +650,13 @@ def pipeline(stages, *, title: str | None = None, per_row: int = 6, numbered: bo
              interval: float = 2.6, autoplay: bool | None = None, repeat: bool | None = None) -> HTML:
     """단계가 차례로 이어지는 흐름을 점이 따라가며 보여 줍니다.
 
-    stages: [{"title": 이름, "sub": 짧은 부제(선택), "desc": 아래에 보일 설명}]
+    stages: [{"title": 이름, "sub": 짧은 부제(선택), "desc": 아래에 보일 설명, "icon": 아이콘 이름(선택, sv.ICONS)}]
     한 줄에 per_row개까지 놓고, 화면이 좁으면 알아서 줄을 바꿉니다. 긴 이름은 글자를 줄이거나 두 줄로 씁니다.
     """
     stages = [_norm(s) for s in stages]
+    for s in stages:   # icon="이름" → 그림 조각
+        if s.get("icon"):
+            s["ic"] = _icon(s.pop("icon"))
     body = _title(title) + '<div class="panel needjs"><div class="stage"></div><p class="caption" aria-live="polite"></p>' \
         + _controls() + '</div>'
     fb = "".join(_li(s.get("title", ""), s.get("desc", "")) for s in stages)
@@ -620,9 +733,12 @@ def stack(layers, *, title: str | None = None, interval: float = 2.4, autoplay: 
 SEQ_CSS = """
 #{id} .sl{stroke:var(--rule);stroke-width:2;transition:stroke .25s,stroke-width .25s}
 #{id} .sl.on{stroke:var(--accent);stroke-width:3}
-#{id} .sb rect{fill:var(--surface);stroke:var(--navy);stroke-width:1.5}
-#{id} .sb.soft rect{stroke:var(--rule)}
-#{id} .sb.on rect{stroke:var(--accent);stroke-width:2.5;fill:var(--tint)}
+#{id} .sb>rect{fill:var(--surface);stroke:var(--navy);stroke-width:1.5}
+#{id} .sb.soft>rect{stroke:var(--rule)}
+#{id} .sb.on>rect{stroke:var(--accent);stroke-width:2.5;fill:var(--tint)}
+#{id} .sb .ic{fill:none;stroke:var(--navy);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#{id} .sb.soft .ic{stroke:var(--ink3)}#{id} .sb.on .ic{stroke:var(--accent)}
+#{id} .sb .icb{fill:#fff;stroke:var(--navy);stroke-width:1.5}#{id} .sb.soft .icb{stroke:var(--rule)}#{id} .sb.on .icb{stroke:var(--accent)}
 #{id} .sb text{font-size:13px;font-weight:700;text-anchor:middle}
 #{id} .sb .sub{font-size:11px;font-weight:500;fill:var(--ink2)}
 #{id} .tag rect{fill:#F1F3F6;stroke:var(--rule);stroke-width:1}
@@ -652,7 +768,20 @@ for(const k in B){const b=B[k],g=S('g',{class:'sb'+(b.soft?' soft':''),transform
   S('rect',{x:-b.w/2,y:-b.h/2,width:b.w,height:b.h,rx:b.pill?b.h/2:8},g);
   const tags=b.tags||[],dy=tags.length?-12:0;
   const fk=b.fs||D.fontScale||1;
-  S('text',{y:(b.sub?-2*fk:5*fk)+dy,style:`font-size:${13*fk}px`},g,b.title);if(b.sub)S('text',{y:13*fk+dy,class:'sub',style:`font-size:${11*fk}px`},g,b.sub);
+  let tx=0;
+  if(b.ic){// 아이콘: 자리가 있으면 이름 왼쪽에, 좁으면 상자 위쪽 테두리에 배지로
+    const est=(t,f)=>[...String(t||'')].reduce((w,ch)=>w+(/[\u1100-\uD7FF]/.test(ch)?f:f*.6),0);
+    const tw=Math.max(est(b.title,13*fk),b.sub?est(b.sub,11*fk):0),isz=20*fk,gapI=7*fk;
+    const iA=24*fk,bH=iA+6*fk+12*fk+(b.sub?15*fk:0);
+    if(!tags.length&&b.h>=bH+22*fk){// 높이가 넉넉하면 이름 위에
+      const top=-bH/2;S('g',{class:'ic',transform:`translate(${-iA/2},${top}) scale(${iA/24})`},g).innerHTML=b.ic;
+      const ty=top+iA+6*fk+11*fk;S('text',{y:ty,style:`font-size:${13*fk}px`},g,b.title);
+      if(b.sub)S('text',{y:ty+15*fk,class:'sub',style:`font-size:${11*fk}px`},g,b.sub);boxes[k]=g;continue;}
+    if(isz+gapI+tw<=b.w-18){const left=-(isz+gapI+tw)/2;tx=left+isz+gapI+tw/2;
+      S('g',{class:'ic',transform:`translate(${left},${dy+(b.sub?4*fk:0)-isz/2}) scale(${isz/24})`},g).innerHTML=b.ic;}
+    else{const r=13*fk,bg=S('g',{transform:`translate(0,${-b.h/2})`},g);S('circle',{r,class:'icb'},bg);
+      S('g',{class:'ic',transform:`translate(${-8*fk},${-8*fk}) scale(${16*fk/24})`},bg).innerHTML=b.ic;}}
+  S('text',{x:tx,y:(b.sub?-2*fk:5*fk)+dy,style:`font-size:${13*fk}px`},g,b.title);if(b.sub)S('text',{x:tx,y:13*fk+dy,class:'sub',style:`font-size:${11*fk}px`},g,b.sub);
   const tw=Math.min(100,(b.w-20-6*(tags.length-1))/Math.max(1,tags.length));  // 꼬리표가 상자 밖으로 나가지 않게
   tags.forEach((lab,i)=>{const dx=(i-(tags.length-1)/2)*(tw+6),tg=S('g',{class:'tag',transform:`translate(${dx},${b.h/2-18})`},g);
     S('rect',{x:-tw/2,y:-11,width:tw,height:22,rx:4},tg);const t=S('text',{y:4},tg,lab);
@@ -681,13 +810,16 @@ def sequence(boxes: dict, links: dict, flows: dict, *, groups=(), notes=(), titl
 
     font_scale: 상자 안 글씨(이름 · 설명)의 배율. 상자가 크고 개수가 적으면 1.3 ~ 1.5로 키웁니다. 상자마다 "fs"로 따로 줄 수도 있습니다.
 
-    boxes: {키: {"x","y","w","h","title","sub"(선택),"soft"(옅은 테두리),"pill","tags"(상자 안 꼬리표 목록)}}
+    boxes: {키: {"x","y","w","h","title","sub"(선택),"soft"(옅은 테두리),"pill","tags"(상자 안 꼬리표 목록),"icon"(아이콘 이름)}}
     links: {키: [출발 상자, 도착 상자]} — 세 번째 값으로 "below"/"above"를 주면 사이의 상자를 피해 아래/위로 돌아가는 곡선
     flows: {모드: {"label": 버튼 이름, "steps": [[링크 키, 방향(1 또는 -1), 설명, 보충 설명], ...]}}
            단계는 {"link","dir","title","desc"} dict로 써도 됩니다.
     groups: [(x, y, 묶음 이름)], notes: [(x, y, 문장, 클래스)]
     """
     boxes = {k: _norm(v, keep=("h",)) for k, v in boxes.items()}
+    for b in boxes.values():   # icon="이름" → 그림 조각
+        if b.get("icon"):
+            b["ic"] = _icon(b.pop("icon"))
     flows2 = {}
     for m, f in flows.items():
         steps = []
@@ -766,7 +898,7 @@ CARDS_CSS = """
 #{id} .card{background:var(--surface);border:1px solid var(--rule);border-top:4px solid var(--c);border-radius:10px;padding:12px 14px}
 #{id}.js .card{opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s}
 #{id}.js .card.in{opacity:1;transform:none}
-#{id} .card .k{font-size:12.5px;font-weight:800;color:var(--ink2)}
+#{id} .card .k{font-size:12.5px;font-weight:800;color:var(--ink2);display:flex;align-items:center;gap:6px}#{id} .card .ci{color:var(--c);flex:none}
 #{id} .card .v{font-size:21px;font-weight:900;margin:4px 0 2px;word-break:break-all}
 #{id} .card .n{font-size:12.5px;color:var(--ink2)}
 """
@@ -780,10 +912,10 @@ revealer(play,reset);
 
 
 def cards(items, *, title: str | None = None, colors=None, autoplay: bool | None = None) -> HTML:
-    """정보를 카드로 하나씩 띄웁니다. items: [{"title": 항목, "value": 값, "desc": 설명}]"""
+    """정보를 카드로 하나씩 띄웁니다. items: [{"title": 항목, "value": 값, "desc": 설명, "icon": 아이콘 이름(선택)}]"""
     items = [_norm(i) for i in items]
     colors = list(colors or PALETTE)
-    grid = "".join(f'<div class="card" style="--c:{colors[i % len(colors)]}"><div class="k">{_e(it.get("title"))}</div>'
+    grid = "".join(f'<div class="card" style="--c:{colors[i % len(colors)]}"><div class="k">{_icon_html(it.get("icon"), 18, "ci")}{_e(it.get("title"))}</div>'
                    f'<div class="v">{_e(it.get("value"))}</div><div class="n">{_e(it.get("desc", ""))}</div></div>'
                    for i, it in enumerate(items))
     body = _title(title) + f'<div class="grid">{grid}</div>' + _controls(False)
@@ -1861,7 +1993,8 @@ SC .ss .s-tbl th,SC .ss .s-tbl td{text-align:left!important}SC .ss .s-tbl td{pad
 SC .ss .s-tbl tr:nth-child(even) td{background:#EEF4FE}SC .ss .s-tbl td:first-child{font-weight:700;color:#003096}
 SC .ss .s-cds{display:grid;gap:18px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
 SC .ss .s-cd{border:1px solid #CFDDFB;border-top:5px solid var(--c);border-radius:12px;padding:16px 18px;background:#fff}
-SC .ss .s-cd .s-k{font-size:15px;font-weight:800;color:var(--c);letter-spacing:.02em}
+SC .ss .s-cd .s-k{font-size:15px;font-weight:800;color:var(--c);letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+SC .ss .s-cd .s-ic{flex:none;width:34px;height:34px;padding:6px;border-radius:9px;background:color-mix(in srgb,var(--c) 13%,#fff)}
 SC .ss .s-cd .s-v{font-size:27px;font-weight:900;color:#1A1F36;margin:4px 0 6px;line-height:1.25}
 SC .ss .s-cd .s-n{font-size:17px;color:#555d70;line-height:1.5}
 SC .ss .s-cols{display:grid;gap:22px;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:start}
@@ -2050,9 +2183,10 @@ def _slide_body(s: dict) -> str:
         parts.append('<table class="s-tbl an"><thead><tr>' + "".join(f"<th>{_md(c)}</th>" for c in rows[0]) + "</tr></thead><tbody>"
                      + "".join("<tr>" + "".join(f"<td>{_md(c)}</td>" for c in r) + "</tr>" for r in rows[1:]) + "</tbody></table>")
     if s.get("cards"):
-        cs = [_norm(c) if isinstance(c, dict) else dict(zip(("title", "value", "desc"), c)) for c in s["cards"]]
+        cs = [_norm(c) if isinstance(c, dict) else dict(zip(("title", "value", "desc", "icon"), c)) for c in s["cards"]]
         parts.append(f'<div class="s-cds" style="--n:{min(len(cs), int(s.get("per_row", 4)))}">' + "".join(
-            f'<div class="s-cd an" style="--c:{PALETTE[i % len(PALETTE)]}"><div class="s-k">{_md(c.get("title"))}</div>'
+            f'<div class="s-cd an" style="--c:{PALETTE[i % len(PALETTE)]}"><div class="s-k">'
+            f'{_icon_html(c.get("icon"), 22, "s-ic")}{_md(c.get("title"))}</div>'
             f'<div class="s-v">{_md(c.get("value"))}</div><div class="s-n">{_md(c.get("desc", ""))}</div></div>'
             for i, c in enumerate(cs)) + "</div>")
     if s.get("gallery"):
@@ -2252,7 +2386,7 @@ def slides(items, *, title: str | None = None, _single: bool = False) -> HTML:
       title, sub          제목과 부제
       points              글머리표 목록. 항목을 ("본문", "보충 설명")처럼 주면 둘째 줄이 작게 붙습니다
       table               [[머리글...], [행...], ...]
-      cards               [{"title", "value", "desc"}] 또는 (title, value, desc) 튜플. per_row로 한 줄 개수
+      cards               [{"title", "value", "desc", "icon"}] 또는 (title, value, desc[, icon]) 튜플. per_row로 한 줄 개수
       columns             [("왼쪽 제목", [글머리표...]), ("오른쪽 제목", [...])]  비교할 때
       figure              다른 suanviz 그림 (예: sv.loop(...)). 단계 그림은 → 키로 단계부터 넘어갑니다
       big                 ("8비트", "= 1바이트", "보충")  큰 숫자 하나
