@@ -6,6 +6,8 @@ from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegresso
 from sklearn.linear_model import LinearRegression, Ridge
 from sklearn.neighbors import KNeighborsRegressor
 from sklearn.pipeline import Pipeline
+from lightgbm import LGBMRegressor
+from xgboost import XGBRegressor
 
 from cars import preprocessor
 
@@ -16,6 +18,10 @@ MODELS = {
     "KNN": lambda: KNeighborsRegressor(n_neighbors=10),
     "랜덤 포레스트": lambda: RandomForestRegressor(n_estimators=200, min_samples_leaf=2, n_jobs=-1, random_state=26),
     "부스팅": lambda: HistGradientBoostingRegressor(max_iter=300, learning_rate=.08, random_state=26),
+    "XGBoost": lambda: XGBRegressor(n_estimators=400, learning_rate=.05, max_depth=5, subsample=.8,
+                                    colsample_bytree=.8, n_jobs=2, random_state=26),
+    "LightGBM": lambda: LGBMRegressor(n_estimators=400, learning_rate=.05, num_leaves=31, subsample=.8, subsample_freq=1,
+                                      colsample_bytree=.8, n_jobs=2, random_state=26, verbose=-1),
 }
 
 

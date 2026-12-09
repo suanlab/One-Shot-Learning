@@ -1,7 +1,7 @@
 """ml-lab: 중고차 값 예측기를 비교 → 튜닝 → 평가 → 저장 → 예측까지.
 
-    uv run main.py compare     모델 6개를 5겹 교차 검증으로 비교
-    uv run main.py train       부스팅을 튜닝해 학습, 평가 데이터로 한 번 평가, out/model.joblib 저장
+    uv run main.py compare     모델 8개를 5겹 교차 검증으로 비교
+    uv run main.py train       LightGBM을 튜닝해 학습, 평가 데이터로 한 번 평가, out/model.joblib 저장
     uv run main.py predict --brand 현대 --segment SUV --year 2021 --km 45000
                                저장한 모델로 값 예측
 """
