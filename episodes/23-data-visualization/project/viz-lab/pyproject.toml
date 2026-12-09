@@ -1,0 +1,12 @@
+[project]
+name = "viz-lab"
+version = "2027.1.0"
+description = "데이터 시각화 한번에 끝내기 실습: 나만의 그래프 스타일과 세계 데이터 대화형 리포트"
+requires-python = ">=3.10"
+dependencies = ["pandas>=2.2", "numpy>=2.0", "matplotlib>=3.8", "seaborn>=0.13", "plotly>=5.20"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

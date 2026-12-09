@@ -33,6 +33,7 @@ import sys as _sys
 _sys.path.insert(0, str(Path(__file__).resolve().parent))
 from inline_images import inline_images  # noqa: E402
 from katexify import katexify  # noqa: E402
+from plotly_embed import MIME as PLOTLY, figure_div, inject as inject_plotly  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_BULLETS, MAX_CHARS, MAX_CODE, MAX_OUT = 6, 330, 26, 14
@@ -180,6 +181,8 @@ def figure_html(cell) -> tuple[str, str]:
     """그림 셀의 출력을 (슬라이드에 넣을 HTML, 발표자 노트)로 돌려줍니다."""
     for o in cell.get("outputs", []):
         d = o.get("data", {})
+        if PLOTLY in d:                                   # Plotly 대화형 그림
+            return f'<div class="plotfig">{figure_div(d[PLOTLY])}</div>', ""
         if "text/html" in d:
             h = d["text/html"]
             h = "".join(h) if isinstance(h, list) else h
@@ -223,6 +226,8 @@ def code_output(cell, limit=MAX_OUT) -> tuple[str, str]:
         d = o.get("data", {})
         if o.get("output_type") == "stream":
             texts.append(carriage(ANSI.sub("", o.get("text", ""))))   # 터미널 색 코드는 지웁니다
+        elif PLOTLY in d:
+            img += f'<div class="plotfig">{figure_div(d[PLOTLY])}</div>'
         elif "image/png" in d:
             img = f'<img class="png" alt="" src="data:image/png;base64,{d["image/png"]}">'
         elif "text/html" in d and 'class="dataframe"' in "".join(d["text/html"]):     # pandas 표는 표 그대로
@@ -608,14 +613,14 @@ code{font-family:'JetBrains Mono',Consolas,monospace;font-size:.88em;background:
 .fa-play.fa-flip-horizontal:before{content:"◀"}.figbox img{max-width:100%;height:auto}.figbox>.png{display:block;margin:0 auto}.fig-host>img.png,.out img.png{width:auto;max-width:100%;max-height:100%;object-fit:contain}
 .codewrap{flex:1;min-height:0;display:flex;gap:22px;align-items:flex-start}.codewrap>*{max-height:100%}.codewrap.two>pre.code{flex:1.45}.resultwrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}.resultwrap>.out{flex:none;max-width:100%;max-height:100%;padding:44px 36px 28px}.out.big pre{font-size:24px;line-height:1.6}
 pre.code.sh .gp{color:#7FD1FF;font-weight:700}pre.code.sh .nb{color:#FFE27A;font-weight:700}
-.codewrap.stack{flex-direction:column;align-items:stretch;gap:14px}.codewrap.stack>pre.code{flex:0 0 auto;max-height:62%}.codewrap.stack>.out{flex:0 1 auto;min-height:0;width:100%}
+.codewrap.stack{flex-direction:column;align-items:stretch;gap:14px}.codewrap.stack>pre.code{flex:0 0 auto;max-height:62%}.codewrap.stack>.out{flex:0 1 auto;min-height:0;width:100%}.codewrap.stack>.out:has(img.png){flex:1 1 0}
 pre{margin:0;position:relative}
 .code{flex:1;min-width:0;background:var(--code-bg);color:var(--code-fg);border-radius:14px;padding:38px 24px 20px;font:400 19px/1.62 'JetBrains Mono',Consolas,monospace;white-space:pre-wrap;overflow:hidden;overflow-wrap:anywhere;border-left:5px solid var(--yellow)}
 .code.sm{font-size:16px}.code.xs{font-size:13.5px;line-height:1.5}
 .lb{position:absolute;top:10px;left:24px;font:700 11px 'Noto Sans KR',sans-serif;letter-spacing:2px;color:var(--yellow);text-transform:uppercase}
 .out{flex:1;min-width:0;background:var(--bg-soft);border:1px solid var(--line);border-radius:14px;padding:38px 20px 18px;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px}
 /* 결과에 그림이 있으면 결과 칸을 코드 칸 높이까지 늘리고, 그림은 글자 결과 아래 남는 자리에 맞춰 줄입니다 */
-.codewrap>.out:has(img.png){align-self:stretch}.dfout{overflow:hidden;flex:none}.dfout+.dfout{margin-top:8px}.dfout table{border-collapse:collapse;font:15px/1.35 "JetBrains Mono",ui-monospace,monospace;color:var(--ink)}.dfout th,.dfout td{padding:4px 10px;text-align:right;border-bottom:1px solid var(--line2);white-space:nowrap}.dfout thead th{color:var(--navy);font-weight:700;border-bottom:2px solid var(--line);background:var(--tint)}.dfout tbody th{color:var(--soft);font-weight:600;text-align:left}.dfout tbody tr:nth-child(even) td{background:#F8FAFF}.out.big .dfout table{font-size:18px}.resultwrap>.out:has(>img.png){width:100%;height:100%}.resultwrap>.out>img.png{object-position:center}.out img.png{flex:1 1 0;min-height:0;width:100%;max-height:none;object-fit:contain;object-position:center top}.out>pre{flex:none}
+.codewrap>.out:has(img.png){align-self:stretch}.plotfig{width:100%;min-width:0}.codewrap>.out:has(.plotfig){align-self:stretch;flex:1.3}.dfout{overflow:hidden;flex:none}.dfout+.dfout{margin-top:8px}.dfout table{border-collapse:collapse;font:15px/1.35 "JetBrains Mono",ui-monospace,monospace;color:var(--ink)}.dfout th,.dfout td{padding:4px 10px;text-align:right;border-bottom:1px solid var(--line2);white-space:nowrap}.dfout thead th{color:var(--navy);font-weight:700;border-bottom:2px solid var(--line);background:var(--tint)}.dfout tbody th{color:var(--soft);font-weight:600;text-align:left}.dfout tbody tr:nth-child(even) td{background:#F8FAFF}.out.big .dfout table{font-size:18px}.resultwrap>.out:has(>img.png){width:100%;height:100%}.resultwrap>.out>img.png{object-position:center}.out img.png{flex:1 1 0;min-height:0;width:100%;max-height:none;object-fit:contain;object-position:center top}.out>pre{flex:none}
 .out .lb{color:var(--purple)}.out pre{font:400 16px/1.55 'JetBrains Mono',Consolas,monospace;white-space:pre;overflow:hidden;color:var(--ink)}
 .code .k,.code .kn,.code .kc,.code .kd,.code .ow{color:#7FB0FF;font-weight:600}.code .s,.code .s1,.code .s2,.code .sa,.code .si,.code .se{color:#FFD666}
 .code .sd{color:#B9C3DA}.code .c,.code .c1,.code .cm,.code .ch{color:#8B97B5;font-style:italic}.code .mi,.code .mf,.code .mh{color:#D3A6FF}
@@ -726,6 +731,12 @@ function shrink(s){
       var box=w.closest('.sb')||w,ob=o.closest('.out')||o;function past(){if(ob.querySelector('img.png'))return false;return ob.getBoundingClientRect().bottom>box.getBoundingClientRect().bottom+1}
       while(past()&&fs>12){fs-=.5;o.style.fontSize=fs+'px'}
       if(wideOut(o))o.style.whiteSpace='pre-wrap'}});
+  /* 그림 결과: 옆에 두면 작게 보이는 가로로 긴 그림은, 코드를 14px 이상으로 지킬 수 있을 때 코드 아래(전체 폭)로 옮깁니다 */
+  [].forEach.call(s.querySelectorAll('.codewrap.two'),function(w){var im=w.querySelector('.out img.png'),c=w.querySelector('pre.code');
+    if(!im||!c||w.querySelector('.out pre')||w.classList.contains('stack')||!im.naturalWidth)return;
+    function area(){var r=im.getBoundingClientRect(),a=im.naturalWidth/im.naturalHeight,h=Math.min(r.height,r.width/a);return h*h*a}
+    var a0=area();w.classList.add('stack');c.style.fontSize='';fitH(c,c,14);
+    if(c.scrollHeight>c.clientHeight+1||area()<a0*1.2){w.classList.remove('stack');c.style.fontSize=''}});
   /* pandas 표: 결과 칸보다 넓으면 코드 아래(전체 폭)로 옮기고, 그래도 넘치면 표 글자를 12px까지 줄입니다 */
   [].forEach.call(s.querySelectorAll('.codewrap'),function(w){var d=w.querySelectorAll('.dfout table'),o=w.querySelector('.out');if(!d.length||!o)return;
     function wide(){return [].some.call(d,function(t){return t.scrollWidth>o.clientWidth-30})}
@@ -772,7 +783,7 @@ var FL=0;function flick(s){clearInterval(FL);var T=s.querySelectorAll('.s-dg tex
   FL=setInterval(function(){for(var k=0;k<14;k++){var t=T[Math.floor(Math.random()*T.length)];t.textContent=t.textContent==='0'?'1':'0';
     var q=Math.random();t.setAttribute('class',q<.07?'k1':q<.11?'k2':q<.135?'k3':'')}},150)}
 function go(n){n=Math.max(0,Math.min(N-1,n));if(n===cur)return;
-  if(cur>=0){S[cur].classList.remove('active');unmount(S[cur])}cur=n;S[cur].classList.add('active');mount(S[cur]);shrink(S[cur]);flick(S[cur]);
+  if(cur>=0){S[cur].classList.remove('active');unmount(S[cur])}cur=n;S[cur].classList.add('active');mount(S[cur]);shrink(S[cur]);[].forEach.call(S[cur].querySelectorAll('.plotly-fig'),function(d){if(window.Plotly&&d._fullLayout)Plotly.Plots.resize(d)});flick(S[cur]);
   document.getElementById('stat').innerHTML='<b>'+(n+1)+'</b> / '+N;document.getElementById('bar').style.width=((n+1)/N*100)+'%';
   var nt=document.getElementById('notes');nt.innerHTML='<h4>발표자 노트 · '+(n+1)+'</h4>';nt.appendChild(document.createTextNode(NOTES[n]||'(노트 없음)'));
   try{history.replaceState(null,'','#s'+(n+1))}catch(e){}
@@ -980,7 +991,7 @@ def build(nb_path: Path, out: Path, run: bool = True, pdf: bool = False) -> Path
     script = load_script(nb_path.parent / "script.md")
     if script and max(script) != len(deck.slides):
         print(f"주의: 스크립트는 {max(script)}장, 덱은 {len(deck.slides)}장입니다. 번호가 맞는지 확인하세요.")
-    out.write_text(katexify(inline_images(render(deck, ep, title, script))), encoding="utf-8")
+    out.write_text(inject_plotly(katexify(inline_images(render(deck, ep, title, script)))), encoding="utf-8")
     print(f"만들었습니다: {out} (슬라이드 {len(deck.slides)}장, {out.stat().st_size // 1024} KB)")
     if pdf:
         print(f"만들었습니다: {to_pdf(out)}")

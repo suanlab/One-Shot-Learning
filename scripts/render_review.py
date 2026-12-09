@@ -19,6 +19,7 @@ import sys as _sys
 _sys.path.insert(0, str(Path(__file__).resolve().parent))
 from inline_images import inline_images  # noqa: E402
 from katexify import katexify  # noqa: E402
+from plotly_embed import convert_outputs, inject as inject_plotly  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -60,6 +61,7 @@ def main() -> None:
     for cell in nb.cells:
         if cell.cell_type == "markdown":
             cell.source = svm.TEX_RE.sub(keep, cell.source)
+    convert_outputs(nb)                     # Plotly 그림 → HTML (엔진은 아래에서 한 번만 넣음)
     body, _ = HTMLExporter(config=c).from_notebook_node(nb)
     body = re.sub(r"SVTEXMARK(\d{4})X", lambda m: maths[int(m.group(1))], body)
 
@@ -74,7 +76,7 @@ def main() -> None:
     out = Path(a.output) if a.output else ROOT / "review" / f"{path.parent.name}.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     body = re.sub(r'<script[^>]*mathjax[^>]*>\s*</script>', "", body, flags=re.I)   # 수식은 KaTeX로 미리 그림 (CDN 없음)
-    out.write_text(katexify(inline_images(body)), encoding="utf-8")
+    out.write_text(inject_plotly(katexify(inline_images(body))), encoding="utf-8")
     print(f"만들었습니다: {out} ({out.stat().st_size / 1e6:.1f} MB)")
 
 
