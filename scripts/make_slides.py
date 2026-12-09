@@ -365,7 +365,7 @@ class Deck:
     def toc(self, chapters):
         rows = "".join(f'<li><em>{k + 1:02d}</em><span>{html.escape(t)}</span></li>' for k, t in enumerate(chapters))
         self.add("c", header("목차", f"챕터 {len(chapters)}개 · 처음부터 끝까지 한 편에") +
-                 f'<div class="sb"><ol class="toc">{rows}</ol></div>', title="목차")
+                 f'<div class="sb"><ol class="toc{" long" if len(chapters) > 16 else ""}">{rows}</ol></div>', title="목차")
 
     def goals(self, intro):
         cards = []
@@ -599,6 +599,7 @@ code{font-family:'JetBrains Mono',Consolas,monospace;font-size:.88em;background:
 .toc{list-style:none;margin:0;padding:0;columns:2;column-gap:40px}
 .toc li{break-inside:avoid;display:flex;gap:16px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line2);font-size:22px;font-weight:600}
 .toc em{font-style:normal;font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--sky);font-size:18px}
+.toc.long{columns:3;column-gap:28px}.toc.long li{padding:7px 0;font-size:18px;gap:10px}.toc.long em{font-size:15px}
 .cards{display:grid;gap:22px}.c1{grid-template-columns:1fr}.c2{grid-template-columns:1fr 1fr}
 /* 카드형 블록(sv.block의 cards)은 제목 아래 남는 높이의 가운데에 둡니다. 뒤에 강조 상자가 있으면 그 상자는 맨 아래로 */
 .s-raw .s-bd>.s-cds{margin-block:auto}
