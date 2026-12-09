@@ -1,0 +1,12 @@
+[project]
+name = "clean-lab"
+version = "2027.1.0"
+description = "데이터 전처리 · EDA 한번에 끝내기 실습: 지저분한 중고차 매물 데이터 정리 · 검사 · 학습 준비"
+requires-python = ">=3.10"
+dependencies = ["pandas>=2.2", "numpy>=1.26", "matplotlib>=3.8", "scikit-learn>=1.4"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
