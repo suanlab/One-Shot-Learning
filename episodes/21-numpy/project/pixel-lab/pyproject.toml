@@ -1,0 +1,12 @@
+[project]
+name = "pixel-lab"
+version = "2027.1.0"
+description = "NumPy 한번에 끝내기 실습: 사진을 배열로 다루는 이미지 편집기"
+requires-python = ">=3.10"
+dependencies = ["numpy>=2.0", "matplotlib>=3.8"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
