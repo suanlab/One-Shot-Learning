@@ -28,7 +28,7 @@ def figure_div(spec: dict) -> str:
 
 def plotly_js() -> str:
     import plotly
-    return (Path(plotly.__file__).parent / "package_data" / "plotly.min.js").read_text(encoding="utf-8")
+    return (Path(plotly.__file__).parent / "package_data" / "plotly.min.js").read_text(encoding="utf-8").replace("\ufffd", "\\uFFFD")  # 정규식 안의 글자 그대로 U+FFFD를 이스케이프로
 
 
 def inject(html: str) -> str:
