@@ -1,0 +1,13 @@
+[project]
+name = "scrape-lab"
+version = "2027.1.0"
+description = "웹 데이터 수집 한번에 끝내기 실습: 연습 서점 「수안책방」에서 예의 바르게 모으고 책값 변화를 감시하기"
+requires-python = ">=3.10"
+dependencies = ["requests>=2.31", "beautifulsoup4>=4.12", "lxml>=5.0", "pandas>=2.2"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+browser = ["playwright>=1.45"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

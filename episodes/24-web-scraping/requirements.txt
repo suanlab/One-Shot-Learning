@@ -1,0 +1,8 @@
+# 이 편에서 쓰는 패키지 (녹화 시점 버전으로 고정)
+requests>=2.31
+beautifulsoup4>=4.12
+lxml>=5.0
+pandas>=2.2
+pytest>=8.0
+# 선택: 자바스크립트 페이지 (브라우저 내려받기 필요: playwright install chromium)
+playwright>=1.45
