@@ -1,0 +1,12 @@
+[project]
+name = "cafe-report"
+version = "2027.1.0"
+description = "pandas 한번에 끝내기 실습: 카페 주문 기록을 정제하고 분석해 매출 리포트 만들기"
+requires-python = ">=3.10"
+dependencies = ["pandas>=2.2", "numpy>=2.0", "matplotlib>=3.8"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

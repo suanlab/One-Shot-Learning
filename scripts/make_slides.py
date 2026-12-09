@@ -225,6 +225,11 @@ def code_output(cell, limit=MAX_OUT) -> tuple[str, str]:
             texts.append(carriage(ANSI.sub("", o.get("text", ""))))   # 터미널 색 코드는 지웁니다
         elif "image/png" in d:
             img = f'<img class="png" alt="" src="data:image/png;base64,{d["image/png"]}">'
+        elif "text/html" in d and 'class="dataframe"' in "".join(d["text/html"]):     # pandas 표는 표 그대로
+            h = "".join(d["text/html"])
+            h = re.sub(r"<style.*?</style>", "", h, flags=re.S)
+            h = re.sub(r'\s(border|style)="[^"]*"', "", h)
+            img += f'<div class="dfout">{h}</div>'
         elif "text/plain" in d and "text/html" not in d:
             texts.append(d["text/plain"])
         elif o.get("output_type") == "error":
@@ -605,12 +610,12 @@ code{font-family:'JetBrains Mono',Consolas,monospace;font-size:.88em;background:
 pre.code.sh .gp{color:#7FD1FF;font-weight:700}pre.code.sh .nb{color:#FFE27A;font-weight:700}
 .codewrap.stack{flex-direction:column;align-items:stretch;gap:14px}.codewrap.stack>pre.code{flex:0 0 auto;max-height:62%}.codewrap.stack>.out{flex:0 1 auto;min-height:0;width:100%}
 pre{margin:0;position:relative}
-.code{flex:1;min-width:0;background:var(--code-bg);color:var(--code-fg);border-radius:14px;padding:38px 24px 20px;font:400 19px/1.62 'JetBrains Mono',Consolas,monospace;white-space:pre-wrap;overflow:hidden;border-left:5px solid var(--yellow)}
+.code{flex:1;min-width:0;background:var(--code-bg);color:var(--code-fg);border-radius:14px;padding:38px 24px 20px;font:400 19px/1.62 'JetBrains Mono',Consolas,monospace;white-space:pre-wrap;overflow:hidden;overflow-wrap:anywhere;border-left:5px solid var(--yellow)}
 .code.sm{font-size:16px}.code.xs{font-size:13.5px;line-height:1.5}
 .lb{position:absolute;top:10px;left:24px;font:700 11px 'Noto Sans KR',sans-serif;letter-spacing:2px;color:var(--yellow);text-transform:uppercase}
 .out{flex:1;min-width:0;background:var(--bg-soft);border:1px solid var(--line);border-radius:14px;padding:38px 20px 18px;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px}
 /* 결과에 그림이 있으면 결과 칸을 코드 칸 높이까지 늘리고, 그림은 글자 결과 아래 남는 자리에 맞춰 줄입니다 */
-.codewrap>.out:has(img.png){align-self:stretch}.resultwrap>.out:has(>img.png){width:100%;height:100%}.resultwrap>.out>img.png{object-position:center}.out img.png{flex:1 1 0;min-height:0;width:100%;max-height:none;object-fit:contain;object-position:center top}.out>pre{flex:none}
+.codewrap>.out:has(img.png){align-self:stretch}.dfout{overflow:hidden;flex:none}.dfout+.dfout{margin-top:8px}.dfout table{border-collapse:collapse;font:15px/1.35 "JetBrains Mono",ui-monospace,monospace;color:var(--ink)}.dfout th,.dfout td{padding:4px 10px;text-align:right;border-bottom:1px solid var(--line2);white-space:nowrap}.dfout thead th{color:var(--navy);font-weight:700;border-bottom:2px solid var(--line);background:var(--tint)}.dfout tbody th{color:var(--soft);font-weight:600;text-align:left}.dfout tbody tr:nth-child(even) td{background:#F8FAFF}.out.big .dfout table{font-size:18px}.resultwrap>.out:has(>img.png){width:100%;height:100%}.resultwrap>.out>img.png{object-position:center}.out img.png{flex:1 1 0;min-height:0;width:100%;max-height:none;object-fit:contain;object-position:center top}.out>pre{flex:none}
 .out .lb{color:var(--purple)}.out pre{font:400 16px/1.55 'JetBrains Mono',Consolas,monospace;white-space:pre;overflow:hidden;color:var(--ink)}
 .code .k,.code .kn,.code .kc,.code .kd,.code .ow{color:#7FB0FF;font-weight:600}.code .s,.code .s1,.code .s2,.code .sa,.code .si,.code .se{color:#FFD666}
 .code .sd{color:#B9C3DA}.code .c,.code .c1,.code .cm,.code .ch{color:#8B97B5;font-style:italic}.code .mi,.code .mf,.code .mh{color:#D3A6FF}
@@ -721,6 +726,13 @@ function shrink(s){
       var box=w.closest('.sb')||w,ob=o.closest('.out')||o;function past(){if(ob.querySelector('img.png'))return false;return ob.getBoundingClientRect().bottom>box.getBoundingClientRect().bottom+1}
       while(past()&&fs>12){fs-=.5;o.style.fontSize=fs+'px'}
       if(wideOut(o))o.style.whiteSpace='pre-wrap'}});
+  /* pandas 표: 결과 칸보다 넓으면 코드 아래(전체 폭)로 옮기고, 그래도 넘치면 표 글자를 12px까지 줄입니다 */
+  [].forEach.call(s.querySelectorAll('.codewrap'),function(w){var d=w.querySelectorAll('.dfout table'),o=w.querySelector('.out');if(!d.length||!o)return;
+    function wide(){return [].some.call(d,function(t){return t.scrollWidth>o.clientWidth-30})}
+    function low(){var b=o.getBoundingClientRect().bottom;return [].some.call(d,function(t){return t.getBoundingClientRect().bottom>b-8})}
+    if(wide()&&w.classList.contains('two')&&!w.classList.contains('stack')){w.classList.add('stack');var c=w.querySelector('pre.code');
+      if(c){fitH(c,c,14);if(c.scrollHeight>c.clientHeight+1){w.classList.remove('stack');c.style.fontSize=''}}}
+    var fs=15;while((wide()||low())&&fs>12){fs-=.5;[].forEach.call(d,function(t){t.style.fontSize=fs+'px'})}});
   [].forEach.call(s.querySelectorAll('.resultwrap .out pre'),function(o){var fs=fsz(o);while(wideOut(o)&&fs>14){fs-=.5;o.style.fontSize=fs+'px'}if(wideOut(o))o.style.whiteSpace='pre-wrap'});
   [].forEach.call(s.querySelectorAll('pre.code'),function(e){fitH(e,e,10.5)});
   /* 블록 슬라이드의 코드가 길면 아래 진행 막대에 닿지 않을 때까지 글자를 줄입니다 (12px까지) */
