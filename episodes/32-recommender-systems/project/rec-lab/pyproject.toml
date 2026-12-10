@@ -1,0 +1,12 @@
+[project]
+name = "rec-lab"
+version = "2027.1.0"
+description = "추천 시스템 한번에 끝내기 실습: 가상 영화 시청 기록으로 추천"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.4", "numpy>=1.26", "pandas>=2.2", "scipy>=1.11", "matplotlib>=3.8", "scikit-learn>=1.6", "lightgbm>=4.0"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
