@@ -1,0 +1,12 @@
+[project]
+name = "vision-lab"
+version = "2027.1.0"
+description = "컴퓨터 비전 한번에 끝내기 실습: 가상 도형 이미지 분류 · 검출"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.4", "numpy>=1.26", "matplotlib>=3.8", "opencv-python>=4.9", "scikit-learn>=1.6"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
