@@ -1,0 +1,12 @@
+[project]
+name = "ops-lab"
+version = "2027.1.0"
+description = "MLOps 한번에 끝내기 실습: 가상 고객 이탈 모델을 MLflow로 기록 · 등록, Optuna로 탐색, 드리프트 감시와 재학습"
+requires-python = ">=3.10"
+dependencies = ["scikit-learn>=1.5", "pandas>=2.2", "numpy>=1.26", "scipy>=1.13", "mlflow>=3.0", "optuna>=4.0", "matplotlib>=3.8"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

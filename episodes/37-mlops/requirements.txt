@@ -1,0 +1,9 @@
+# 이 편에서 쓰는 패키지 (녹화 시점 버전으로 고정)
+scikit-learn>=1.5
+numpy>=1.26
+pandas>=2.2
+scipy>=1.13
+mlflow>=3.0
+optuna>=4.0
+matplotlib>=3.8
+pytest>=8.0
