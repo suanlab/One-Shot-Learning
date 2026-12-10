@@ -1,0 +1,12 @@
+[project]
+name = "gen-lab"
+version = "2027.1.0"
+description = "생성 모델 한번에 끝내기 실습: 가상 도형 그림으로 VAE · 조건부 확산 모델"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.4", "numpy>=1.26", "scipy>=1.11", "matplotlib>=3.8", "scikit-learn>=1.6"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
