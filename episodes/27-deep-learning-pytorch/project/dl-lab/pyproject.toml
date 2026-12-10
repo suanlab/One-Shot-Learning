@@ -1,0 +1,12 @@
+[project]
+name = "dl-lab"
+version = "2027.1.0"
+description = "딥러닝 · PyTorch 한번에 끝내기 실습: 손글씨 숫자 분류기와 중고차 값 예측 신경망"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.4", "pandas>=2.2", "numpy>=1.26", "matplotlib>=3.8", "scikit-learn>=1.6"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
