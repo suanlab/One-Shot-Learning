@@ -1,0 +1,12 @@
+[project]
+name = "audio-lab"
+version = "2027.1.0"
+description = "음성 · 오디오 한번에 끝내기 실습: 가상 소리 분류 · 모음 받아쓰기(CTC) · 작은 TTS"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.4", "numpy>=1.26", "scipy>=1.11", "matplotlib>=3.8", "scikit-learn>=1.6"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
