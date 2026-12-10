@@ -777,9 +777,13 @@ def pipeline(stages, *, title: str | None = None, per_row: int = 6, numbered: bo
     """단계가 차례로 이어지는 흐름을 점이 따라가며 보여 줍니다.
 
     stages: [{"title": 이름, "sub": 짧은 부제(선택), "desc": 아래에 보일 설명, "icon": 아이콘 이름(선택, sv.ICONS)}]
-    한 줄에 per_row개까지 놓고, 화면이 좁으면 알아서 줄을 바꿉니다. 긴 이름은 글자를 줄이거나 두 줄로 씁니다.
+    한 줄에 per_row개(최대 5개)까지 놓고, 넘치면 줄마다 개수를 고르게 나누며, 화면이 좁으면 알아서 줄을 바꿉니다. 긴 이름은 글자를 줄이거나 두 줄로 씁니다.
     """
     stages = [_norm(s) for s in stages]
+    per_row = min(int(per_row), 5)                      # 한 줄에 최대 5개: 넘으면 줄을 고르게 나눔 (6 → 3 + 3, 7 → 4 + 3)
+    if len(stages) > per_row:
+        rows = -(-len(stages) // per_row)
+        per_row = -(-len(stages) // rows)
     for s in stages:   # icon="이름" → 그림 조각
         if s.get("icon"):
             s["ic"] = _icon(s.pop("icon"))

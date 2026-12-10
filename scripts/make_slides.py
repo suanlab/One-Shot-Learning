@@ -365,7 +365,7 @@ class Deck:
     def toc(self, chapters):
         rows = "".join(f'<li><em>{k + 1:02d}</em><span>{html.escape(t)}</span></li>' for k, t in enumerate(chapters))
         self.add("c", header("목차", f"챕터 {len(chapters)}개 · 처음부터 끝까지 한 편에") +
-                 f'<div class="sb"><ol class="toc{" long" if len(chapters) > 16 else ""}">{rows}</ol></div>', title="목차")
+                 f'<div class="sb"><ol class="toc{" long" if len(chapters) > 12 else ""}">{rows}</ol></div>', title="목차")
 
     def goals(self, intro):
         cards = []
@@ -375,7 +375,7 @@ class Deck:
                              + ul([(0, t) for _, t in intro[key][0]]) + "</div></div>")
         if cards:
             self.add("c", header("이 강의에서 만들 것과 학습 목표") +
-                     f'<div class="sb"><div class="cards c{len(cards)}">{"".join(cards)}</div></div>', title="학습 목표")
+                     f'<div class="sb"><div class="cards c1 goals">{"".join(cards)}</div></div>', title="학습 목표")
 
     def section(self, title, sub, n=None, note=""):
         """n: 챕터 번호(정수) 또는 「오프닝」 같은 이름. 노트북의 <!-- chapter --> 표시를 그대로 씁니다."""
@@ -600,7 +600,7 @@ code{font-family:'JetBrains Mono',Consolas,monospace;font-size:.88em;background:
 .toc li{break-inside:avoid;display:flex;gap:16px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line2);font-size:22px;font-weight:600}
 .toc em{font-style:normal;font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--sky);font-size:18px}
 .toc.long{columns:3;column-gap:28px}.toc.long li{padding:7px 0;font-size:18px;gap:10px}.toc.long em{font-size:15px}
-.cards{display:grid;gap:22px}.c1{grid-template-columns:1fr}.c2{grid-template-columns:1fr 1fr}
+.cards{display:grid;gap:22px}.cards.goals{gap:14px}.cards.goals .card .ch{padding:9px 20px}.cards.goals .cb{padding-top:10px;padding-bottom:10px}.cards.goals .pts{gap:2px}.cards.goals .card .pts li{padding:3px 12px 3px 30px;margin:0;line-height:1.42}.cards.goals .card .pts li::before{top:14px}.c1{grid-template-columns:1fr}.c2{grid-template-columns:1fr 1fr}
 /* 카드형 블록(sv.block의 cards)은 제목 아래 남는 높이의 가운데에 둡니다. 뒤에 강조 상자가 있으면 그 상자는 맨 아래로 */
 .s-raw .s-bd>.s-cds{margin-block:auto}
 .card{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
