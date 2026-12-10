@@ -1,0 +1,12 @@
+[project]
+name = "mm-lab"
+version = "2027.1.0"
+description = "멀티모달 한번에 끝내기 실습: 색 도형 그림과 한국어 설명으로 CLIP · 제로샷 · VQA · 캡셔닝 · 글→그림"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.4", "numpy>=1.26", "matplotlib>=3.8"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
