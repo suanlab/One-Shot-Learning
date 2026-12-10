@@ -1,0 +1,12 @@
+[project]
+name = "llm-lab"
+version = "2027.1.0"
+description = "LLM 한번에 끝내기 실습: 가상 세계의 글로 BPE · 작은 GPT · 사전 학습 · 지시 따르기 · DPO를 처음부터"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.4", "numpy>=1.26", "matplotlib>=3.8"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
