@@ -1,0 +1,12 @@
+[project]
+name = "rl-lab"
+version = "2027.1.0"
+description = "강화 학습 한번에 끝내기 실습: 격자 세계와 카트폴로 가치 반복 · Q-러닝 · DQN · PPO · RLHF"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.4", "numpy>=1.26", "gymnasium>=1.0", "matplotlib>=3.8"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
