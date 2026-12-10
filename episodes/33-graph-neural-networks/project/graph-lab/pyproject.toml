@@ -1,0 +1,12 @@
+[project]
+name = "graph-lab"
+version = "2027.1.0"
+description = "그래프 신경망 한번에 끝내기 실습: 가상 논문 인용망으로 GCN · GAT · 링크 예측"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.4", "numpy>=1.26", "pandas>=2.2", "scipy>=1.11", "matplotlib>=3.8", "scikit-learn>=1.6"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
