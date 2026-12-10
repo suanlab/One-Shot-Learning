@@ -24,8 +24,8 @@ def test_split_has_no_overlap(data):
 
 def test_models_beat_baseline(data):
     Xtr, _, ytr, _ = data
-    r = compare(Xtr, ytr, names=["평균으로 찍기", "선형 회귀", "부스팅", "XGBoost", "LightGBM"], folds=3)
-    for m in ("부스팅", "XGBoost", "LightGBM"):
+    r = compare(Xtr, ytr, names=["평균으로 찍기", "선형 회귀", "부스팅", "XGBoost", "LightGBM", "CatBoost"], folds=3)
+    for m in ("부스팅", "XGBoost", "LightGBM", "CatBoost"):
         assert r.loc[m, "MAE"] < r.loc["선형 회귀", "MAE"] < r.loc["평균으로 찍기", "MAE"]
         assert r.loc[m, "R2"] > .9
 

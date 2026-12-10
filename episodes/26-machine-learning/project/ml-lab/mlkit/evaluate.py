@@ -32,16 +32,27 @@ def compare(X, y, names=None, folds: int = 5) -> pd.DataFrame:
     return pd.DataFrame(rows).set_index("모델").round(3).sort_values("MAE")
 
 
-def tune(X, y, n_iter: int = 12, seed: int = 26):
-    """LightGBM의 하이퍼파라미터를 무작위 탐색 (학습 데이터 안의 교차 검증으로)"""
-    space = {
+SPACES = {
+    "CatBoost": {
+        "regressor__model__learning_rate": [.03, .05, .08, .12],
+        "regressor__model__iterations": [500, 800, 1200],
+        "regressor__model__depth": [4, 5, 6, 8],
+        "regressor__model__l2_leaf_reg": [1, 3, 5, 10],
+    },
+    "LightGBM": {
         "regressor__model__learning_rate": [.02, .03, .05, .08],
         "regressor__model__n_estimators": [300, 600, 900],
         "regressor__model__num_leaves": [7, 15, 31, 63],
         "regressor__model__min_child_samples": [5, 10, 20, 40],
         "regressor__model__reg_lambda": [0, .1, 1.0, 5.0],
-    }
-    search = RandomizedSearchCV(make_model("LightGBM", n_jobs=1), space, n_iter=n_iter, cv=KFold(5, shuffle=True, random_state=seed),
+    },
+}
+
+
+def tune(X, y, name: str = "CatBoost", n_iter: int = 12, seed: int = 26):
+    """비교에서 가장 좋았던 모델(기본: CatBoost)의 하이퍼파라미터를 무작위 탐색 (학습 데이터 안의 교차 검증으로)"""
+    search = RandomizedSearchCV(make_model(name, n_jobs=1), SPACES[name], n_iter=n_iter,
+                                cv=KFold(5, shuffle=True, random_state=seed),
                                 scoring="neg_mean_absolute_error", random_state=seed, n_jobs=-1)
     search.fit(X, y)
     return search
