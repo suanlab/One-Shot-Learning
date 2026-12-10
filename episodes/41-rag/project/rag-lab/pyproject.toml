@@ -1,0 +1,12 @@
+[project]
+name = "rag-lab"
+version = "2027.1.0"
+description = "RAG 한번에 끝내기 실습: 문서 나누기 · BM25 · 임베딩 · 벡터 인덱스 · 하이브리드 · 다시 순위 · 작은 GPT 읽는 모델 · 근거 검증 · 평가"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.4", "numpy>=1.26"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
