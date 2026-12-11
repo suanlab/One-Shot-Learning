@@ -1,4 +1,4 @@
-"""PyTorch만으로 만든 작은 멀티모달 모델: 그림 인코더 · 글 인코더 · CLIP · 융합 VQA · 캡셔너 · 글 → 그림 디코더."""
+"""PyTorch만으로 만든 작은 멀티모달 모델: 그림 인코더 · 글 인코더 · CLIP · 융합 VQA · 캡셔너 · 시각 언어 모델 · 글 → 그림 디코더."""
 import math
 
 import torch
@@ -107,6 +107,46 @@ class Captioner(nn.Module):
             ids = torch.cat([ids, nxt], 1)
             if (ids == 2).any(1).all(): break
         return ids[:, 1:]
+
+
+class VLM(nn.Module):
+    """시각 언어 모델(LLaVA 축소판): 그림 인코더(CNN)의 8 × 8 특징 격자를 g × g로 묶어 「그림 토큰」을 만들고,
+    프로젝터(MLP)로 글 임베딩 공간에 옮긴 뒤 글 토큰 앞에 붙여 하나의 인과 트랜스포머가 읽음. grid=8 → 그림 토큰 64개 · 4 → 16개 · 2 → 4개 · 1 → 1개."""
+    def __init__(self, vocab, grid=4, d=128, L=16, layers=2, vision=None):
+        super().__init__()
+        self.n_img = grid * grid
+        self.enc = vision if vision is not None else ImageEncoder(d)     # LLaVA처럼 학습된 CLIP 그림 인코더를 가져와 얼려 둘 수 있음
+        if vision is not None:
+            for p in self.enc.parameters(): p.requires_grad_(False)
+        self.pool = nn.AdaptiveAvgPool2d(grid)
+        self.proj = nn.Sequential(nn.Linear(d, d), nn.GELU(), nn.Linear(d, d))   # 프로젝터: 그림 특징 → 글 토큰 공간
+        self.emb = nn.Embedding(vocab, d, padding_idx=0)
+        self.pos = nn.Parameter(torch.randn(1, self.n_img + L, d) * .02)
+        layer = nn.TransformerEncoderLayer(d, 4, d * 2, dropout=.1, batch_first=True, norm_first=True)
+        self.tf = nn.TransformerEncoder(layer, layers, enable_nested_tensor=False)
+        self.out = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, vocab))
+
+    def image_tokens(self, x):
+        f = self.enc.net(x)                                               # (B, d, 8, 8)
+        return self.proj(self.pool(f).flatten(2).transpose(1, 2))         # (B, g², d)
+
+    def forward(self, x, ids):
+        v = self.image_tokens(x)
+        h = torch.cat([v, self.emb(ids)], 1)
+        T = h.shape[1]
+        causal = torch.triu(torch.ones(T, T, dtype=torch.bool), 1)
+        h = self.tf(h + self.pos[:, :T], mask=causal)
+        return self.out(h[:, self.n_img:])                                # 글 자리의 다음 토큰 예측
+
+    @torch.no_grad()
+    def answer(self, x, prompt_ids, max_len=4):
+        """prompt_ids: (B, P) 「<s> 질문 답」까지 → 답 토큰들"""
+        self.eval()
+        ids = prompt_ids
+        for _ in range(max_len):
+            nxt = self(x, ids)[:, -1].argmax(-1, keepdim=True)
+            ids = torch.cat([ids, nxt], 1)
+        return ids[:, prompt_ids.shape[1]:]
 
 
 class TextToImage(nn.Module):

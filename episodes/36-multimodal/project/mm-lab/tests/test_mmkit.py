@@ -53,3 +53,20 @@ def test_clip_learns_color_quickly():
 def test_recall_at_k_identity():
     r = mk.recall_at_k(np.eye(10))
     assert all(np.isclose(v, 1.0) for v in r.values())
+
+
+def test_vlm_shapes_and_exist_question():
+    from scenes import exist_question
+    D = make_scenes(100, seed=3)
+    rng = np.random.default_rng(0)
+    for m in D["meta"][:30]:
+        q, a = exist_question(m, rng)
+        c, s = q.split()[:2]
+        assert a in ("예", "아니오") and q.endswith("있나 ?")
+    x = torch.rand(4, 3, 32, 32); t = torch.randint(3, 20, (4, 10))
+    for g, n in [(1, 1), (2, 4), (4, 16), (8, 64)]:
+        m = mk.VLM(31, grid=g, L=24)
+        assert m.n_img == n and m(x, t).shape == (4, 10, 31) and m.answer(x, t[:, :5], 2).shape == (4, 2)
+    clip = mk.CLIP(31)
+    m = mk.VLM(31, vision=clip.img)
+    assert not any(p.requires_grad for p in m.enc.parameters())

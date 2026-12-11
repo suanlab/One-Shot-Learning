@@ -102,3 +102,16 @@ class Vocab:
 
     def __len__(self):
         return len(self.itos)
+
+
+def exist_question(objs_meta, rng, p_yes=.5):
+    """「빨간 원 이 있나 ?」 → 「예」 · 「아니오」 (환각 실험용). p_yes: 정답이 「예」인 질문의 비율."""
+    have = {(c, s) for c, s, _, _ in objs_meta}
+    if rng.random() < p_yes:
+        c, s = sorted(have)[rng.integers(len(have))]; a = "예"
+    else:
+        while True:
+            c, s = int(rng.integers(5)), int(rng.integers(4))
+            if (c, s) not in have: break
+        a = "아니오"
+    return f"{CNAMES[c]} {SHAPES[s]} 이 있나 ?", a

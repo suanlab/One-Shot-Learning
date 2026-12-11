@@ -109,3 +109,21 @@ def train_t2i(model, Z, X, epochs=20, bs=128, lr=1e-3, seed=0):
     model.eval()
     hist["seconds"] = time.time() - t0
     return hist
+
+
+def train_vlm(model, X, S, A, epochs=6, bs=128, lr=1e-3, seed=0):
+    """S: (N, L) = <s> 질문 답 답… </s> · A: (N, L) 손실을 줄 자리(답 부분)만 True. 얼린 매개변수(가져온 그림 인코더)는 건너뜀."""
+    rng = np.random.default_rng(seed)
+    X, S, A = torch.as_tensor(X), torch.as_tensor(S), torch.as_tensor(A)
+    opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=lr, weight_decay=.01)
+    hist, t0 = dict(loss=[]), time.time()
+    for _ in range(epochs):
+        model.train()
+        for b in _batches(len(X), bs, rng):
+            logits = model(X[b], S[b, :-1])
+            y = S[b, 1:].masked_fill(~A[b, 1:], -100)
+            loss = F.cross_entropy(logits.reshape(-1, logits.shape[-1]), y.reshape(-1), ignore_index=-100)
+            opt.zero_grad(); loss.backward(); opt.step(); hist["loss"].append(loss.item())
+    model.eval()
+    hist["seconds"] = time.time() - t0
+    return hist
