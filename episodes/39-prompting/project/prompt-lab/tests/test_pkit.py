@@ -46,3 +46,13 @@ def test_vote_and_final():
     m = pk.GPT(len(tok), d=32, layers=1, heads=2, ctx=40).eval()
     best, cnt, outs = pk.vote(m, tok, "문제 abc>", n=3, temperature=0.0)
     assert cnt == 3 and len(outs) == 3
+
+
+def test_induction_tools():
+    import numpy as np
+    import pkit as pk
+    x, src, dst = pk.repeat_batch(np.random.default_rng(0), 8)
+    assert x.shape == (8, 80) and all((x[b, dst[b]:dst[b] + 16] == x[b, src[b]:src[b] + 16]).all() for b in range(8))
+    m = pk.AttnOnly(32, d=32, layers=2, ctx=80)
+    st = pk.induction_stats(m, x, src, dst, 16)
+    assert len(st["induction"]) == 2 and st["induction"][1].shape == (4,) and st["copy"] > 0
