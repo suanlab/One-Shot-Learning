@@ -41,3 +41,19 @@ def test_answer_and_judge_format():
     assert 0 < conf <= 1
     p = "".join(t for t, _ in ek.judge_item(np.random.default_rng(0)))
     assert p.endswith(("A;", "B;")) and "답A:" in p
+
+
+def test_watermark_and_dp():
+    import torch
+    import evalkit as ek
+    from main import TOK, CFG
+    torch.manual_seed(0)
+    m = ek.GPT(len(TOK), **{**CFG, "d": 32, "layers": 1})
+    V = len(TOK)
+    assert ek.green_mask(5, V).sum() == V // 2
+    out = ek.generate_wm(m, [1], n=40, delta=50.0, seed=0)          # δ가 아주 크면 거의 다 초록 토큰
+    z, frac = ek.wm_score([1] + out, V)
+    assert frac > .9 and z > 3
+    assert ek.auc([3, 4], [1, 2]) == 1.0 and ek.auc([1], [1]) == .5
+    h = ek.train_dp(m, TOK, ek.sampler(), steps=2, bs=4)
+    assert len(h["loss"]) == 0 and h["seconds"] > 0
