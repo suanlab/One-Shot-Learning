@@ -46,3 +46,14 @@ def test_quantize_levels():
     q = fk.quantize_tensor(w, 3)
     assert all(len(torch.unique(r)) <= 7 for r in q)              # 3비트: 행마다 -3 ~ 3 일곱 단계
     assert (q - w).abs().max() < w.abs().max()
+
+
+def test_sample_returns_letters():
+    import torch
+    import ftkit as fk
+    tok = fk.Chars()
+    m = fk.GPT(len(tok), d=32, layers=1, heads=2, ctx=32)
+    g = torch.Generator().manual_seed(0)
+    out = fk.sample(m, tok, "[지시: 다음] 문제 abc>", 1.0, g, max_new=6)
+    assert isinstance(out, str) and len(out) <= 6
+    assert fk.sample(m, tok, "[지시: 다음] 문제 abc>", 0) == fk.answer(m, tok, "[지시: 다음] 문제 abc>")

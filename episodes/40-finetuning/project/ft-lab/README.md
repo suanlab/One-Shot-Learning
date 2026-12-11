@@ -4,7 +4,7 @@
 
 ```bash
 uv sync --group dev
-uv run pytest -q                       # 과제 정답 · LoRA 시작 출력 · 합치기 · 양자화 (4개)
+uv run pytest -q                       # 과제 정답 · LoRA 시작 출력 · 합치기 · 양자화 · 샘플링 (5개)
 uv run main.py base                    # 기본 모델 사전 학습 → out/base.pt (CPU 1분 안팎)
 uv run main.py finetune 다음 full       # 전체 미세 조정 → out/다음-full.pt
 uv run main.py finetune 다음 lora 8     # LoRA 랭크 8 → out/다음-lora.pt (어댑터만)
