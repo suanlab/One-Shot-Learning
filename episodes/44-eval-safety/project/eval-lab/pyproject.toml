@@ -1,0 +1,12 @@
+[project]
+name = "eval-lab"
+version = "2027.1.0"
+description = "LLM 평가와 안전 한번에 끝내기 실습: 채점 · 통계 · 오염 · 보정 · 환각 · LLM 심판 · 편향 · 탈옥과 방어 · 레드팀"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.4", "numpy>=1.26"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
