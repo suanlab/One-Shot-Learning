@@ -3,5 +3,5 @@ from .bpe import BPE
 from .model import GPT
 from .generate import generate, pick, timed
 from .train import set_seed, count_params, pack, sft_batch, train
-from .align import dpo, answer_logp
+from .align import dpo, answer_logp, RewardModel, train_reward
 from .probe import seq_logp, choose

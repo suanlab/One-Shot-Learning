@@ -4,7 +4,7 @@
 
 ```bash
 uv sync --group dev
-uv run pytest -q                        # 토크나이저 왕복 · 인과 마스크 · KV 캐시 · 작은 학습 · 디코딩 (4개)
+uv run pytest -q                        # 토크나이저 왕복 · 인과 마스크 · KV 캐시 · 작은 학습 · 디코딩 · 보상 모델 (5개)
 uv run main.py data                     # 가상 세계 요약과 사전 학습 문서 예시
 uv run main.py tokenize 가결은 물결시에 산다.   # BPE로 자른 토큰과 번호
 uv run main.py pretrain                 # 사전 학습 → out/base.pt (CPU 40초 안팎)
@@ -20,7 +20,7 @@ uv run main.py sample 가결은 0.8         # 사전 학습 모델로 이어 쓰
 | `llmkit/model.py` | GPT: 토큰 · 위치 임베딩, 마스크 셀프 어텐션, 블록, KV 캐시 |
 | `llmkit/train.py` | 사전 학습(문서 묶기) · SFT(답 부분만 손실) |
 | `llmkit/generate.py` | 그리디 · 온도 · top-k · top-p 디코딩 |
-| `llmkit/align.py` | DPO (고른 답의 우도 항을 더하는 RPO 선택) |
+| `llmkit/align.py` | DPO (고른 답의 우도 항을 더하는 RPO 선택) · 보상 모델(브래들리-테리) |
 | `llmkit/probe.py` | 후보 문장의 로그 확률로 지식 확인 |
 | `main.py` | data · tokenize · pretrain · sft · ask · sample |
 

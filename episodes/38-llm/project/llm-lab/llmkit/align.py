@@ -42,3 +42,40 @@ def dpo(model, tok, triples, steps=200, beta=0.1, lr=5e-4, seed=0, nll=0.0):
     model.eval()
     hist["seconds"] = time.time() - t0
     return hist
+
+
+class RewardModel(torch.nn.Module):
+    """보상 모델: GPT 몸통 + 점수 하나. 「질문 + 답」의 마지막 토큰 상태 → 실수 하나 (클수록 좋은 답)."""
+    def __init__(self, gpt):
+        super().__init__()
+        self.gpt = copy.deepcopy(gpt)
+        self.score = torch.nn.Linear(self.gpt.ln.normalized_shape[0], 1)
+
+    def forward(self, ids):
+        g = self.gpt
+        x = g.tok(ids) + g.pos(torch.arange(ids.shape[1]))
+        for b in g.blocks: x = b(x)
+        return self.score(g.ln(x)[:, -1])[:, 0]
+
+    @torch.no_grad()
+    def reward(self, tok, prompt, answer):
+        self.eval()
+        return float(self(torch.tensor([tok.encode(prompt + " " + answer, bos=True, eos=True)])))
+
+
+def train_reward(rm, tok, triples, steps=300, lr=1e-4, bs=16, seed=0):
+    """triples: [(질문, 고른 답, 버린 답)]. 브래들리-테리 손실 −log σ(r(고른) − r(버린)). → 기록"""
+    opt = torch.optim.AdamW(rm.parameters(), lr=lr, weight_decay=.01)
+    rng = np.random.default_rng(seed)
+    hist, t0 = dict(loss=[], acc=[]), time.time()
+    for _ in range(steps):
+        rm.train()
+        idx = rng.choice(len(triples), min(bs, len(triples)), replace=False)
+        rc = torch.cat([rm(torch.tensor([tok.encode(triples[i][0] + " " + triples[i][1], bos=True, eos=True)])) for i in idx])
+        rr = torch.cat([rm(torch.tensor([tok.encode(triples[i][0] + " " + triples[i][2], bos=True, eos=True)])) for i in idx])
+        loss = -F.logsigmoid(rc - rr).mean()
+        opt.zero_grad(); loss.backward(); opt.step()
+        hist["loss"].append(loss.item()); hist["acc"].append(float((rc > rr).float().mean()))
+    rm.eval()
+    hist["seconds"] = time.time() - t0
+    return hist

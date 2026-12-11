@@ -47,3 +47,14 @@ def test_tiny_model_learns_and_decoding():
     assert lk.pick(p, 0) == 0
     g = torch.Generator().manual_seed(0)
     assert {lk.pick(p, 1.0, top_k=1, gen=g) for _ in range(20)} == {0}
+
+
+def test_reward_model_learns_a_preference():
+    import llmkit as lk
+    tok = lk.BPE().train(["가나 다라 마바", "가나 사아 자차"], 20)
+    lk.set_seed(0)
+    g = lk.GPT(len(tok), d=32, layers=1, heads=2, ctx=24)
+    rm = lk.RewardModel(g)
+    triples = [("가나", "다라", "사아"), ("가나", "마바", "자차")] * 4
+    h = lk.train_reward(rm, tok, triples, steps=40, lr=3e-3, bs=4)
+    assert h["acc"][-1] == 1.0 and rm.reward(tok, "가나", "다라") > rm.reward(tok, "가나", "사아")
