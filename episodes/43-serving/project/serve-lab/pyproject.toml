@@ -1,0 +1,12 @@
+[project]
+name = "serve-lab"
+version = "2027.1.0"
+description = "LLM 서빙 · 최적화 한번에 끝내기 실습: 작은 GPT로 KV 캐시 · 배치 · 연속 배치 · 양자화 · 투기적 디코딩 · 페이징 · 프롬프트 캐싱을 직접 재기"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.4", "numpy>=1.26"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
