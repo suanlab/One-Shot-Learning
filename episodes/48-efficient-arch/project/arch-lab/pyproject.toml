@@ -1,0 +1,9 @@
+[project]
+name = "arch-lab"
+version = "0.1.0"
+description = "효율적 아키텍처 비교 실험실 — 한번에 끝내기 #48"
+requires-python = ">=3.10"
+dependencies = ["torch", "numpy", "matplotlib"]
+
+[dependency-groups]
+dev = ["pytest"]
