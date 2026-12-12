@@ -603,6 +603,11 @@ code{font-family:'JetBrains Mono',Consolas,monospace;font-size:.88em;background:
 .cards{display:grid;gap:22px}.cards.goals{gap:14px}.cards.goals .card .ch{padding:9px 20px}.cards.goals .cb{padding-top:10px;padding-bottom:10px}.cards.goals .pts{gap:2px}.cards.goals .card .pts li{padding:3px 12px 3px 30px;margin:0;line-height:1.42}.cards.goals .card .pts li::before{top:14px}.c1{grid-template-columns:1fr}.c2{grid-template-columns:1fr 1fr}
 /* 카드형 블록(sv.block의 cards)은 제목 아래 남는 높이의 가운데에 둡니다. 뒤에 강조 상자가 있으면 그 상자는 맨 아래로 */
 .s-raw .s-bd>.s-cds{margin-block:auto}
+.deck>section .ss.tight .s-bd{gap:10px;margin-top:10px}.deck>section .ss.tight .s-pts{gap:4px}
+.deck>section .ss.tight .s-pts li{padding:6px 16px 6px 38px;line-height:1.42}.deck>section .ss.tight .s-pts li::before{top:20px}
+.deck>section .ss.tight .s-tbl th,.deck>section .ss.tight .s-tbl td{padding:7px 15px}
+.deck>section .ss.tighter .s-pts li{font-size:22px;padding:5px 16px 5px 38px}.deck>section .ss.tighter .s-pts li::before{top:18px}
+.deck>section .ss.tighter .s-tbl{font-size:18.5px}.deck>section .ss.tighter .s-tbl th,.deck>section .ss.tighter .s-tbl td{padding:5px 14px}
 .card{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
 .card .ch{color:#fff;font-weight:800;font-size:20px;padding:13px 20px;background:var(--navy)}.card.goal .ch{background:var(--purple)}
 .card .cb{padding:14px 16px}.card .pts li{font-size:19px;padding:6px 12px 6px 30px;background:none!important}.card .pts li::before{left:10px;top:17px}
@@ -716,6 +721,10 @@ function mount(s,final){[].forEach.call(s.querySelectorAll('.fig,.s-fig'),functi
   if(window.ResizeObserver)setTimeout(function(){if(!el.isConnected)return;new ResizeObserver(function(){guard()}).observe(el)},1600);
   if(final)setTimeout(function(){var a=step(s);if(a&&a.n)a.show(a.n-1,'jump')},120);})}
 function shrink(s){
+  /* 글머리 · 표 슬라이드가 슬라이드 아래로 넘치면 줄 간격 · 여백을 줄이고(tight), 그래도 넘치면 글자를 조금 줄입니다(tighter) */
+  [].forEach.call(s.querySelectorAll('.ss'),function(ss){var bd=ss.querySelector('.s-bd');if(!bd||!bd.clientHeight)return;
+    ss.classList.remove('tight','tighter');function over(){return bd.scrollHeight>bd.clientHeight+2}
+    if(over())ss.classList.add('tight');if(over())ss.classList.add('tighter')});
   /* 실행 결과는 16px에서 시작해 14px까지만 줄입니다. 그래도 줄이 칸보다 길면 결과를 코드 아래(슬라이드 폭 전체)로 옮기고,
      그때도 넘치면 마지막에만 줄을 바꿉니다. 코드 칸은 높이에 맞춰 줄입니다. */
   function fsz(t){return parseFloat(getComputedStyle(t).fontSize)}
