@@ -1,0 +1,9 @@
+[project]
+name = "ssl-lab"
+version = "0.1.0"
+description = "라벨 없이 배우는 표현과 월드 모델 — 한번에 끝내기 #46"
+requires-python = ">=3.10"
+dependencies = ["torch", "numpy", "matplotlib"]
+
+[dependency-groups]
+dev = ["pytest"]
