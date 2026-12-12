@@ -1,0 +1,12 @@
+[project]
+name = "interp-lab"
+version = "2027.1.0"
+description = "LLM 해석가능성 한번에 끝내기 실습: 사실을 외운 작은 GPT로 기여도 · 프로빙 · 로짓 렌즈 · 인과 추적 · SAE · 조향 · 모델 편집"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.4", "numpy>=1.26", "matplotlib>=3.8"]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
