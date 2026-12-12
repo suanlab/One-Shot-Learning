@@ -1,0 +1,9 @@
+[project]
+name = "ttt-lab"
+version = "0.1.0"
+description = "시험 때 적응하기와 시험 때 계산 늘리기 — 한번에 끝내기 #47"
+requires-python = ">=3.10"
+dependencies = ["torch", "numpy", "matplotlib"]
+
+[dependency-groups]
+dev = ["pytest"]
