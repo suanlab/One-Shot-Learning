@@ -17,6 +17,7 @@
 4. 브랜치를 만들어 작업하고, 병합하고, 충돌을 직접 해결한다.
 5. push · pull · clone으로 GitHub와 주고받고, 이슈 · PR · 리뷰로 함께 고친다.
 6. README로 저장소를 소개하고 GitHub를 포트폴리오로 쓴다.
+7. stash · rebase · cherry-pick · tag를 상황에 맞게 쓴다.
 
 ## 선수 지식
 #02 개발 환경 한번에 끝내기(터미널 · VS Code), #03 파이썬 한번에 끝내기(내 가계부). Git 명령은 모두 Colab에서 실제로 실행됩니다. Colab에서는 GitHub에 로그인할 수 없으므로 폴더 하나를 원격 저장소로 쓰고, 진짜 GitHub는 실습에서 내 컴퓨터로 따라 합니다.
@@ -31,6 +32,7 @@
 | 되돌리기 | |
 | 브랜치 | |
 | 병합과 충돌 | |
+| 더 쓰는 Git: stash · rebase · cherry-pick · tag | 15분 |
 | GitHub와 원격 저장소 | |
 | GitHub 협업: 이슈 · PR · 리뷰 | |
 | README와 포트폴리오 | |
