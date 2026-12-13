@@ -1,4 +1,4 @@
-"""한 가지 틀(정규화 → 섞개 → 잔차 → MLP 또는 MoE)에 섞개만 바꿔 끼우는 언어 모델."""
+"""한 가지 틀(정규화 → 토큰 믹서 → 잔차 → MLP 또는 MoE)에 토큰 믹서만 바꿔 끼우는 언어 모델."""
 import math
 import torch
 import torch.nn as nn
@@ -95,7 +95,7 @@ MIXERS = {"어텐션": lambda d: Attn(d), "지역 어텐션": lambda d: Attn(d, 
 
 
 class Net(nn.Module):
-    """layers: 섞개 이름 목록 (예: ["선택적 SSM", "어텐션"]) · moe=True면 MLP 대신 전문가 혼합."""
+    """layers: 토큰 믹서 이름 목록 (예: ["선택적 SSM", "어텐션"]) · moe=True면 MLP 대신 전문가 혼합."""
     def __init__(self, layers, d=64, vocab=128, ctx=256, moe=False, experts=6, mult=4):
         super().__init__(); self.emb = nn.Embedding(vocab, d); self.pos = nn.Embedding(ctx, d)
         self.mix = nn.ModuleList([MIXERS[k](d) if isinstance(k, str) else k for k in layers])

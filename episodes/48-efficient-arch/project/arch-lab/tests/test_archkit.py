@@ -11,7 +11,7 @@ def test_mqar():
 
 
 def test_mixers_causal():
-    """모든 섞개는 뒤쪽 토큰을 바꿔도 앞쪽 출력이 그대로여야 함."""
+    """모든 토큰 믹서는 뒤쪽 토큰을 바꿔도 앞쪽 출력이 그대로여야 함."""
     x = torch.randn(1, 12, 64)
     for k, f in ak.MIXERS.items():
         m = f(64).eval(); y1 = m(x); x2 = x.clone(); x2[:, 8:] = torch.randn(1, 4, 64); y2 = m(x2)
