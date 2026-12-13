@@ -31,3 +31,11 @@ uv run main.py --size 41 61 --seed 7 --mud 0.15 --png maze.png
 - 진흙 비용을 바꾸며 BFS와 다익스트라의 길이 언제 갈라지는지 봅니다.
 
 © SuanLab · [이수안컴퓨터연구소](https://www.youtube.com/@suanlab) · All Rights Reserved
+
+## 테스트
+
+`tests/`의 테스트로 프로젝트가 제대로 동작하는지 확인합니다.
+
+```bash
+uv run --with pytest pytest -q
+```

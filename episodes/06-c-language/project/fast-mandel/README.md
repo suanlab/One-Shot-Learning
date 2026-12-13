@@ -19,3 +19,11 @@ uv run main.py
 파이썬과 C의 시간, 몇 배 빠른지, 결과가 같은지를 출력하고 `mandelbrot.png`(1600×1000)를 저장합니다. 코어가 많은 컴퓨터일수록 차이가 커집니다.
 
 #06 C 언어 한번에 끝내기 실습 · ⓒ 2027 [SuanLab](https://suanlab.com) · [이수안컴퓨터연구소](https://www.youtube.com/@suanlab) | All Rights Reserved
+
+## 테스트
+
+`tests/`의 테스트로 프로젝트가 제대로 동작하는지 확인합니다.
+
+```bash
+uv run --with pytest pytest -q
+```

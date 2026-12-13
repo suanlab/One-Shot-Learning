@@ -25,3 +25,11 @@ uv run main.py paging --frames 4 --refs 7 0 1 2 0 3 0 4 2 3 0 3 2
 - `paging.py`에 시계(Clock) 알고리즘을 추가해 LRU와 비교합니다.
 
 © SuanLab · [이수안컴퓨터연구소](https://www.youtube.com/@suanlab) · All Rights Reserved
+
+## 테스트
+
+`tests/`의 테스트로 프로젝트가 제대로 동작하는지 확인합니다.
+
+```bash
+uv run --with pytest pytest -q
+```

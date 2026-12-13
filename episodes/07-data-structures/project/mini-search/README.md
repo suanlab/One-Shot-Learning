@@ -32,3 +32,11 @@ uv가 없으면 `python main.py`로도 됩니다.
 - 새 편이 나오면 `make_notes.py`의 `EPISODES`에 추가하고 다시 실행합니다.
 
 © SuanLab · [이수안컴퓨터연구소](https://www.youtube.com/@suanlab) · All Rights Reserved
+
+## 테스트
+
+`tests/`의 테스트로 프로젝트가 제대로 동작하는지 확인합니다.
+
+```bash
+uv run --with pytest pytest -q
+```

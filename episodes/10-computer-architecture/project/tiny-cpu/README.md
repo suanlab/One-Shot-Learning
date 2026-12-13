@@ -34,3 +34,11 @@ uv run cache.py                # 캐시 적중률 비교
 | `OUT R` · `HALT` | 출력 · 멈춤 |
 
 ⓒ 2027 [SuanLab](https://suanlab.com) · [이수안컴퓨터연구소](https://www.youtube.com/@suanlab) | All Rights Reserved
+
+## 테스트
+
+`tests/`의 테스트로 프로젝트가 제대로 동작하는지 확인합니다.
+
+```bash
+uv run --with pytest pytest -q
+```

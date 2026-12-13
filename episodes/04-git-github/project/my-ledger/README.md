@@ -29,3 +29,11 @@ uv run main.py 내가계부.csv   # 다른 파일 읽기
 표준 라이브러리만 쓰므로 파이썬 3.10 이상이면 됩니다. `.gitignore`에 `.env`가 들어 있어 API 키 같은 비밀 정보는 올라가지 않습니다.
 
 ⓒ 2027 [SuanLab](https://suanlab.com) · [이수안컴퓨터연구소](https://www.youtube.com/@suanlab) | All Rights Reserved
+
+## 테스트
+
+`tests/`의 테스트로 프로젝트가 제대로 동작하는지 확인합니다.
+
+```bash
+uv run --with pytest pytest -q
+```

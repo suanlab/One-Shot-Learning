@@ -27,3 +27,11 @@ python make_assets.py     # 효과음(assets/*.wav)을 다시 만들기
 3. main에 push할 때마다 `.github/workflows/deploy.yml`이 웹용으로 묶어 올립니다.
 
 #05 파이썬 게임 만들기 한번에 끝내기 실습 · ⓒ 2027 [SuanLab](https://suanlab.com) · [이수안컴퓨터연구소](https://www.youtube.com/@suanlab) | All Rights Reserved
+
+## 테스트
+
+`tests/`의 테스트로 프로젝트가 제대로 동작하는지 확인합니다.
+
+```bash
+uv run --with pytest pytest -q
+```
