@@ -1,0 +1,9 @@
+[project]
+name = "merge-lab"
+version = "0.1.0"
+description = "지어낸 과제로 배우는 모델 병합 · 지속 학습 — 한번에 끝내기 #51"
+requires-python = ">=3.10"
+dependencies = ["torch", "numpy", "matplotlib"]
+
+[dependency-groups]
+dev = ["pytest"]
