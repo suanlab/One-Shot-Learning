@@ -69,7 +69,6 @@
 | `sv.graph(nodes, edges, steps)`, `sv.bfs`, `sv.dfs` | 트리·그래프와 탐색, 상태 전이, 지도 | 자료구조(#07), 알고리즘(#08), 네트워크(#11), GNN(#35) |
 | `sv.network(layers)` | 신경망 순전파·역전파 | 딥러닝(#29), 파이토치(#30) |
 | `sv.tokens(pieces, ids)`, `sv.attention(tokens, weights)` | 토큰화, 어텐션이 어디를 보는지 | 자연어처리(#38), LLM(#42), 트랜스포머(#32) |
-| `sv.quiz(questions)` | 눌러서 바로 채점되는 퀴즈 | 모든 편의 챕터 끝·정리 |
 | `sv.compare(rows, left, right)` | 두 대상을 항목별로 나란히 | CPU vs GPU, 컴파일러 vs 인터프리터, SQL vs NoSQL |
 | `sv.save_html(그림, 경로)` | 그림 하나를 웹 페이지 파일로 저장 | 슬라이드·쇼츠 재료 |
 
