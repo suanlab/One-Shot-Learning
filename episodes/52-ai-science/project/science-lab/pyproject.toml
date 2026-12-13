@@ -1,0 +1,9 @@
+[project]
+name = "science-lab"
+version = "0.1.0"
+description = "지어낸 과학 데이터로 배우는 AI for Science — 한번에 끝내기 #52"
+requires-python = ">=3.10"
+dependencies = ["torch", "numpy", "matplotlib"]
+
+[dependency-groups]
+dev = ["pytest"]
