@@ -1,0 +1,9 @@
+[project]
+name = "diffusion-lab"
+version = "0.1.0"
+description = "덧셈 문장으로 배우는 확산 언어 모델 — 한번에 끝내기 #49"
+requires-python = ">=3.10"
+dependencies = ["torch", "numpy", "matplotlib"]
+
+[dependency-groups]
+dev = ["pytest"]
