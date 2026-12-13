@@ -1,0 +1,9 @@
+[project]
+name = "research-lab"
+version = "0.1.0"
+description = "지어낸 분류 문제로 배우는 AI 연구 방법 — 한번에 끝내기 #54"
+requires-python = ">=3.10"
+dependencies = ["torch", "numpy", "matplotlib"]
+
+[dependency-groups]
+dev = ["pytest"]
