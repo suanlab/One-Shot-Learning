@@ -19,7 +19,7 @@
 6. Plotly로 대화형 · 애니메이션 그래프를 만들고 HTML 리포트로 묶는다.
 
 ## 선수 지식
-#22 pandas(DataFrame · groupby · melt), #21 NumPy. 챕터마다 면접 질문을 정리합니다.
+#22 pandas(DataFrame · groupby · melt), #21 NumPy.
 
 ## 챕터
 | 챕터 | 영상 시간 |
