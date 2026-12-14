@@ -47,7 +47,7 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.18.0"
+__version__ = "2027.19.0"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
@@ -568,7 +568,12 @@ def title_card(ep: str, title: str, stage: str = "", subtitle: str = "One-Shot L
             + '</div></div><div class="stripe"><i style="background:#427EF0"></i><i style="background:#003096"></i>'
               '<i style="background:#6D319E"></i></div>'
               '<div class="bar needjs"><button class="btn ghost restart" type="button">다시 재생</button></div>')
-    return _render("title", TITLE_CSS, body, TITLE_JS, {}, autoplay=autoplay)
+    _CTX.clear()
+    _CTX.update(ep=ep, stage=stage, chapters=[c for c in chapters if c != "정리"])
+    h = _render("title", TITLE_CSS, body, TITLE_JS, {}, autoplay=autoplay)
+    if _stage_no(stage) and chapters:      # 표지 바로 아래: 9층 가운데 이 편의 자리와 챕터 목록
+        h = HTML(h.data + block(dict(kind="journey", ep=ep, stage=stage, chapters=_CTX["chapters"])).data)
+    return h
 
 
 # ---------------------------------------------------------------- 연표 (timeline)
@@ -2152,6 +2157,135 @@ def chapter(n, title: str, sub: str = "", *, note: str = "") -> dict:
     return dict(kind="chapter", n=n, title=title, sub=sub, note=note)
 
 
+# ---------------------------------------------------------------- 이번 편의 자리 (9층 지도 · 챕터 위치)
+
+STAGES = [("컴퓨터·프로그래밍 기초", 1, 5), ("컴퓨터 과학 핵심", 6, 12), ("웹·DB·클라우드·데이터 엔지니어링", 13, 17),
+          ("AI 수학·데이터 과학", 18, 25), ("머신러닝", 26, 26), ("딥러닝", 27, 27), ("AI 응용 분야", 28, 37),
+          ("LLM과 에이전트", 38, 44), ("최신 연구", 45, 54)]
+STAGE_COLORS = ["#7DB0FF", "#5B93F5", "#427EF0", "#2E66E0", "#3B4BC8", "#5B3FB8", "#6D319E", "#8B3AC6", "#A842EA"]
+_CTX: dict = {}   # 표지 셀(sv.title_card)이 이 편의 단계와 챕터를 적어 두면 챕터 표지가 위치 띠를 그립니다
+
+
+def _stage_no(stage) -> int:
+    import re as _re
+    m = _re.search(r"(\d+)\s*단계", str(stage or ""))
+    return int(m.group(1)) if m and 1 <= int(m.group(1)) <= 9 else 0
+
+
+def _glyph(k: int, c: str) -> str:
+    """층마다의 모양(키캡 → 칩 → 서버 랙 → 다이 탑 → 퍼셉트론 → 겹 구 → 분야 구 → 토큰 고리 → 수정 결정)."""
+    s = f'stroke="{c}" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"'
+    f = f'fill="{c}"'
+    g = [
+        f'<path d="M6 30 L9 9 H31 L34 30 Z" {s}/><rect x="12" y="12" width="16" height="12" rx="2" {s}/>',
+        f'<rect x="10" y="10" width="20" height="20" rx="2" {s}/>' + "".join(
+            f'<path d="M{x} 6 V10 M{x} 30 V34 M6 {x} H10 M30 {x} H34" {s}/>' for x in (15, 20, 25)),
+        f'<rect x="11" y="4" width="18" height="32" rx="2" {s}/>' + "".join(
+            f'<path d="M14 {y} H26" {s}/><circle cx="15" cy="{y + 3}" r="1.4" {f}/>' for y in (10, 18, 26)),
+        "".join(f'<rect x="{6 + i * 2}" y="{30 - i * 7}" width="{28 - i * 4}" height="5" rx="1" {s}/>' for i in range(4)),
+        f'<circle cx="20" cy="12" r="6" {s}/>' + "".join(f'<path d="M{x} 34 L20 18" {s}/>' for x in (6, 13, 20, 27, 34)),
+        f'<circle cx="20" cy="20" r="5" {f}/><circle cx="20" cy="20" r="10" {s} stroke-dasharray="3 3"/>'
+        f'<circle cx="20" cy="20" r="15" {s} stroke-dasharray="3 4"/>',
+        f'<circle cx="20" cy="20" r="13" {s}/><circle cx="20" cy="20" r="7" {s}/><circle cx="20" cy="20" r="2.5" {f}/>',
+        f'<circle cx="20" cy="20" r="7" {s}/><ellipse cx="20" cy="20" rx="16" ry="6" {s} transform="rotate(-18 20 20)"/>'
+        f'<rect x="3" y="20" width="5" height="4" {f}/><rect x="32" y="13" width="5" height="4" {f}/>',
+        f'<path d="M20 3 L31 18 L20 37 L9 18 Z M9 18 H31 M20 3 L16 18 L20 37 L24 18 Z" {s}/>',
+    ][k]
+    return f'<svg viewBox="0 0 40 40" class="g">{g}</svg>'
+
+
+def _journey_html(s: dict) -> str:
+    """덱 첫머리: 9층 가운데 이 편의 층이 켜지고, 챕터 목록이 차례로 펼쳐집니다 (3초 안팎)."""
+    st = _stage_no(s.get("stage"))
+    ep = str(s.get("ep", "")).lstrip("#")
+    chs = [c for c in s.get("chapters", ())]
+    rows = []
+    for k in range(8, -1, -1):
+        name, a, b = STAGES[k]
+        rng = f"#{a:02d}" + (f" ~ #{b:02d}" if b != a else "")
+        here = k + 1 == st
+        rows.append(f'<div class="jr{" here" if here else ""}" style="--c:{STAGE_COLORS[k]};--d:{(8 - k) * 55}ms">'
+                    f'{_glyph(k, STAGE_COLORS[k] if here else "#9AA6C8")}<b>{k + 1}층</b><span>{_e(name)}</span><em>{rng}</em>'
+                    + (f'<i class="pin">#{_e(ep)} 여기</i>' if here else "") + '</div>')
+    nums = list(s.get("nums") or range(1, len(chs) + 1))
+    num = lambda x: isinstance(x, int) and x > 0          # 0 · 「오프닝」 · 「정리」는 번호 없는 표지
+    lab = lambda x: f"{x:02d}" if num(x) else "·"
+    items = "".join(f'<li style="--d:{900 + i * 45}ms"><em>{lab(nums[i] if i < len(nums) else i + 1)}</em><span>{_e(c)}</span></li>'
+                    for i, c in enumerate(chs))
+    nch = sum(map(num, nums)) or len(chs)
+    head = (f'<h2 class="s-h an">이번 편의 자리</h2><div class="s-sub an">9층 가운데 <b>{st}층 {_e(STAGES[st - 1][0])}</b>'
+            f' · 챕터 {nch}개</div>') if st else '<h2 class="s-h an">이번 편의 자리</h2>'
+    return (head + '<div class="jy"><div class="jstack">' + "".join(rows) + '</div>'
+            f'<ol class="jch{" long" if len(chs) > 12 else ""}">{items}</ol></div>' + _wm_html())
+
+
+def _chapter_strip(s: dict) -> str:
+    """챕터 표지 아래: 지금 층과, 이 편 챕터 가운데 몇 번째인지를 1초 안에 채워 보여 줍니다."""
+    ctx = s.get("ctx") or _CTX
+    st, chs = _stage_no(ctx.get("stage")), list(ctx.get("chapters") or ())
+    if not st or not chs:
+        return ""
+    idx = ctx.get("idx")
+    if idx is None:
+        t = str(s.get("title") or "")
+        idx = next((i for i, c in enumerate(chs) if c == t or t.endswith(c) or c.endswith(t)), None)
+        if idx is None and isinstance(s.get("n"), int) and 0 < s["n"] <= len(chs):
+            idx = s["n"] - 1
+    if idx is None:
+        return ""
+    n, num, nums = len(chs), s.get("n"), ctx.get("nums")
+    total = sum(isinstance(x, int) and x > 0 for x in nums) if nums else n
+    label = (f'챕터 <b>{num}</b> / {total}' if isinstance(num, int) and num > 0 else f'<b>오프닝</b>' if num == 0 else f'<b>{_e(num)}</b>' if num
+             else f'챕터 <b>{idx + 1}</b> / {total}')
+    segs = "".join(f'<i class="{"done" if i < idx else "now" if i == idx else ""}" style="--d:{120 + i * min(40, 700 // n)}ms"></i>'
+                   for i in range(n))
+    col = STAGE_COLORS[st - 1]
+    return (f'<div class="s-jt an" style="--c:{col}"><div class="jl">{_glyph(st - 1, col)}<b>{st}층</b>'
+            f'<span>{_e(STAGES[st - 1][0])}</span></div><div class="jt"><div class="js">{segs}</div>'
+            f'<div class="jn">{label}</div></div></div>')
+
+
+JOURNEY_CSS = """
+SC .ss .jy{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:34px;margin-top:14px}
+SC .ss .jstack{display:flex;flex-direction:column;gap:5px;justify-content:center}
+SC .ss .jr{position:relative;display:grid;grid-template-columns:34px 46px minmax(0,1fr) auto;align-items:center;gap:8px;
+  padding:4px 12px;border-radius:9px;font-size:17px;color:#7a839c;background:#F6F8FD}
+SC .ss .jr .g{width:30px;height:30px}
+SC .ss .jr b{font-weight:800;color:#9AA6C8}SC .ss .jr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+SC .ss .jr em{font-style:normal;font-size:14px;color:#A2A2A2}
+SC .ss .jr.here{background:var(--c);color:#fff;box-shadow:0 4px 14px rgba(0,48,150,.22)}
+SC .ss .jr.here b,SC .ss .jr.here em{color:#fff}
+SC .ss .jr.here .g{background:#fff;border-radius:7px;padding:2px}
+SC .ss .jr .pin{position:absolute;right:-12px;top:50%;transform:translate(100%,-50%);font-style:normal;font-weight:900;font-size:16px;
+  background:#FCC000;color:#1A1F36;border-radius:999px;padding:3px 12px;white-space:nowrap}
+SC .ss .jch{list-style:none;margin:0;padding:0 0 0 70px;display:grid;grid-auto-rows:min-content;gap:6px;align-content:center}
+SC .ss .jch.long{grid-template-columns:1fr 1fr;column-gap:16px}
+SC .ss .jch li{display:flex;gap:10px;align-items:baseline;font-size:19px;line-height:1.3;padding:5px 0;border-bottom:1px solid #E3E9F6}
+SC .ss .jch.long li{font-size:16px;padding:3px 0}
+SC .ss .jch li em{font-style:normal;font-weight:800;color:#427EF0;font-size:.85em}
+SC .ss .s-jt{display:flex;align-items:center;gap:22px;margin-top:34px;max-width:900px}
+SC .ss .s-jt .jl{display:flex;align-items:center;gap:8px;font-size:17px;color:#555d70;white-space:nowrap}
+SC .ss .s-jt .jl .g{width:34px;height:34px}SC .ss .s-jt .jl b{color:var(--c);font-weight:900}
+SC .ss .s-jt .jt{flex:1;min-width:0;display:flex;align-items:center;gap:14px}
+SC .ss .s-jt .js{flex:1;display:flex;gap:3px;height:12px}
+SC .ss .s-jt .js i{flex:1;border-radius:3px;background:#E3E9F6}
+SC .ss .s-jt .js i.done{background:var(--c);opacity:.55}SC .ss .s-jt .js i.now{background:#FCC000}
+SC .ss .s-jt .jn{font-size:16px;color:#555d70;white-space:nowrap}SC .ss .s-jt .jn b{color:#003096;font-weight:900}
+SC .ss.on .jr{animation:jin .38s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--d)}
+SC .ss.on .jr.here{animation:jin .38s cubic-bezier(.2,.7,.2,1) both,jlit .5s .62s both;animation-delay:var(--d),.62s}
+SC .ss.on .jr .pin{animation:jpin .45s .85s cubic-bezier(.3,1.5,.6,1) both}
+SC .ss.on .jch li{animation:jin .32s ease-out both;animation-delay:var(--d)}
+SC .ss.on .s-jt .js i.done,SC .ss.on .s-jt .js i.now{animation:jfill .25s ease-out both;animation-delay:var(--d)}
+SC .ss.on .s-jt .js i.now{animation:jfill .25s ease-out both,jblink 1s 1.2s ease-in-out 2;animation-delay:var(--d),1.2s}
+@keyframes jin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes jlit{from{background:#F6F8FD;color:#7a839c}}
+@keyframes jpin{from{opacity:0;transform:translate(130%,-50%) scale(.6)}to{opacity:1;transform:translate(100%,-50%)}}
+@keyframes jfill{from{transform:scaleX(0);opacity:0}to{transform:none}}
+@keyframes jblink{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){SC .ss.on .jr,SC .ss.on .jr .pin,SC .ss.on .jch li,SC .ss.on .s-jt .js i{animation:none}}
+"""
+
+
 # 슬라이드 내용 CSS. 노트북에서는 #{id} 아래에, HTML 덱에서는 덱의 선택자 아래에 붙습니다.
 SLIDE_BODY_CSS = """
 SC .ss{position:absolute;inset:0;display:none;flex-direction:column;padding:46px 64px 54px;background:#fff;color:#1A1F36;
@@ -2254,7 +2388,7 @@ SC .ss .s-fh .sv .panel{background:transparent!important;border:0!important;padd
 SC .ss.on .an{animation:ssup .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i)*70ms + 60ms)}
 @keyframes ssup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){SC .ss.on .an,SC .ss.s-chap.on .lg .sp,SC .ss.s-chap.on .s-badge{animation:none}}
-""".replace("FONT", FONT).replace("MONO", MONO)
+""" + JOURNEY_CSS + """""".replace("FONT", FONT).replace("MONO", MONO)
 
 
 def slide_css(scope: str) -> str:
@@ -2472,6 +2606,7 @@ def _cover_html(s: dict) -> str:
             + '<div class="s-acc an"></div>'
             + (f'<div class="s-cs an">{_md(s["sub"])}</div>' if s.get("sub") else "")
             + (f'<div class="s-chips an">{chips}</div>' if chips else "")
+            + (_chapter_strip(s) if s.get("kind") == "chapter" else "")
             + (f'<div class="s-foot an">{_md(s["foot"])}</div>' if s.get("foot") else "")
             + '<div class="s-stripe"><i></i><i></i><i></i></div>' + _wm_html())
 
@@ -2480,6 +2615,8 @@ def slide_html(s: dict, *, chrome: bool = True) -> tuple[str, str]:
     """슬라이드 하나를 (class, 안쪽 HTML)로 돌려줍니다. chrome=False면 왼쪽 띠와 로고 글자를 빼고 만듭니다."""
     if s.get("kind") in ("chapter", "cover"):
         return "s-chap", _cover_html(s)
+    if s.get("kind") == "journey":
+        return "s-jy", _journey_html(s)
     head = (f'<h2 class="s-h an">{_md(s.get("title", ""))}</h2>' if s.get("title") else "") + \
            (f'<div class="s-sub an">{_md(s["sub"])}</div>' if s.get("sub") else "")
     deco = '<div class="s-lb"></div>' + _wm_html() if chrome else ""

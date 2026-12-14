@@ -359,10 +359,16 @@ class Deck:
         self.add("raw", f'<div class="ss on s-chap">{_sv()._cover_html(spec)}</div>', spec.get("note", ""), title=title)
 
     def cover(self, ep, title, stage, chapters):
+        self.ep, self.stage, self.all = ep, stage, list(chapters)
         self.brand_cover(dict(kind="cover", badge=ep, title=title,
                               sub="**One-Shot Learning 2027**" + (f" · {stage}" if stage else ""), chips=chapters), title)
 
     def toc(self, chapters):
+        """목차 자리: 9층 가운데 이 편의 층이 켜지고 챕터가 차례로 펼쳐지는 「이번 편의 자리」 (suanviz)."""
+        spec = dict(kind="journey", ep=self.ep, stage=self.stage, chapters=chapters, nums=getattr(self, "nums", None))
+        if _sv()._stage_no(self.stage):
+            self.add("raw", f'<div class="ss on s-jy">{_sv()._journey_html(spec)}</div>', title="목차")
+            return
         rows = "".join(f'<li><em>{k + 1:02d}</em><span>{html.escape(t)}</span></li>' for k, t in enumerate(chapters))
         self.add("c", header("목차", f"챕터 {len(chapters)}개 · 처음부터 끝까지 한 편에") +
                  f'<div class="sb"><ol class="toc{" long" if len(chapters) > 12 else ""}">{rows}</ol></div>', title="목차")
@@ -382,7 +388,8 @@ class Deck:
         self.ch += 1
         self.chapters.append(title)
         n = self.ch + 1 if n is None else n
-        self.brand_cover(dict(kind="chapter", n=n, title=title, sub=sub, note=note), title)
+        ctx = dict(stage=getattr(self, "stage", ""), chapters=getattr(self, "all", []), idx=self.ch, nums=getattr(self, "nums", None))
+        self.brand_cover(dict(kind="chapter", n=n, title=title, sub=sub, note=note, ctx=ctx), title)
 
     def bullets(self, title, items, notes=()):
         parts = chunks(items)
@@ -475,6 +482,7 @@ def build_deck(nb) -> tuple[Deck, str, str]:
     head, stage, intro, items = chapter_items(nb)
     ep, title = (head.split(" ", 1) + [""])[:2]
     deck = Deck()
+    deck.nums = [it.get("n") for it in items if it["kind"] == "section"]
     deck.cover(ep, title, stage, [it["title"] for it in items if it["kind"] == "section"])
     deck.toc([it["title"] for it in items if it["kind"] == "section"])
     deck.goals(intro)

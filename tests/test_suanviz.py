@@ -71,9 +71,11 @@ def script_of(h):
 
 def test_script_cannot_be_closed_by_data():
     for name, h in all_components().items():
-        js = script_of(h)
-        assert "</script" not in js.lower(), name
-        assert "<!--" not in js, name
+        low = h.data.lower()
+        # 데이터가 </script를 끼워 넣으면 여는 태그보다 닫는 태그가 많아집니다 (표지는 표지 + 「이번 편의 자리」 두 덩어리)
+        assert low.count("</script") == low.count("<script"), name
+        for js in re.findall(r"<script>(.*?)</script>", h.data, re.S):
+            assert "<!--" not in js, name
 
 
 def test_text_is_escaped_in_html():
@@ -534,3 +536,18 @@ def test_web():
     assert d["src"]["css"] == "h1{color:red}" and d["steps"][0]["hl"] == ["h1"]
     assert 'sandbox="allow-scripts allow-forms"' in h.data and "allow-same-origin" not in h.data
     assert "wlog" in h.data
+
+
+def test_journey_and_chapter_strip():
+    import suanviz as sv
+    h = sv.title_card("26", "머신러닝", stage="5단계 · 머신러닝", chapters=["머신러닝이란", "데이터 나누기와 일반화", "정리"]).data
+    assert "이번 편의 자리" in h and "#26 여기" in h and 'class="jr here"' in h
+    assert sv._CTX["chapters"] == ["머신러닝이란", "데이터 나누기와 일반화"]
+    c = sv.block(sv.chapter(2, "데이터 나누기와 일반화", "핵심")).data
+    assert "s-jt" in c and "챕터 <b>2</b> / 2" in c
+    # 덱: 오프닝 · 정리가 섞여도 번호는 챕터 배지와 같게
+    ctx = dict(stage="5단계 · 머신러닝", chapters=["오프닝: 예", "머신러닝이란", "데이터 나누기와 일반화", "정리"],
+               idx=2, nums=["오프닝", 1, 2, "정리"])
+    s = sv._cover_html(dict(kind="chapter", n=2, title="데이터 나누기와 일반화", ctx=ctx))
+    assert "챕터 <b>2</b> / 2" in s and s.count('class="done"') == 2 and s.count('class="now"') == 1
+    assert sv._stage_no("단계 없음") == 0 and sv._journey_html(dict(stage="", chapters=[])).startswith("<h2")
