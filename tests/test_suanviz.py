@@ -551,3 +551,27 @@ def test_journey_and_chapter_strip():
     s = sv._cover_html(dict(kind="chapter", n=2, title="데이터 나누기와 일반화", ctx=ctx))
     assert "챕터 <b>2</b> / 2" in s and s.count('class="done"') == 2 and s.count('class="now"') == 1
     assert sv._stage_no("단계 없음") == 0 and sv._journey_html(dict(stage="", chapters=[])).startswith("<h2")
+
+
+def test_split_code_and_short_title():
+    """긴 코드는 맨 바깥 문장 앞에서 20줄 이하로 나누고, 긴 주석 제목은 낱말 중간에서 자르지 않습니다."""
+    import importlib.util, pathlib
+    spec = importlib.util.spec_from_file_location("make_slides", pathlib.Path(__file__).parent.parent / "scripts" / "make_slides.py")
+    ms = importlib.util.module_from_spec(spec); spec.loader.exec_module(ms)
+    short = ["x = 1"] * 18
+    assert ms.split_code(short) == [short]
+    funcs = []
+    for k in range(4):
+        funcs += [f"def f{k}(a):", "    b = a + 1", "    c = b * 2", "    d = c - 3", "    e = d / 4", "    return e", "", ""]
+    parts = ms.split_code(funcs)
+    assert len(parts) == 2 and all(len(p) <= ms.SPLIT_AT for p in parts)
+    assert all(p[0].startswith("def ") for p in parts)                      # 함수 한가운데에서 끊지 않음
+    cls = ["class A:"] + [l if not l or l.startswith(" ") else "    " + l for l in
+                          [("    " + x if x and not x.startswith("def") else ("    " + x if x else x)) for x in funcs]]
+    parts = ms.split_code(cls)
+    assert len(parts) == 2 and parts[1][0] == "class A:  # (이어서)"        # 클래스 중간이면 머리줄을 다시 보여 줌
+    text = ['s = """'] + ["줄"] * 30 + ['"""']
+    assert ms.split_code(text) == [text]                                    # 세 따옴표 문자열 안에서는 끊지 않음
+    assert ms.short_title("rebase: main이 앞서 나간 사이 만든 기능 브랜치를 최신 main 위로 옮겨 기록을 한 줄로") == "rebase"
+    t = ms.short_title("가" * 10 + " " + "나" * 30 + " " + "다" * 20)
+    assert t.endswith("…") and len(t) <= 48

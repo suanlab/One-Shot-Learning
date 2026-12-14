@@ -47,7 +47,7 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.19.0"
+__version__ = "2027.19.1"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
@@ -2366,7 +2366,7 @@ SC .ss.s-chap .s-badge{align-self:flex-start;display:inline-flex;align-items:bas
   font:900 44px/1.15 FONT;border-radius:14px;padding:6px 22px 9px;box-shadow:7px 7px 0 #FCC000;margin-bottom:30px;letter-spacing:-.5px}
 SC .ss.s-chap .s-badge small{font-size:17px;font-weight:700;color:#BFD3FB;letter-spacing:0}
 SC .ss.s-chap .s-ct{margin:0;font:900 64px/1.16 FONT;letter-spacing:-1.6px;max-width:900px}
-SC .ss.s-chap .s-ct .t1{display:block;color:#003096}SC .ss.s-chap .s-ct .t2{display:block;color:#6D319E}
+SC .ss.s-chap .s-ct.long{font-size:48px;letter-spacing:-1.1px}SC .ss.s-chap .s-ct .t1{display:block;color:#003096}SC .ss.s-chap .s-ct .t2{display:block;color:#6D319E}
 SC .ss.s-chap .s-acc{width:84px;height:6px;background:#FCC000;border-radius:3px;margin:26px 0 22px}
 SC .ss.s-chap .s-cs{font-size:24px;color:#555d70;max-width:780px;line-height:1.55}
 SC .ss.s-chap .s-cs b{color:#6D319E;font-weight:800}SC .ss.s-chap .s-cs code{background:#EEF4FE;color:#6D319E}
@@ -2602,7 +2602,7 @@ def _cover_html(s: dict) -> str:
     return (_digits(zlib.crc32(str(s.get("title")).encode()) % 10007)
             + f'<div class="s-brand an">{logo}<span class="sl">SuanLab</span><i>·</i>'
             '<span><span class="k1">이수안</span> <span class="k2">컴퓨터</span> <span class="k3">연구소</span></span></div>'
-            + f'<div class="s-badge">{badge}</div><h2 class="s-ct an">{_two_tone(s.get("title"))}</h2>'
+            + f'<div class="s-badge">{badge}</div><h2 class="s-ct an{" long" if len(str(s.get("title") or "")) > 28 else ""}">{_two_tone(s.get("title"))}</h2>'
             + '<div class="s-acc an"></div>'
             + (f'<div class="s-cs an">{_md(s["sub"])}</div>' if s.get("sub") else "")
             + (f'<div class="s-chips an">{chips}</div>' if chips else "")

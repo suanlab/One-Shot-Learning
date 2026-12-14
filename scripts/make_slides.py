@@ -36,7 +36,7 @@ from katexify import katexify  # noqa: E402
 from plotly_embed import MIME as PLOTLY, figure_div, inject as inject_plotly  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-MAX_BULLETS, MAX_CHARS, MAX_CODE, MAX_OUT = 6, 330, 26, 14
+MAX_BULLETS, MAX_CHARS, MAX_CODE, MAX_OUT = 6, 330, 26, 22
 
 
 # ---------------------------------------------------------------- 노트북 읽기
@@ -329,17 +329,104 @@ def keywords(title: str, n=2):
     return words[:n]
 
 
+def short_title(t: str, limit: int = 48) -> str:
+    """주석 제목이 길면 낱말 중간에서 자르지 않습니다: 「머리: 설명」은 머리만, 아니면 띄어쓰기에서 끊고 「…」."""
+    t = t.strip()
+    if len(t) <= limit:
+        return t
+    head = t.split(":", 1)[0].strip()
+    if ":" in t and 2 <= len(head) <= limit:
+        return head
+    cut = t[:limit - 1]
+    return (cut.rsplit(" ", 1)[0] if " " in cut else cut).rstrip(" ·,(") + "…"
+
+
 def code_title(src: str, fallback: str) -> tuple[str, str]:
     csrc = c_source(src)
     if csrc:                                    # C 셀: 첫 줄의 「// 제목」을 제목으로
         body = csrc[0].rstrip("\n").split("\n")
         if body and body[0].startswith("//"):
-            return body[0].lstrip("/ ").strip()[:48], src.split("\n", 1)[0] + "\n" + "\n".join(body[1:]).lstrip("\n")
+            return short_title(body[0].lstrip("/ ")), src.split("\n", 1)[0] + "\n" + "\n".join(body[1:]).lstrip("\n")
         return fallback, src.rstrip("\n")
     lines = src.rstrip("\n").split("\n")
     if lines and lines[0].startswith("#"):
-        return lines[0].lstrip("# ").strip()[:48], "\n".join(lines[1:]).lstrip("\n")
+        return short_title(lines[0].lstrip("# ")), "\n".join(lines[1:]).lstrip("\n")
     return fallback, src.rstrip("\n")
+
+
+SPLIT_AT = 20     # 코드가 이보다 길면 이어지는 슬라이드로 나눕니다 (한 장에 20줄 이하, 작은 글씨를 피하려고)
+
+
+def split_code(lines: list[str], is_c: bool = False) -> list[list[str]]:
+    """긴 코드를 SPLIT_AT줄 이하 조각으로 나눕니다. 끊는 자리는 괄호 · 세 따옴표 문자열 밖이어야 하고,
+    맨 바깥 문장 앞 > 클래스 안 메서드 앞 > 함수 안 문장 앞 순서로 좋아합니다.
+    클래스 · 함수 중간에서 이어지는 조각에는 「class X:  # (이어서)」 같은 머리줄을 붙입니다. 나눌 자리가 없으면 그대로 한 조각."""
+    while lines and not lines[-1].strip():
+        lines = lines[:-1]
+    n = len(lines)
+    if n <= SPLIT_AT + 2:                 # 21 ~ 22줄은 나누지 않고 글자만 조금 줄입니다
+        return [lines]
+    ind = lambda l: len(l) - len(l.lstrip())
+    depth, tq, cost = 0, False, [None] * (n + 1)      # cost[i]: i번째 줄 앞에서 끊는 값 (None = 끊으면 안 됨)
+    for i, l in enumerate(lines):
+        if tq or (l.count('"""') + l.count("'''")) % 2:
+            if (l.count('"""') + l.count("'''")) % 2:
+                tq = not tq
+            continue
+        code = re.sub(r"(\"[^\"]*\"|'[^']*'|#.*$)" if not is_c else r"(\"[^\"]*\"|'[^']*'|//.*$)", "", l)
+        prev = lines[i - 1] if i else ""
+        if i and depth == 0 and l.strip() and not l.lstrip().startswith((")", "]", "}", "else", "elif", "except", "finally", ".")) \
+                and not prev.rstrip().endswith(("\\", ",", "(", "[", "{", ":")) and not prev.lstrip().startswith("@"):
+            blank = not prev.strip()
+            if is_c or ind(l) == 0:
+                cost[i] = -3 if blank else 0
+            elif not is_c and l.lstrip().startswith(("def ", "async def ", "@")) and blank:
+                cost[i] = 2
+            elif not is_c and ind(prev) >= ind(l) and prev.strip():
+                # 함수 몸통의 맨 바깥 문장 앞에서만 (if · for 블록 한가운데는 피합니다)
+                d = next((ind(x) for x in reversed(lines[:i]) if x.strip() and ind(x) < ind(l)
+                          and re.match(r"\s*(async def|def|class|if|elif|else|for|while|with|try|except|finally)\b", x)), None)
+                if d is not None and re.match(r"\s*(async def|def)\b", next(x for x in reversed(lines[:i]) if x.strip() and ind(x) == d)) \
+                        and ind(l) == d + 4:
+                    cost[i] = 6 - (2 if l.lstrip().startswith("#") else 0)
+        depth += sum(code.count(c) for c in "([{") - sum(code.count(c) for c in ")]}")
+        depth = max(depth, 0)
+    def plan(k, worst):
+        cuts, start = [], 0
+        for j in range(1, k):
+            target = start + (n - start) // (k - j + 1)
+            eff = lambda i: i - start - next(b for b in range(i - start + 1) if b == i - start or lines[i - 1 - b].strip())
+            cands = [i for i in range(start + 4, min(start + SPLIT_AT + 3, n - 3) + 1) if cost[i] is not None
+                     and cost[i] <= worst and eff(i) <= SPLIT_AT and n - i <= SPLIT_AT * (k - j)]
+            if not cands:
+                return None
+            i = min(cands, key=lambda i: abs(i - target) + cost[i])
+            cuts.append(i); start = i
+        return cuts if n - start <= SPLIT_AT else None
+    k0 = -(-n // SPLIT_AT)
+    cuts = plan(k0, 2) or plan(k0 + 1, 2) or plan(k0, 9) or plan(k0 + 1, 9)   # 함수 한가운데는 마지막 수단
+    if cuts is None:
+        return [lines]
+    bounds = [0] + cuts + [n]
+    parts = []
+    for a, b in zip(bounds, bounds[1:]):
+        part = lines[a:b]
+        while part and not part[-1].strip():
+            part = part[:-1]
+        if a and not is_c and part and ind(part[0]) > 0:      # 클래스 · 함수 중간: 감싸는 머리줄을 다시 보여 줍니다
+            heads, need = [], ind(part[0])
+            for l in reversed(lines[:a]):
+                if l.strip() and ind(l) < need and re.match(r"\s*(class|def|async def)\b", l):
+                    heads.insert(0, l.rstrip() + "  # (이어서)" if not heads else l.rstrip())
+                    need = ind(l)
+                    if need == 0:
+                        break
+            if heads:
+                heads[0] = heads[0] if heads[0].endswith("(이어서)") else heads[0] + "  # (이어서)"
+                heads = [h if h.endswith("(이어서)") else h + "  # (이어서)" for h in heads]
+                part = heads + part
+        parts.append(part)
+    return parts
 
 
 # ---------------------------------------------------------------- 덱 만들기
@@ -409,8 +496,17 @@ class Deck:
     def code(self, title, src, output, img, notes=()):
         csrc = c_source(src)
         lines = (csrc[0] if csrc else src).split("\n")
+        parts = split_code(lines, bool(csrc))
+        if len(parts) > 1:              # 길면 이어지는 슬라이드 여러 장으로: 결과는 마지막 장에만
+            head = src.split("\n", 1)[0] + "\n" if csrc else ""
+            for k, part in enumerate(parts):
+                last = k == len(parts) - 1
+                self.code(f"{title} ({k + 1}/{len(parts)})", head + "\n".join(part),
+                          output if last else "", img if last else "",
+                          (list(notes) + ["코드 전체:\n" + src]) if last else ())
+            return
         shown = lines[:MAX_CODE] + (["# …"] if len(lines) > MAX_CODE else [])
-        size = "" if len(shown) <= 14 else " sm" if len(shown) <= 20 else " xs"
+        size = "" if len(shown) <= 14 else " sm" if len(shown) <= 22 else " xs"
         body = chr(10).join(shown)
         code = (f'<pre class="code{size} sh"><span class="lb">터미널</span>{shell_html(body)}</pre>' if is_shell(src)
                 else f'<pre class="code{size}"><span class="lb">C · {html.escape(csrc[1])}</span>{highlight(body, "c")}</pre>' if csrc
@@ -540,14 +636,23 @@ def build_deck(nb) -> tuple[Deck, str, str]:
                 pending = []
         elif k == "result":
             t0, body = code_title(it["src"], last_title)
-            out, img = code_output(nb.cells[it["cell"]], limit=18)
+            out, img = code_output(nb.cells[it["cell"]], limit=24)
             deck.result(it["title"] or t0, out, img, pending + ["코드 (Colab에 있음):\n" + it["src"]])
             pending = []
         elif k == "code":
             t, body = code_title(it["src"], last_title)
             t = it.get("title") or t
-            out, img = code_output(nb.cells[it["cell"]])
-            deck.code(t, body, out, img, pending)
+            if nb.cells[it["cell"]].metadata.get("result_apart"):
+                # 코드와 결과를 한 장에 넣으면 글자가 너무 작아지는 셀: 코드 한 장 + 결과 한 장
+                out, img = code_output(nb.cells[it["cell"]], limit=24)
+                deck.code(t, body, "", "", pending)
+                if out or img:
+                    deck.result(f"{t} · 결과", out, img, ["코드 (앞 장):\n" + it["src"]])
+            elif nb.cells[it["cell"]].metadata.get("slide_no_output"):
+                deck.code(t, body, "", "", pending)          # 결과는 안내 문장뿐인 셀: 코드만 넓게
+            else:
+                out, img = code_output(nb.cells[it["cell"]])
+                deck.code(t, body, out, img, pending)
             pending = []
     flush()
     deck.end(ep, title, nxt)
@@ -767,7 +872,12 @@ function shrink(s){
   /* 블록 슬라이드의 코드가 길면 아래 진행 막대에 닿지 않을 때까지 글자를 줄입니다 (12px까지) */
   [].forEach.call(s.querySelectorAll('pre.s-code'),function(c){c.style.fontSize='';var fs=fsz(c),r=s.getBoundingClientRect(),lim=r.top+r.height*.9;
     while(c.getBoundingClientRect().bottom>lim&&fs>12){fs-=.5;c.style.fontSize=fs+'px'}});
-  [].forEach.call(s.querySelectorAll('.out'),function(e){var t=e.querySelector('pre');if(t&&!e.querySelector('img.png'))fitH(e,t,12)})}
+  [].forEach.call(s.querySelectorAll('.out'),function(e){var t=e.querySelector('pre');if(t&&!e.querySelector('img.png'))fitH(e,t,12)});
+  /* 그래도 결과 칸 아래가 잘리면 칸 안의 글자(텍스트 결과 · pandas 표)를 함께 같은 비율로 더 줄입니다 (원래의 62%까지) */
+  [].forEach.call(s.querySelectorAll('.out'),function(e){if(e.querySelector('img.png'))return;
+    var ts=[].slice.call(e.querySelectorAll('pre,.dfout table'));if(!ts.length)return;
+    var f0=ts.map(function(t){return fsz(t)}),q=1;function over(){return e.scrollHeight>e.clientHeight+1}
+    while(over()&&q>.62){q-=.02;ts.forEach(function(t,i){t.style.fontSize=(f0[i]*q).toFixed(2)+'px'})}})}
 function unmount(s){[].forEach.call(s.querySelectorAll('.fig-host,.s-fh'),function(h){h.innerHTML=''})}
 function step(s){var r=s.querySelector('.fig-host .sv,.s-fh .sv');return r&&r._svStep||null}
 /* ---------- 캔버스: 점 들판과 글자로 모이는 점 ---------- */
