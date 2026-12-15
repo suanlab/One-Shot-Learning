@@ -2,7 +2,7 @@
 
     uv run main.py train                 # 학습 → out/model.pt
     uv run main.py ask 가 윤 의 도시 는      # 다음 낱말 상위 5개
-    uv run main.py lens 가 윤 의 도시 는     # 층마다 로짓 렌즈
+    uv run main.py lens 가 윤 의 도시 는     # 층마다 logit lens
     uv run main.py trace 가 윤 의 도시 는    # 인과 추적 표 (층 × 자리)
 """
 import sys

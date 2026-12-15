@@ -6,7 +6,7 @@ import torch.nn.functional as F
 
 
 class Attn(nn.Module):
-    """소프트맥스 어텐션 (window가 있으면 앞쪽 window개만 보는 지역 어텐션). kv_heads < heads면 GQA."""
+    """softmax 어텐션 (window가 있으면 앞쪽 window개만 보는 지역 어텐션). kv_heads < heads면 GQA."""
     def __init__(self, d, heads=4, window=None, kv_heads=None):
         super().__init__(); self.h, self.kh, self.w = heads, kv_heads or heads, window; self.dk = d // heads
         self.q = nn.Linear(d, d); self.kv = nn.Linear(d, 2 * self.kh * self.dk); self.o = nn.Linear(d, d)
@@ -73,7 +73,7 @@ class MLP(nn.Module):
 
 
 class MoE(nn.Module):
-    """전문가 혼합: 토큰마다 라우터가 전문가 top-k개를 골라 그 출력만 섞음. aux = 부하 균형 손실."""
+    """MoE: 토큰마다 라우터가 전문가 top-k개를 골라 그 출력만 섞음. aux = 부하 균형 손실."""
     def __init__(self, d, experts=6, k=1, mult=2):
         super().__init__(); self.k = k; self.router = nn.Linear(d, experts); self.ex = nn.ModuleList([MLP(d, mult) for _ in range(experts)])
         self.aux = torch.tensor(0.); self.last = None
@@ -95,7 +95,7 @@ MIXERS = {"어텐션": lambda d: Attn(d), "지역 어텐션": lambda d: Attn(d, 
 
 
 class Net(nn.Module):
-    """layers: 토큰 믹서 이름 목록 (예: ["선택적 SSM", "어텐션"]) · moe=True면 MLP 대신 전문가 혼합."""
+    """layers: 토큰 믹서 이름 목록 (예: ["선택적 SSM", "어텐션"]) · moe=True면 MLP 대신 MoE."""
     def __init__(self, layers, d=64, vocab=128, ctx=256, moe=False, experts=6, mult=4):
         super().__init__(); self.emb = nn.Embedding(vocab, d); self.pos = nn.Embedding(ctx, d)
         self.mix = nn.ModuleList([MIXERS[k](d) if isinstance(k, str) else k for k in layers])

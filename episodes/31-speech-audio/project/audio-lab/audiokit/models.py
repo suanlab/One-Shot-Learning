@@ -1,4 +1,4 @@
-"""모델: 로그 멜 CNN 분류기 · CTC 음성 인식기 · 작은 TTS (토큰 → 멜)."""
+"""모델: 로그 Mel CNN 분류기 · CTC 음성 인식기 · 작은 TTS (토큰 → Mel)."""
 import torch
 from torch import nn
 
@@ -8,7 +8,7 @@ def count_params(m):
 
 
 def spec_augment(x, max_f=8, max_t=10, n=2):
-    """SpecAugment: 로그 멜 (B, 1, 멜, 시간)에서 주파수 띠 · 시간 띠를 무작위로 가림."""
+    """SpecAugment: 로그 Mel (B, 1, Mel, 시간)에서 주파수 띠 · 시간 띠를 무작위로 가림."""
     x = x.clone()
     B, _, Fm, T = x.shape
     for b in range(B):
@@ -25,7 +25,7 @@ def _block(ci, co):
 
 
 class AudioCNN(nn.Module):
-    """로그 멜 스펙트로그램을 흑백 그림처럼: 합성곱 3단계 → 전역 평균 풀링 → 분류."""
+    """로그 Mel spectrogram을 흑백 그림처럼: 합성곱 3단계 → 전역 평균 풀링 → 분류."""
 
     def __init__(self, n_out=6, ch=(16, 32, 64)):
         super().__init__()
@@ -37,7 +37,7 @@ class AudioCNN(nn.Module):
 
 
 class CTCModel(nn.Module):
-    """로그 멜 (B, 멜, T) → 1차원 합성곱 → 양방향 GRU → 프레임마다 (빈칸 + 글자) 점수."""
+    """로그 Mel (B, Mel, T) → 1차원 합성곱 → 양방향 GRU → 프레임마다 (빈칸 + 글자) 점수."""
 
     def __init__(self, n_mels=64, n_tokens=6, hidden=96):
         super().__init__()
@@ -53,7 +53,7 @@ class CTCModel(nn.Module):
 
 
 class TinyTTS(nn.Module):
-    """작은 TTS: 프레임마다 소리 토큰(쉼 · 모음) + 음높이 → 합성곱 → 로그 멜 (B, 멜, T)."""
+    """작은 TTS: 프레임마다 소리 토큰(쉼 · 모음) + 음높이 → 합성곱 → 로그 Mel (B, Mel, T)."""
 
     def __init__(self, n_tokens=6, n_mels=64, d=96):
         super().__init__()

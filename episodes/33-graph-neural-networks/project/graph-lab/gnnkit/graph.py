@@ -111,7 +111,7 @@ def walk_embedding(A, dim=32, window=5, walks=10, length=20, seed=0):
 
 
 def spectral(A, k=3):
-    """정규화 라플라시안의 작은 고유벡터 k개 (첫 번째 상수 벡터 제외)."""
+    """정규화 Laplacian의 작은 고유벡터 k개 (첫 번째 상수 벡터 제외)."""
     n = A.shape[0]
     L = sp.eye(n) - gcn_norm(A, self_loops=False)
     vals, vecs = np.linalg.eigh(L.toarray())

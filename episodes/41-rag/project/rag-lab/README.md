@@ -4,7 +4,7 @@
 
 ```bash
 uv sync --group dev
-uv run pytest -q                            # 조사 · 조각 나누기 · BM25 · RRF · 토크나이저 (4개)
+uv run pytest -q                            # 조사 · 조각 나누기 · BM25 · RRF · tokenizer (4개)
 uv run main.py build                        # 임베딩 모델 · 읽는 모델 학습 → out/ (CPU 3분 남짓)
 uv run main.py search "타빈의 거주지는?"       # BM25 · 임베딩 · 하이브리드 1 ~ 3등 비교
 uv run main.py ask "타빈의 거주지는?"          # 검색 → 읽기 → 답과 근거 문장

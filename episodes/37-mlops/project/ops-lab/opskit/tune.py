@@ -1,4 +1,4 @@
-"""Optuna로 하이퍼파라미터 탐색: 격자 · 무작위 · TPE(베이즈 최적화) · 가지치기(나쁜 시도 일찍 멈추기)."""
+"""Optuna로 하이퍼파라미터 탐색: 격자 · 무작위 · TPE(Bayes 최적화) · 가지치기(나쁜 시도 일찍 멈추기)."""
 import time
 
 import numpy as np

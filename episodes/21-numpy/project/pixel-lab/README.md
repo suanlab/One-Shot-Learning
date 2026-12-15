@@ -16,7 +16,7 @@ uv run main.py bench                              # 반복문 vs NumPy 속도
 | `pixlab/io.py` | 사진 읽기 · 저장, 실습용 풍경 그리기 | 브로드캐스팅 · 불리언 마스크 |
 | `pixlab/adjust.py` | 흑백 · 밝기 · 대비 · 감마 · 세피아 · 히스토그램 평활화 | `@` · `clip` · `histogram` · `cumsum` · `interp` |
 | `pixlab/geometry.py` | 뒤집기 · 회전 · 자르기 · 크기 바꾸기 · 모자이크 | 슬라이싱(뷰) · 팬시 인덱싱 · `reshape` |
-| `pixlab/filters.py` | 흐리게 · 선명하게 · 소벨 윤곽선 (합성곱) | `sliding_window_view` · `einsum` |
+| `pixlab/filters.py` | 흐리게 · 선명하게 · Sobel 윤곽선 (합성곱) | `sliding_window_view` · `einsum` |
 | `pixlab/color.py` | 포스터화 · k-평균 대표색 · 채널 히스토그램 | 브로드캐스팅 거리 · `argmin` |
 | `data/sample.png` | 실습용으로 NumPy로 그린 풍경 사진 | |
 

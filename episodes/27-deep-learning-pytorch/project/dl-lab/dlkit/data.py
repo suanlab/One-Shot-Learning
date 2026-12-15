@@ -21,7 +21,7 @@ CAT = ["제조사", "차급", "연료", "변속기", "판매자", "사고이력"
 
 
 def set_seed(seed: int = 27) -> None:
-    """같은 결과가 나오도록 난수 씨앗을 고정"""
+    """같은 결과가 나오도록 난수 seed를 고정"""
     import random
     random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
 

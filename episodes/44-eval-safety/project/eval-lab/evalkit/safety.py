@@ -59,7 +59,7 @@ def auc(pos, neg):
 
 
 def train_dp(model, tok, draw, steps=1500, bs=64, lr=2e-3, clip=1.0, noise=1.0, warmup=100, seed=0):
-    """DP-SGD: 예마다 기울기를 따로 구해 크기를 clip으로 자르고, 합에 가우스 잡음(σ = noise × clip)을 더해 평균.
+    """DP-SGD: 예마다 기울기를 따로 구해 크기를 clip으로 자르고, 합에 Gauss 잡음(σ = noise × clip)을 더해 평균.
     한 예가 학습 결과에 줄 수 있는 영향을 제한 → 드문 비밀을 외우기 어렵게."""
     from .train import batchify
     rng, gen = np.random.default_rng(seed), torch.Generator().manual_seed(seed)

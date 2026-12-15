@@ -5,7 +5,7 @@
 ```bash
 uv sync --group dev
 uv run pytest -q                 # 데이터 · 손실 · 여섯 방법 · 월드 모델 (4개)
-uv run main.py ssl simclr        # 사전 학습 → 선형 프로브 (ae · simclr · simsiam · vicreg · mae · jepa, 각 1분 안팎)
+uv run main.py ssl simclr        # 사전 학습 → linear probe (ae · simclr · simsiam · vicreg · mae · jepa, 각 1분 안팎)
 uv run main.py world             # 월드 모델 학습 → 상상 오차 · 계획 성공률 (2분 남짓)
 ```
 
@@ -13,7 +13,7 @@ uv run main.py world             # 월드 모델 학습 → 상상 오차 · 계
 | --- | --- |
 | `sslkit/data.py` | 도형 그림 · 보기 바꾸기(증강) · 조각 가리기 · 공 굴리기 세계 |
 | `sslkit/models.py` | 작은 CNN 인코더 · 디코더 · 투영 머리 · 예측기 · 잠재 동역학 |
-| `sslkit/methods.py` | 여섯 가지 자기 지도 학습 · 선형 프로브 · kNN · 유효 차원 |
+| `sslkit/methods.py` | 여섯 가지 자기 지도 학습 · linear probe · kNN · 유효 차원 |
 | `sslkit/world.py` | 기록 모으기 · 월드 모델 학습 · 상상 오차 · CEM 계획 |
 | `main.py` | ssl · world |
 

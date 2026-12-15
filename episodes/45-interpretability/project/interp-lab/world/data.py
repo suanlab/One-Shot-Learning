@@ -66,7 +66,7 @@ VOCAB = (["<pad>", "<s>", "</s>"] + list(_A) + list(_B) + CITIES + NATIONS + JOB
 
 
 class Tok:
-    """낱말 단위 토크나이저: 띄어쓰기로 자름."""
+    """낱말 단위 tokenizer: 띄어쓰기로 자름."""
     def __init__(self):
         self.itos = VOCAB; self.stoi = {w: i for i, w in enumerate(VOCAB)}
 

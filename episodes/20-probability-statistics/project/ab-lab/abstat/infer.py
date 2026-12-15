@@ -1,4 +1,4 @@
-"""표본으로 모집단 추측하기: 신뢰구간, 검정, 베이즈"""
+"""표본으로 모집단 추측하기: 신뢰구간, 검정, Bayes"""
 import math
 import random
 
@@ -14,7 +14,7 @@ def mean_ci(xs, level=0.95):
 
 
 def bootstrap_ci(xs, stat=mean, level=0.95, n=2000, seed=2027):
-    """부트스트랩: 표본에서 다시 뽑기를 반복해 통계량이 흔들리는 폭을 봄"""
+    """bootstrap: 표본에서 다시 뽑기를 반복해 통계량이 흔들리는 폭을 봄"""
     rng = random.Random(seed)
     vals = sorted(stat([rng.choice(xs) for _ in xs]) for _ in range(n))
     lo = vals[int((1 - level) / 2 * n)]
@@ -53,7 +53,7 @@ def bayes(prior, sensitivity, specificity):
 
 
 def beta_prob_b_better(conv_a, n_a, conv_b, n_b, draws=20000, seed=2027):
-    """베이즈 A/B: 전환율을 베타 분포로 두고 B가 A보다 좋을 확률을 표본으로 어림"""
+    """Bayes A/B: 전환율을 베타 분포로 두고 B가 A보다 좋을 확률을 표본으로 어림"""
     rng = random.Random(seed)
     win = 0
     for _ in range(draws):

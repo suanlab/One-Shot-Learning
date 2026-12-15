@@ -1,4 +1,4 @@
-"""maze-solver: 미로 생성과 네 가지 탐색이 길을 찾고, 최단성(BFS · 다익스트라 · A*)을 지키는지 확인합니다."""
+"""maze-solver: 미로 생성과 네 가지 탐색이 길을 찾고, 최단성(BFS · Dijkstra · A*)을 지키는지 확인합니다."""
 from maze import SOLVERS, WALL, astar, bfs, dijkstra, make_maze, path_cost
 
 
@@ -21,6 +21,6 @@ def test_optimality():
     m = make_maze(21, 31, seed=3)
     s, g = (1, 1), (19, 29)
     d, a, b = dijkstra(m, s, g), astar(m, s, g), bfs(m, s, g)
-    assert path_cost(m, d[0]) == path_cost(m, a[0])     # A*도 다익스트라와 같은 최소 비용
+    assert path_cost(m, d[0]) == path_cost(m, a[0])     # A*도 Dijkstra와 같은 최소 비용
     assert len(b[0]) <= len(d[0])                       # BFS는 칸 수로 가장 짧음
     assert len(a[1]) <= len(d[1])                       # A*가 덜 살펴봄

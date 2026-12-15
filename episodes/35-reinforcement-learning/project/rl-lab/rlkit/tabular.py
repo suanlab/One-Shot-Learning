@@ -1,9 +1,9 @@
-"""표 방식 강화 학습: 정책 평가 · 가치 반복 · 정책 반복 · 몬테카를로 · TD(0) · SARSA · Q-러닝."""
+"""표 방식 강화 학습: 정책 평가 · 가치 반복 · 정책 반복 · Monte Carlo · TD(0) · SARSA · Q-러닝."""
 import numpy as np
 
 
 def policy_evaluation(env, pi, gamma=.95, tol=1e-6, max_iter=1000):
-    """정책 pi (nS, nA 확률)의 가치 V를 벨만 기대 방정식으로 반복 계산."""
+    """정책 pi (nS, nA 확률)의 가치 V를 Bellman 기대 방정식으로 반복 계산."""
     V = np.zeros(env.nS)
     for it in range(max_iter):
         V_new = np.array([sum(pi[s, a] * sum(p * (r + gamma * V[ns] * (not d)) for p, ns, r, d in env.P[s][a])
@@ -19,7 +19,7 @@ def q_from_v(env, V, gamma=.95):
 
 
 def value_iteration(env, gamma=.95, tol=1e-6, max_iter=1000, keep=()):
-    """벨만 최적 방정식: V(s) ← max_a Σ p (r + γ V(s'))."""
+    """Bellman 최적 방정식: V(s) ← max_a Σ p (r + γ V(s'))."""
     V = np.zeros(env.nS)
     snaps, deltas = {}, []
     for it in range(max_iter):
@@ -63,7 +63,7 @@ def run_episode(env, policy, max_steps=200):
 
 
 def mc_prediction(env, policy, episodes=500, gamma=.95):
-    """몬테카를로: 에피소드가 끝난 뒤 실제 수익 G로 평균 (첫 방문)."""
+    """Monte Carlo: 에피소드가 끝난 뒤 실제 수익 G로 평균 (첫 방문)."""
     V, N, errs = np.zeros(env.nS), np.zeros(env.nS), []
     for _ in range(episodes):
         traj, _ = run_episode(env, policy)

@@ -34,7 +34,7 @@ def train_pixelcnn(model, x, epochs=8, bs=64, lr=2e-3, seed=0):
         for b in _batches(len(xb), bs, rng):
             loss = F.binary_cross_entropy_with_logits(model(xb[b]), xb[b], reduction="sum") / len(b)
             opt.zero_grad(); loss.backward(); opt.step(); tot += loss.item() * len(b)
-        hist["loss"].append(tot / len(xb))             # 그림 하나당 음의 로그 가능도 (nats)
+        hist["loss"].append(tot / len(xb))             # 그림 하나당 negative log-likelihood (nats)
     hist["seconds"] = time.time() - t0
     return hist
 
@@ -169,7 +169,7 @@ def features(clf, x):
 
 
 def frechet_distance(f1, f2):
-    """두 특징 집합을 가우시안으로 보고 거리 (FID와 같은 식, 특징만 작은 분류기)."""
+    """두 특징 집합을 Gaussian으로 보고 거리 (FID와 같은 식, 특징만 작은 분류기)."""
     m1, m2 = f1.mean(0), f2.mean(0)
     s1, s2 = np.cov(f1, rowvar=False), np.cov(f2, rowvar=False)
     cs = linalg.sqrtm(s1 @ s2)

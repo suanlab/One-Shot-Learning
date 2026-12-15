@@ -1,4 +1,4 @@
-"""글자 단위 BPE(Byte Pair Encoding) 토크나이저: 가장 자주 붙어 나오는 두 조각을 하나로 합치기를 반복."""
+"""글자 단위 BPE(Byte Pair Encoding) tokenizer: 가장 자주 붙어 나오는 두 조각을 하나로 합치기를 반복."""
 from collections import Counter
 
 SP = "▁"                                    # 낱말 앞 띄어쓰기 표시

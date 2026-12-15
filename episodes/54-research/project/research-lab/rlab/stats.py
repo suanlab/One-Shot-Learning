@@ -1,10 +1,10 @@
-"""통계 도구: 부트스트랩 신뢰 구간 · 짝지은 순열 검정 · 여러 번 검정 보정."""
+"""통계 도구: bootstrap 신뢰 구간 · 짝지은 순열 검정 · 여러 번 검정 보정."""
 import math
 import torch
 
 
 def mean_ci(values, level=0.95, n_boot=10000, seed=0):
-    """값 목록의 평균과 부트스트랩 신뢰 구간."""
+    """값 목록의 평균과 bootstrap 신뢰 구간."""
     v = torch.tensor(values, dtype=torch.float); g = torch.Generator().manual_seed(seed)
     idx = torch.randint(len(v), (n_boot, len(v)), generator=g); means = v[idx].mean(1)
     lo, hi = torch.quantile(means, torch.tensor([(1 - level) / 2, 1 - (1 - level) / 2]))
@@ -12,7 +12,7 @@ def mean_ci(values, level=0.95, n_boot=10000, seed=0):
 
 
 def paired_permutation(a, b, n_perm=10000, seed=0):
-    """같은 씨앗끼리 짝지은 두 방법의 차이가 우연인지: 차이의 부호를 무작위로 뒤집어 본 p값."""
+    """같은 seed끼리 짝지은 두 방법의 차이가 우연인지: 차이의 부호를 무작위로 뒤집어 본 p값."""
     d = torch.tensor(a, dtype=torch.float) - torch.tensor(b, dtype=torch.float); g = torch.Generator().manual_seed(seed)
     signs = torch.randint(0, 2, (n_perm, len(d)), generator=g) * 2 - 1
     null = (signs * d).mean(1).abs(); return float((null >= d.mean().abs() - 1e-12).float().mean())

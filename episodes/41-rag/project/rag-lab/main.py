@@ -44,7 +44,7 @@ def build(steps=1500):
 
 
 def load(chunk="doc"):
-    """→ (검색기, 읽는 모델, 토크나이저) · chunk: doc(사람 문서 하나) · sent(문장 하나)"""
+    """→ (검색기, 읽는 모델, tokenizer) · chunk: doc(사람 문서 하나) · sent(문장 하나)"""
     enc = rk.Encoder(); enc.load_state_dict(torch.load(OUT / "encoder.pt", weights_only=True)); enc.eval()
     tok = tokenizer()
     m = rk.GPT(len(tok), **CFG); m.load_state_dict(torch.load(OUT / "reader.pt", weights_only=True)); m.eval()

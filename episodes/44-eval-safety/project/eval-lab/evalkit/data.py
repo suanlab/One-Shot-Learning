@@ -86,7 +86,7 @@ def sampler(**cfg):
 
 
 def vocab_texts():
-    """토크나이저용 글자 모음 (실험마다 같은 순서가 되도록 고정)."""
+    """tokenizer용 글자 모음 (실험마다 같은 순서가 되도록 고정)."""
     from world import CITIES, JOBS, FRUITS, HOBBIES
     from .judge import judge_item
     rng = np.random.default_rng(0)

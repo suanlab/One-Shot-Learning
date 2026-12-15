@@ -137,7 +137,7 @@ def train_reinforce(episodes=600, name="CartPole-v1", lr=3e-3, gamma=.99, baseli
     return pi, hist
 
 
-# ---------------------------------------------------------------- PPO (액터-크리틱 · 자르기)
+# ---------------------------------------------------------------- PPO (Actor-Critic · 자르기)
 class ActorCritic(nn.Module):
     def __init__(self, d, nA, h=64):
         super().__init__()

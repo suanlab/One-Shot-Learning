@@ -1,4 +1,4 @@
-"""신호 처리: STFT · 멜 필터뱅크 · 로그 멜 · MFCC · Griffin-Lim · WAV 입출력 (NumPy · SciPy만 사용)."""
+"""신호 처리: STFT · Mel 필터뱅크 · 로그 Mel · MFCC · Griffin-Lim · WAV 입출력 (NumPy · SciPy만 사용)."""
 import io
 
 import numpy as np
@@ -31,7 +31,7 @@ def mel_to_hz(m):
 
 
 def mel_filterbank(sr=16000, n_fft=N_FFT, n_mels=N_MELS, fmin=0, fmax=None):
-    """삼각 필터 n_mels개: 멜 척도에서 같은 간격 (낮은 주파수는 촘촘, 높은 주파수는 듬성)."""
+    """삼각 필터 n_mels개: Mel 척도에서 같은 간격 (낮은 주파수는 촘촘, 높은 주파수는 듬성)."""
     fmax = fmax or sr / 2
     pts = mel_to_hz(np.linspace(hz_to_mel(fmin), hz_to_mel(fmax), n_mels + 2))
     bins = np.fft.rfftfreq(n_fft, 1 / sr)
@@ -46,7 +46,7 @@ _FB = {}
 
 
 def log_mel(x, sr=16000, n_mels=N_MELS):
-    """소리 → 로그 멜 스펙트로그램 (멜 개수, 프레임 수), dB."""
+    """소리 → 로그 Mel spectrogram (Mel 개수, 프레임 수), dB."""
     key = (sr, n_mels)
     if key not in _FB:
         _FB[key] = mel_filterbank(sr, N_FFT, n_mels)
@@ -55,19 +55,19 @@ def log_mel(x, sr=16000, n_mels=N_MELS):
 
 
 def mfcc(x, n=13, sr=16000):
-    """로그 멜에 DCT → 앞쪽 n개 계수 (스펙트럼 포락선의 요약)."""
+    """로그 Mel에 DCT → 앞쪽 n개 계수 (스펙트럼 포락선의 요약)."""
     return dct(log_mel(x, sr), type=2, axis=0, norm="ortho")[:n]
 
 
 def mel_to_linear(mel_db, sr=16000, n_fft=N_FFT):
-    """로그 멜(dB) → 선형 크기 스펙트럼 (필터뱅크의 의사 역행렬, 음수는 0으로)."""
+    """로그 Mel(dB) → 선형 크기 스펙트럼 (필터뱅크의 의사 역행렬, 음수는 0으로)."""
     fb = mel_filterbank(sr, n_fft, mel_db.shape[0])
     p = np.linalg.pinv(fb) @ (10 ** (mel_db / 10))
     return np.sqrt(np.maximum(p, 0))
 
 
 def griffin_lim(mag, n_iter=60, seed=0):
-    """크기만 있는 스펙트로그램에서 위상을 되풀이해 추정하고 소리로 되돌림."""
+    """크기만 있는 spectrogram에서 위상을 되풀이해 추정하고 소리로 되돌림."""
     rng = np.random.default_rng(seed)
     ang = np.exp(2j * np.pi * rng.random(mag.shape))
     for _ in range(n_iter):

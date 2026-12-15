@@ -57,7 +57,7 @@ def sharpen(img):
 
 
 def edges(img):
-    """소벨 윤곽선: 가로 · 세로 변화량의 크기 √(gx² + gy²)."""
+    """Sobel 윤곽선: 가로 · 세로 변화량의 크기 √(gx² + gy²)."""
     g = img @ np.array([0.299, 0.587, 0.114], dtype=np.float32) if img.ndim == 3 else img
     gx, gy = convolve(g, SOBEL_X), convolve(g, SOBEL_Y)
     mag = np.hypot(gx, gy)

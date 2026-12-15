@@ -1,6 +1,6 @@
 """ssl-lab: 라벨 없이 배우는 표현과 월드 모델 (CPU 몇 분).
 
-    uv run main.py ssl simclr      # 방법 하나로 사전 학습 → 선형 프로브 (ae · simclr · simsiam · vicreg · mae · jepa)
+    uv run main.py ssl simclr      # 방법 하나로 사전 학습 → linear probe (ae · simclr · simsiam · vicreg · mae · jepa)
     uv run main.py world           # 공 굴리기 월드 모델 학습 → 상상 오차 · 계획 성공률
 """
 import sys
@@ -31,7 +31,7 @@ def success(wm, trials=10, tol=.15, seed=0):
 if __name__ == "__main__":
     if sys.argv[1] == "ssl":
         enc, h = METHODS[sys.argv[2]](X); r = evaluate(enc)
-        print(f"{sys.argv[2]}: {h['seconds']:.0f}초 · 라벨 60개 프로브 {r['probe']:.0%} · 전체 프로브 {r['probe_all']:.0%} · kNN {r['knn']:.0%} · 유효 차원 {r['rank']:.1f}")
+        print(f"{sys.argv[2]}: {h['seconds']:.0f}초 · 라벨 60개 probe {r['probe']:.0%} · 전체 probe {r['probe_all']:.0%} · kNN {r['knn']:.0%} · 유효 차원 {r['rank']:.1f}")
     elif sys.argv[1] == "world":
         O, A, _ = sk.collect(200); wm = sk.train_world(O, A); Ot, At, St = sk.collect(50, seed=9)
         _, e = sk.rollout_error(wm, Ot, At, St); print(f"{wm['seconds']:.0f}초 · 상상 속 공 위치 오차 1걸음 {e[0]:.3f} · 10걸음 {e[9]:.3f} · 20걸음 {e[-1]:.3f} · 계획 성공 {success(wm):.0%}")

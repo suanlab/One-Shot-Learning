@@ -1,13 +1,13 @@
 """가상 소리 데이터 (실제 녹음 아님): 소리 6종류, 그리고 모음을 이어 붙인 「가상 음성」.
 
-모음은 성대 펄스(음원)를 포먼트 공명(필터)에 통과시키는 원천-필터 모델로 만듭니다.
+모음은 성대 펄스(음원)를 formant 공명(필터)에 통과시키는 원천-필터 모델로 만듭니다.
 """
 import numpy as np
 from scipy.signal import lfilter, butter
 
 SR = 16000
 CLASSES = ["휘파람", "사이렌", "북", "박수", "화음", "새소리"]
-# 한국어 모음의 대략적인 포먼트 (F1, F2, F3, Hz)
+# 한국어 모음의 대략적인 formant (F1, F2, F3, Hz)
 VOWELS = {"아": (750, 1250, 2600), "이": (300, 2250, 3000), "우": (340, 780, 2400),
           "에": (480, 1900, 2600), "오": (470, 880, 2550)}
 
@@ -108,7 +108,7 @@ def make_sounds(n, seed=31, dur=1.0):
 
 
 def synth_vowel(v, dur=.25, f0=120.0, rng=None, scale=1.0):
-    """원천-필터 모델: 성대 펄스열(음높이 f0) → 포먼트 공명 3개."""
+    """원천-필터 모델: 성대 펄스열(음높이 f0) → formant 공명 3개."""
     rng = rng if rng is not None else np.random.default_rng()
     n = int(dur * SR)
     f0s = f0 * (1 + .02 * np.sin(2 * np.pi * 5 * np.arange(n) / SR)) * (1 + rng.normal(0, .003, n))

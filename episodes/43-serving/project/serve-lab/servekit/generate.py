@@ -12,7 +12,7 @@ def generate(model, ids, n, cache=True):
     t0 = time.perf_counter()
     if cache:
         caches = [dict() for _ in model.blocks]
-        logits = model(torch.tensor([ids]), caches, start=0)              # 프리필: 프롬프트 전체를 한 번에
+        logits = model(torch.tensor([ids]), caches, start=0)              # prefill: 프롬프트 전체를 한 번에
         pos = len(ids)
     else:
         logits = model(torch.tensor([ids]))

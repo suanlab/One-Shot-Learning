@@ -14,7 +14,7 @@ uv run main.py vote 587+649 5                 # 단계별 풀이 5번 뽑아 다
 | 파일 | 하는 일 |
 | --- | --- |
 | `tasks/data.py` | 글자 과제 · 덧셈(단계별 풀이) · 프롬프트 틀 · 학습 혼합 |
-| `pkit/chars.py` | 글자 단위 토크나이저 |
+| `pkit/chars.py` | 글자 단위 tokenizer |
 | `pkit/model.py` | 작은 GPT (KV 캐시) |
 | `pkit/generate.py` | 그리디 · 온도 · 허용 글자만 고르는 제약 디코딩 |
 | `pkit/train.py` | 매 걸음 새 문제를 뽑아 답 부분만 학습 |

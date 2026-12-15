@@ -1,4 +1,4 @@
-"""arch-lab: 토큰 믹서(어텐션 · 지역 · 선형 · SSM · 선택적 SSM)와 전문가 혼합 비교 (CPU 몇 분).
+"""arch-lab: 토큰 믹서(어텐션 · 지역 · 선형 · SSM · 선택적 SSM)와 MoE 비교 (CPU 몇 분).
 
     uv run main.py recall 어텐션           # 기억 회상(열쇠-값 4쌍) 학습 → 정답률
     uv run main.py recall "선택적 SSM" 어텐션 # 층마다 토큰 믹서를 골라 하이브리드로

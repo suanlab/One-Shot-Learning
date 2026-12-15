@@ -7,7 +7,7 @@ from .model import head
 
 
 def fisher(trunk, hd, X, Y, n=512):
-    """대각 피셔 정보: 옛 과제 손실의 기울기 제곱 평균 (파라미터의 중요도)."""
+    """대각 Fisher 정보: 옛 과제 손실의 기울기 제곱 평균 (파라미터의 중요도)."""
     F_ = [torch.zeros_like(p) for p in trunk.parameters()]
     for i in range(0, n, 32):
         trunk.zero_grad(); F.cross_entropy(hd(trunk(X[i:i + 32])), Y[i:i + 32]).backward()

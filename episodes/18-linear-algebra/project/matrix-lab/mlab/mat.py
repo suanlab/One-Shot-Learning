@@ -31,7 +31,7 @@ def matvec(A, x):
 
 
 def _eliminate(A, b=None):
-    """가우스 소거 (부분 피벗). 위삼각 행렬, 바뀐 b, 행 교환 횟수, 피벗 열 목록을 돌려줍니다"""
+    """Gauss 소거 (부분 피벗). 위삼각 행렬, 바뀐 b, 행 교환 횟수, 피벗 열 목록을 돌려줍니다"""
     M = [list(map(float, r)) for r in A]
     y = None if b is None else list(map(float, b))
     m, n = shape(M)
@@ -77,7 +77,7 @@ def det(A):
 
 
 def solve(A, b):
-    """Ax = b를 가우스 소거 + 뒤에서부터 대입으로 풉니다"""
+    """Ax = b를 Gauss 소거 + 뒤에서부터 대입으로 풉니다"""
     n = len(A)
     U, y, _, pivots = _eliminate(A, b)
     if len(pivots) < n:

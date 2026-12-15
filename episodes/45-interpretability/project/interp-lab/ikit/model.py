@@ -1,7 +1,7 @@
 """PyTorch만으로 만든 작은 GPT (해석용): 층마다 잔차 흐름 · 어텐션 · MLP 출력을 꺼내 보고, 바꿔 끼울 수 있음.
 
     logits = model(ids, cache=c)                 # c에 resid[l] · att[l] · mlp[l] 저장
-    logits = model(ids, edit=fn)                 # fn(l, x) → x : 블록 l에 들어가기 전 잔차를 바꿈 (패칭 · 조향)
+    logits = model(ids, edit=fn)                 # fn(l, x) → x : 블록 l에 들어가기 전 잔차를 바꿈 (패칭 · steering)
     logits = model(ids, head_mask={(l, h): 0})   # 어텐션 헤드 끄기
 """
 import math

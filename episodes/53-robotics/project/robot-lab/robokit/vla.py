@@ -20,7 +20,7 @@ def scene(n, seed=0):
 
 
 def render(pos, red, blue):
-    """좌표 → 3채널 24×24 그림 (가우스 점)."""
+    """좌표 → 3채널 24×24 그림 (Gauss 점)."""
     xs = torch.linspace(-1.1, 1.1, G); X, Y = torch.meshgrid(xs, xs, indexing="xy")
     def blob(p): return torch.exp(-((X - p[:, 0, None, None]) ** 2 + (Y - p[:, 1, None, None]) ** 2) / 0.01)
     return torch.stack([blob(pos), blob(red), blob(blue)], 1)

@@ -38,7 +38,7 @@ class SAGEConv(nn.Module):
 
 
 class GATConv(nn.Module):
-    """이웃마다 어텐션 점수 a^T [W h_i ‖ W h_j] → 소프트맥스 가중 합 (헤드 여러 개)."""
+    """이웃마다 어텐션 점수 a^T [W h_i ‖ W h_j] → softmax 가중 합 (헤드 여러 개)."""
     def __init__(self, d_in, d_out, heads=4, concat=True, drop=.4):
         super().__init__()
         self.h, self.d, self.concat = heads, d_out, concat

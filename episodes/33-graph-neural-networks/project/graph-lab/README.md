@@ -15,7 +15,7 @@ uv run main.py cite 7         # 논문 7이 인용할 만한 논문 5편
 | 파일 | 하는 일 |
 | --- | --- |
 | `citation/data.py` | 가상 논문 인용망(동질성 · 인기 논문 · 잡음 많은 단어)과 가상 분자(니트로기가 있으면 독성) |
-| `gnnkit/graph.py` | 인접 행렬 · GCN 정규화 · 페이지랭크 · BFS · 라벨 전파 · 랜덤 워크 임베딩 |
+| `gnnkit/graph.py` | 인접 행렬 · GCN 정규화 · PageRank · BFS · 라벨 전파 · 랜덤 워크 임베딩 |
 | `gnnkit/models.py` | GCNConv · SAGEConv · GATConv · GINConv, 노드 분류 모델 · 그래프 분류기 · GAE |
 | `gnnkit/train.py` | 노드 분류 · 이웃 샘플링 미니배치 · 그래프 분류 · 링크 예측 학습과 평가 |
 | `main.py` | data · train · evaluate · predict · cite |

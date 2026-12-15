@@ -1,4 +1,4 @@
-"""채점: 과제마다 새 문제(학습에 안 쓴 씨앗)로 정답률."""
+"""채점: 과제마다 새 문제(학습에 안 쓴 seed)로 정답률."""
 import numpy as np
 
 from tasks import item, BASE_TASKS

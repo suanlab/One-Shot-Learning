@@ -10,7 +10,7 @@ from opskit import model as M, drift as Dr, serve as Sv, checks as Ck, pipeline 
 
 def test_data_is_reproducible_and_drifts():
     a, b = make_month(0, 500), make_month(0, 500)
-    assert data_hash(a) == data_hash(b)                          # 같은 달 · 같은 씨앗 → 같은 지문
+    assert data_hash(a) == data_hash(b)                          # 같은 달 · 같은 seed → 같은 지문
     c = a.copy(); c.loc[0, "fee"] += 1
     assert data_hash(c) != data_hash(a)                          # 한 칸만 바뀌어도 다른 지문
     assert make_month(7, 2000)["fee"].mean() > make_month(1, 2000)["fee"].mean() + 8   # 요금 인상

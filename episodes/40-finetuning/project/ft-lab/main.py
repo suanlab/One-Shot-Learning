@@ -1,9 +1,9 @@
-"""ft-lab: 기본 모델(글자 과제 네 가지)을 만들고, 새 과제를 전체 미세 조정 · LoRA로 가르쳐 비교하는 실험실 (CPU 수 분).
+"""ft-lab: 기본 모델(글자 과제 네 가지)을 만들고, 새 과제를 전체 파인튜닝 · LoRA로 가르쳐 비교하는 실험실 (CPU 수 분).
 
     uv run main.py base                       # 기본 모델 사전 학습 → out/base.pt
-    uv run main.py finetune 다음 full          # 전체 미세 조정 → out/다음-full.pt
+    uv run main.py finetune 다음 full          # 전체 파인튜닝 → out/다음-full.pt
     uv run main.py finetune 다음 lora 4        # LoRA (랭크 4) → out/다음-lora.pt (어댑터만)
-    uv run main.py ask 다음 lora bdge          # 미세 조정한 모델에게 묻기
+    uv run main.py ask 다음 lora bdge          # 파인튜닝한 모델에게 묻기
     uv run main.py report 다음 lora            # 새 과제 · 옛 과제 정답률
 """
 import sys
@@ -38,7 +38,7 @@ def load_base():
 
 
 def finetune(task="다음", method="lora", rank=4, n=200, steps=300, lr=None, seed=0):
-    """task를 n개 데이터로 미세 조정. method: full(전체) · lora. → (모델, 기록)"""
+    """task를 n개 데이터로 파인튜닝. method: full(전체) · lora. → (모델, 기록)"""
     m, tok = load_base()
     if method == "lora": fk.add_lora(m, r=int(rank), alpha=2 * int(rank))
     lr = lr or (3e-3 if method == "lora" else 1e-3)

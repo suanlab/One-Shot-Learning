@@ -1,6 +1,6 @@
 """research-lab: 지어낸 분류 문제로 연구 습관 연습하기 (CPU 1분 안팎).
 
-    uv run main.py seeds       # 씨앗 10개로 두 방법 비교: 평균 · 신뢰 구간 · 짝지은 순열 검정
+    uv run main.py seeds       # seed 10개로 두 방법 비교: 평균 · 신뢰 구간 · 짝지은 순열 검정
     uv run main.py leak        # 순수한 잡음에서 특징 선택 누수가 만드는 가짜 정답률
     uv run main.py peek        # 시험 데이터로 하이퍼파라미터를 고르면 생기는 낙관 편향
     uv run main.py multitest   # 차이 없는 비교 20번: 적어도 한 번 「유의」가 나올 확률
@@ -22,7 +22,7 @@ def seeds():
     A = [run(dict(kind="mlp", dropout=0.0), s) for s in range(10)]; B = [run(dict(kind="mlp", dropout=0.3), s) for s in range(10)]
     for name, v in [("MLP", A), ("MLP + 드롭아웃", B)]:
         m, lo, hi = rl.stats.mean_ci(v); print(f"{name:10s} 평균 {m:.3f} [{lo:.3f}, {hi:.3f}]")
-    print(f"짝지은 순열 검정 p = {rl.stats.paired_permutation(B, A):.3f} · 씨앗별로 드롭아웃이 진 경우 {sum(b < a for a, b in zip(A, B))}/10")
+    print(f"짝지은 순열 검정 p = {rl.stats.paired_permutation(B, A):.3f} · seed별로 드롭아웃이 진 경우 {sum(b < a for a, b in zip(A, B))}/10")
 
 
 def leak():
@@ -39,7 +39,7 @@ def peek():
 
 
 def multitest():
-    raw, bonf, _ = rl.stats.multiple_tests_sim(); print(f"차이 없는 비교 20번 중 적어도 하나 「유의」: 보정 없이 {raw:.0%} · 본페로니 {bonf:.0%}")
+    raw, bonf, _ = rl.stats.multiple_tests_sim(); print(f"차이 없는 비교 20번 중 적어도 하나 「유의」: 보정 없이 {raw:.0%} · Bonferroni {bonf:.0%}")
 
 
 if __name__ == "__main__":

@@ -51,7 +51,7 @@ def train(epochs=8):
     model = mk.CLIP(len(V))
     h = mk.train_clip(model, D["img"][:7000], T[:7000], epochs=int(epochs))
     torch.save(model.state_dict(), OUT / "clip.pt")
-    print(f"CLIP {int(epochs)}에포크 · {h['seconds']:.0f}초 · 마지막 손실 {h['loss'][-1]:.3f} · 온도 {h['temp'][-1]:.3f} → {OUT / 'clip.pt'}")
+    print(f"CLIP {int(epochs)}epoch · {h['seconds']:.0f}초 · 마지막 손실 {h['loss'][-1]:.3f} · 온도 {h['temp'][-1]:.3f} → {OUT / 'clip.pt'}")
     return model
 
 

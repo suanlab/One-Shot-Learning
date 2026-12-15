@@ -1,6 +1,6 @@
 """merge-lab: 지어낸 과제 4개로 모델 병합과 지속 학습 (CPU 1 ~ 3분).
 
-    uv run main.py merge       # 과제마다 미세 조정 → 평균 · 과제 산술 · TIES · DARE로 하나로 합치기
+    uv run main.py merge       # 과제마다 파인튜닝 → 평균 · 과제 산술 · TIES · DARE로 하나로 합치기
     uv run main.py continual   # 과제를 차례로 배우기: 그냥 · 재연 · EWC
 """
 import sys
@@ -22,7 +22,7 @@ def merge():
         ft[t], hd[t] = mk.clone(base), mk.head(); mk.fit(base, hd[t], *TR[t], steps=400, freeze=True); mk.fit(ft[t], hd[t], *TR[t], steps=1500, lr=1e-4, seed=t)
     taus = [mk.task_vector(base, ft[t]) for t in range(4)]
     show = lambda name, vec: print(f"{name:12s}", " ".join(f"{mk.acc(mk.load(mk.clone(base), vec), hd[t], *TE[t]):.0%}" for t in range(4)))  # noqa: E731
-    print(f"{'과제별 미세 조정':12s}", " ".join(f"{mk.acc(ft[t], hd[t], *TE[t]):.0%}" for t in range(4)))
+    print(f"{'과제별 파인튜닝':12s}", " ".join(f"{mk.acc(ft[t], hd[t], *TE[t]):.0%}" for t in range(4)))
     show("평균", mk.average(list(ft.values()))); show("과제 산술 0.5", mk.arithmetic(base, taus, .5))
     show("TIES", mk.ties(base, taus, 1.0)); show("DARE", mk.dare(base, taus, .5))
 

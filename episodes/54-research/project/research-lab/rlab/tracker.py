@@ -1,4 +1,4 @@
-"""작은 실험 기록기: 설정 · 씨앗 · 환경 · 결과를 한 줄 JSON으로 남기고, 설정 해시로 같은 실험을 찾음."""
+"""작은 실험 기록기: 설정 · seed · 환경 · 결과를 한 줄 JSON으로 남기고, 설정 해시로 같은 실험을 찾음."""
 import hashlib
 import json
 import platform

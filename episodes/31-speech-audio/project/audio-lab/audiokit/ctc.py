@@ -43,7 +43,7 @@ def _pad(feats):
 
 
 def fit_ctc(model, feats, texts, *, epochs=20, batch_size=32, lr=2e-3, seed=31):
-    """feats: 정규화한 로그 멜 목록 (멜, T), texts: 모음 문자열 목록."""
+    """feats: 정규화한 로그 Mel 목록 (Mel, T), texts: 모음 문자열 목록."""
     g = torch.Generator().manual_seed(seed)
     opt = torch.optim.AdamW(model.parameters(), lr=lr)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, lr, total_steps=epochs * ((len(feats) + batch_size - 1) // batch_size))

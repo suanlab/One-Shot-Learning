@@ -16,5 +16,5 @@ uv run main.py budget    # 생각 예산
 | `rsnkit/model.py` | 작은 GPT |
 | `rsnkit/train.py` | 지도 학습(SFT) |
 | `rsnkit/sample.py` | 풀이 생성 · 생각 예산 강제 |
-| `rsnkit/verify.py` | 결과 보상 · 과정 확인 · 다수결 · pass@k |
+| `rsnkit/verify.py` | outcome reward · 과정 확인 · 다수결 · pass@k |
 | `rsnkit/rl.py` | GRPO · 거절 샘플링 파인튜닝 |

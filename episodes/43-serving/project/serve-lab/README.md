@@ -18,7 +18,7 @@ uv run main.py bench              # 캐시 없음 · KV 캐시 · int8 · 투기
 | `servekit/spec.py` | 투기적 디코딩 (그리디 · 캐시 되감기) |
 | `servekit/paged.py` | 최대 길이 예약 vs 블록 단위 페이징 |
 | `servekit/prefix.py` | 공유 앞부분의 KV 캐시 재사용 (프롬프트 캐싱) |
-| `servekit/model.py` · `text.py` · `train.py` | 작은 GPT · 글자 토크나이저 · 학습 |
+| `servekit/model.py` · `text.py` · `train.py` | 작은 GPT · 글자 tokenizer · 학습 |
 | `main.py` | train · write · bench |
 
 GPU가 없어도 됩니다. 시간은 컴퓨터마다 다르므로 비율을 보세요.

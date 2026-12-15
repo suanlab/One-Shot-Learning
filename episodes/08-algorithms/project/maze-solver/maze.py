@@ -1,7 +1,7 @@
 """미로 만들기와 풀기 — #08 알고리즘 한번에 끝내기 실습
 
 - 만들기: 무작위 깊이 우선 탐색(백트래킹)으로 「길이 하나뿐인」 미로를 만들고, 벽을 조금 허물어 여러 길을 만듭니다.
-- 풀기: BFS · DFS · 다익스트라 · A* 네 가지로 풀고, 살펴본 칸 수와 길이를 비교합니다.
+- 풀기: BFS · DFS · Dijkstra · A* 네 가지로 풀고, 살펴본 칸 수와 길이를 비교합니다.
 미로는 문자열 목록입니다. '#' 벽, '.' 길, '~' 진흙(지나가는 데 5만큼 듭니다).
 """
 import heapq
@@ -118,11 +118,11 @@ def dijkstra(maze, start, goal, heuristic=None):
 
 
 def astar(maze, start, goal):
-    """A*: 다익스트라 + 「목표까지 남은 거리 어림값」(맨해튼 거리)"""
+    """A*: Dijkstra + 「목표까지 남은 거리 어림값」(맨해튼 거리)"""
     return dijkstra(maze, start, goal, heuristic=lambda c: abs(c[0] - goal[0]) + abs(c[1] - goal[1]))
 
 
-SOLVERS = {"BFS": bfs, "DFS": dfs, "다익스트라": dijkstra, "A*": astar}
+SOLVERS = {"BFS": bfs, "DFS": dfs, "Dijkstra": dijkstra, "A*": astar}
 
 
 def path_cost(maze, path):

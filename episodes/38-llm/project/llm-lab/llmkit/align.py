@@ -64,7 +64,7 @@ class RewardModel(torch.nn.Module):
 
 
 def train_reward(rm, tok, triples, steps=300, lr=1e-4, bs=16, seed=0):
-    """triples: [(질문, 고른 답, 버린 답)]. 브래들리-테리 손실 −log σ(r(고른) − r(버린)). → 기록"""
+    """triples: [(질문, 고른 답, 버린 답)]. Bradley–Terry 손실 −log σ(r(고른) − r(버린)). → 기록"""
     opt = torch.optim.AdamW(rm.parameters(), lr=lr, weight_decay=.01)
     rng = np.random.default_rng(seed)
     hist, t0 = dict(loss=[], acc=[]), time.time()

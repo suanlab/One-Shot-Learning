@@ -1,4 +1,4 @@
-"""검증: 답 맞히기(결과 보상), 과정 확인(부분합), 다수결."""
+"""검증: 답 맞히기(outcome reward), 과정 확인(부분합), 다수결."""
 from collections import Counter
 
 from .data import answer, steps, partials, target
@@ -9,7 +9,7 @@ def correct(p, completion):
 
 
 def step_ok(p, completion):
-    """중간값이 하나도 빠짐없이 맞는가 (과정 보상의 정답)."""
+    """중간값이 하나도 빠짐없이 맞는가 (process reward의 정답)."""
     return steps(completion) == partials(p)
 
 

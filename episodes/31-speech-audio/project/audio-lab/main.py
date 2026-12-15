@@ -1,7 +1,7 @@
 """audio-lab: 가상 소리 분류 · 모음 받아쓰기(CTC) · 모음 말하기(작은 TTS).
 
     uv run main.py sample                      # 소리 6종류 예시 WAV → out/samples/
-    uv run main.py train                       # 로그 멜 CNN 소리 분류기 학습 → out/cnn.pt
+    uv run main.py train                       # 로그 Mel CNN 소리 분류기 학습 → out/cnn.pt
     uv run main.py predict out/samples/0.wav   # WAV 파일 판정
     uv run main.py asr                         # 모음 받아쓰기(CTC) 학습 → 글자 오류율 · out/ctc.pt
     uv run main.py say 아이우에오               # 작은 TTS + Griffin-Lim → out/say.wav

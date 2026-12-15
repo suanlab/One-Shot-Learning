@@ -17,7 +17,7 @@ uv run mlflow ui --backend-store-uri sqlite:///out/mlflow.db   # 브라우저로
 | 파일 | 하는 일 |
 | --- | --- |
 | `churn/data.py` | 가상 고객 데이터 (데이터 · 개념 드리프트 포함) · 데이터 지문 |
-| `opskit/model.py` | 로지스틱 회귀 · 랜덤 포레스트 · 그레이디언트 부스팅 만들기 · 평가 |
+| `opskit/model.py` | 로지스틱 회귀 · Random Forest · Gradient Boosting 만들기 · 평가 |
 | `opskit/tracking.py` | MLflow 설정(SQLite) · 실행 기록 · 레지스트리 등록 · 별칭 |
 | `opskit/tune.py` | Optuna 격자 · 무작위 · TPE · 가지치기 |
 | `opskit/serve.py` | 입력 스키마 검사 · 예측 · 지연 시간 |

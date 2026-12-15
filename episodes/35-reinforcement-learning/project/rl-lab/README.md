@@ -1,6 +1,6 @@
 # rl-lab · 강화 학습 실습
 
-「강화 학습 한번에 끝내기」(#35)의 실습입니다. 격자 세계(미로 · 절벽)에서 가치 반복 · 정책 반복 · 몬테카를로 · TD · SARSA · Q-러닝을, Gymnasium의 카트폴에서 DQN · REINFORCE · PPO를, 장난감 답변 고르기에서 RLHF(보상 모델 · KL · DPO)를 직접 해 봅니다. 알고리즘은 NumPy와 PyTorch만으로 만들었습니다.
+「강화 학습 한번에 끝내기」(#35)의 실습입니다. 격자 세계(미로 · 절벽)에서 가치 반복 · 정책 반복 · Monte Carlo · TD · SARSA · Q-러닝을, Gymnasium의 카트폴에서 DQN · REINFORCE · PPO를, 장난감 답변 고르기에서 RLHF(보상 모델 · KL · DPO)를 직접 해 봅니다. 알고리즘은 NumPy와 PyTorch만으로 만들었습니다.
 
 ```bash
 uv sync --group dev
@@ -14,7 +14,7 @@ uv run main.py play 3           # 한 판을 실행해 막대 각도 · 수레 �
 | 파일 | 하는 일 |
 | --- | --- |
 | `worlds/grid.py` | 미로 · 절벽 격자 세계 (미끄러짐 · 보너스 칸 · 잠재 기반 보상, 동적 계획법용 전이 확률 P) |
-| `rlkit/tabular.py` | 정책 평가 · 가치 반복 · 정책 반복 · 몬테카를로 · TD(0) · SARSA · Q-러닝 |
+| `rlkit/tabular.py` | 정책 평가 · 가치 반복 · 정책 반복 · Monte Carlo · TD(0) · SARSA · Q-러닝 |
 | `rlkit/deep.py` | DQN(경험 재생 · 목표 신경망 · Double) · REINFORCE(기준선) · PPO(GAE · 자르기) |
 | `rlkit/rlhf.py` | 쌍 비교 보상 모델 · KL 벌점 정책 · DPO (평가자의 길이 편향 포함) |
 | `main.py` | grid · train · evaluate · play |

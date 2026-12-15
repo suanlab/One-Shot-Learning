@@ -13,7 +13,7 @@ uv run main.py predict --brand BMW --segment 대형 --year 2016 --km 160000 --ac
 | 파일 | 하는 일 |
 | --- | --- |
 | `cars/` | #25 clean-lab의 가상 데이터 · 정리 규칙 |
-| `dlkit/data.py` | 씨앗 고정, 숫자 → 텐서 · DataLoader, 중고차 → 숫자 표준화 + 범주 번호(CarEncoder) · Dataset · DataLoader |
+| `dlkit/data.py` | seed 고정, 숫자 → 텐서 · DataLoader, 중고차 → 숫자 표준화 + 범주 번호(CarEncoder) · Dataset · DataLoader |
 | `dlkit/models.py` | MLP(선형 → 배치 정규화 → ReLU → 드롭아웃), CarNet(범주 임베딩 + MLP) |
 | `dlkit/train.py` | AdamW + 코사인 스케줄 + 기울기 자르기 + 조기 종료 학습 루프, 평가 · 예측 · 회귀 지표 |
 | `main.py` | digits · cars(학습 · 저장) · predict |

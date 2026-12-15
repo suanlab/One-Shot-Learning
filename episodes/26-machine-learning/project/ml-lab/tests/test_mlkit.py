@@ -24,15 +24,15 @@ def test_split_has_no_overlap(data):
 
 def test_models_beat_baseline(data):
     Xtr, _, ytr, _ = data
-    r = compare(Xtr, ytr, names=["평균으로 찍기", "선형 회귀", "부스팅", "XGBoost", "LightGBM", "CatBoost"], folds=3)
-    for m in ("부스팅", "XGBoost", "LightGBM", "CatBoost"):
+    r = compare(Xtr, ytr, names=["평균으로 찍기", "선형 회귀", "Boosting", "XGBoost", "LightGBM", "CatBoost"], folds=3)
+    for m in ("Boosting", "XGBoost", "LightGBM", "CatBoost"):
         assert r.loc[m, "MAE"] < r.loc["선형 회귀", "MAE"] < r.loc["평균으로 찍기", "MAE"]
         assert r.loc[m, "R2"] > .9
 
 
 def test_final_report_and_importance(data):
     Xtr, Xte, ytr, yte = data
-    m = make_model("부스팅").fit(Xtr, ytr)
+    m = make_model("Boosting").fit(Xtr, ytr)
     rep = final_report(m, Xte, yte)
     assert rep["R2"] > .9 and rep["MAPE"] < .2
     imp = importance(m, Xte.head(200), yte.head(200), n_repeats=2)

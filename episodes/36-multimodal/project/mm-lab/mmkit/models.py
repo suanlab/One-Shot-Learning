@@ -159,5 +159,5 @@ class TextToImage(nn.Module):
                                  nn.ConvTranspose2d(32, 3, 4, 2, 1))
 
     def forward(self, z):
-        # +2.5: 처음부터 밝은 배경(≈ 0.92) 근처에서 출발 → 시그모이드가 1에 붙어 전부 흰색이 되는 것을 막음
+        # +2.5: 처음부터 밝은 배경(≈ 0.92) 근처에서 출발 → sigmoid가 1에 붙어 전부 흰색이 되는 것을 막음
         return torch.sigmoid(self.net(self.fc(z).view(-1, 128, 4, 4)) + 2.5)

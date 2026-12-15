@@ -1,4 +1,4 @@
-"""ftkit: 미세 조정 실험용 작은 GPT (ft-lab 실습용) — 전체 · 일부 · LoRA · 양자화."""
+"""ftkit: 파인튜닝 실험용 작은 GPT (ft-lab 실습용) — 전체 · 일부 · LoRA · 양자화."""
 from .chars import Chars
 from .model import GPT
 from .generate import generate, answer, sample

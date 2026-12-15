@@ -1,4 +1,4 @@
-"""학습: 프롬프트 + 답을 한 줄로 이어 답 부분만 손실. 사전 학습(매 걸음 새 문제)과 미세 조정(고정 데이터) 모두."""
+"""학습: 프롬프트 + 답을 한 줄로 이어 답 부분만 손실. 사전 학습(매 걸음 새 문제)과 파인튜닝(고정 데이터) 모두."""
 import math
 import time
 
@@ -29,7 +29,7 @@ def count(model):
 
 
 def train(model, tok, data, steps=300, bs=32, lr=1e-3, warmup=20, seed=0, wd=0.0, eval_fn=None, eval_every=0, val=None):
-    """data: 문제 목록(고정 데이터, 미세 조정) 또는 함수 sampler(rng, n)(매 걸음 새 문제, 사전 학습).
+    """data: 문제 목록(고정 데이터, 파인튜닝) 또는 함수 sampler(rng, n)(매 걸음 새 문제, 사전 학습).
     requires_grad가 켜진 파라미터만 학습 (전체 · 일부 · LoRA 모두 같은 함수)."""
     rng = np.random.default_rng(seed)
     params = trainable(model)

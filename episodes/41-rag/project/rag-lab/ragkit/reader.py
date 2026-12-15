@@ -14,7 +14,7 @@ from world.data import sentence, Q, josa
 
 
 class Chars:
-    """글자 단위 토크나이저 + 사람 이름은 통째로 토큰 하나 (BPE가 자주 나오는 낱말을 한 토큰으로 묶는 것과 같은 효과)."""
+    """글자 단위 tokenizer + 사람 이름은 통째로 토큰 하나 (BPE가 자주 나오는 낱말을 한 토큰으로 묶는 것과 같은 효과)."""
     def __init__(self, texts, names=()):
         extra = "0123456789[]: ;.?!모름질문답"
         self.names = set(names)

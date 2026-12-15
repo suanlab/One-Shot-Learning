@@ -192,7 +192,7 @@ class MiniGPT(nn.Module):
 
 
 class SkipGram(nn.Module):
-    """Word2Vec 스킵그램 + 네거티브 샘플링: 가운데 단어로 주변 단어를 맞힘"""
+    """Word2Vec skip-gram + 네거티브 샘플링: 가운데 단어로 주변 단어를 맞힘"""
 
     def __init__(self, vocab_size, d=32):
         super().__init__()

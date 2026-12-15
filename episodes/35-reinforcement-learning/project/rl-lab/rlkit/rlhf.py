@@ -1,7 +1,7 @@
 """RLHF 축소판: 답변 후보 중 하나를 고르는 「정책」을 사람의 쌍 비교 선호로 맞추기.
 
 - 답변마다 특징 4개 (정확함 · 친절함 · 길이 · 아부). 사람의 숨은 선호 = 정확함 · 친절함은 좋고, 너무 길거나 아부는 싫음.
-- 보상 모델: 쌍 비교(브래들리-테리)로 학습.  정책: 보상 − β·KL(참조 정책)을 최대화.  DPO: 보상 모델 없이 바로.
+- 보상 모델: 쌍 비교(Bradley–Terry)로 학습.  정책: 보상 − β·KL(참조 정책)을 최대화.  DPO: 보상 모델 없이 바로.
 """
 import numpy as np
 import torch
@@ -22,7 +22,7 @@ def make_answers(n=40, seed=35):
 
 
 def human_prefs(X, n_pairs=400, noise=1.0, length_bias=1.2, seed=35):
-    """사람에게 두 답을 보여 주고 더 좋은 쪽을 고르게 함 (잡음 섞인 브래들리-테리).
+    """사람에게 두 답을 보여 주고 더 좋은 쪽을 고르게 함 (잡음 섞인 Bradley–Terry).
     length_bias > 0이면 평가자가 긴 답에 끌리는 버릇까지 섞임 (실제 RLHF 데이터에서 자주 보이는 편향)."""
     rng = np.random.default_rng(seed)
     i, j = rng.integers(0, len(X), (2, n_pairs))

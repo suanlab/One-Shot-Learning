@@ -3,7 +3,7 @@
     uv run main.py data               # 가상 도형 6,000장 → out/real.png (미리 보기)
     uv run main.py train              # VAE + 조건부 확산 모델 학습 → out/models.pt (CPU 5분 안팎)
     uv run main.py generate 세모 16   # 「세모」 16장 생성 → out/세모.png
-    uv run main.py evaluate           # 진짜 · VAE · 확산(가이던스 0 · 1 · 3): 프레셰 거리 · 부류 정확도
+    uv run main.py evaluate           # 진짜 · VAE · 확산(가이던스 0 · 1 · 3): Fréchet 거리 · 부류 정확도
 """
 import sys
 from pathlib import Path
@@ -83,7 +83,7 @@ def evaluate(n=400):
     for w in (0, 1, 3):
         s = gk.ddpm_sample(unet, gk.Schedule(), (n, 1, 16, 16), y=y, guidance=w, seed=0)
         rows[f"확산 · 가이던스 {w}"] = (((s + 1) / 2).clamp(0, 1).numpy(), y.numpy())
-    print(f"{'':16s} 프레셰 거리(낮을수록)  부류 정확도")
+    print(f"{'':16s} Fréchet 거리(낮을수록)  부류 정확도")
     res = {}
     for name, (imgs, want) in rows.items():
         fd = gk.frechet_distance(fr, gk.features(clf, imgs))

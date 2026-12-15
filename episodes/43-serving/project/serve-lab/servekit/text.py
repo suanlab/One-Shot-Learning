@@ -1,4 +1,4 @@
-"""학습 글과 토크나이저: 지어낸 사람 수천 명의 문서를 이어 붙인 글 (글자 하나 = 토큰 하나)."""
+"""학습 글과 tokenizer: 지어낸 사람 수천 명의 문서를 이어 붙인 글 (글자 하나 = 토큰 하나)."""
 import numpy as np
 
 from world import random_person, sentence, ATTRS

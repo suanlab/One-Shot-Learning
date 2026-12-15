@@ -39,8 +39,8 @@ MODELS = {
     "선형 회귀": lambda: LinearRegression(),
     "릿지": lambda: Ridge(alpha=1.0),
     "KNN": lambda: KNeighborsRegressor(n_neighbors=10),
-    "랜덤 포레스트": lambda: RandomForestRegressor(n_estimators=200, min_samples_leaf=2, n_jobs=-1, random_state=26),
-    "부스팅": lambda: HistGradientBoostingRegressor(max_iter=300, learning_rate=.08, random_state=26),
+    "Random Forest": lambda: RandomForestRegressor(n_estimators=200, min_samples_leaf=2, n_jobs=-1, random_state=26),
+    "Boosting": lambda: HistGradientBoostingRegressor(max_iter=300, learning_rate=.08, random_state=26),
     "XGBoost": lambda: XGBRegressor(n_estimators=400, learning_rate=.05, max_depth=5, subsample=.8,
                                     colsample_bytree=.8, n_jobs=2, random_state=26),
     "LightGBM": lambda: LGBMRegressor(n_estimators=400, learning_rate=.05, num_leaves=31, subsample=.8, subsample_freq=1,
@@ -56,7 +56,7 @@ def cat_preprocessor() -> ColumnTransformer:
                              verbose_feature_names_out=False).set_output(transform="pandas")
 
 
-def make_model(name: str = "부스팅", **params) -> TransformedTargetRegressor:
+def make_model(name: str = "Boosting", **params) -> TransformedTargetRegressor:
     """전처리 + 모델을 묶고, 타깃(가격)은 log1p로 학습한 뒤 원래 단위로 되돌립니다."""
     est = MODELS[name]()
     if params:

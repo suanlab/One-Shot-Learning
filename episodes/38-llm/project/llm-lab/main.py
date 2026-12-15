@@ -1,10 +1,10 @@
-"""llm-lab: 가상 세계의 글로 작은 GPT를 처음부터 (토크나이저 → 사전 학습 → 지시 따르기), CPU 1분 안팎.
+"""llm-lab: 가상 세계의 글로 작은 GPT를 처음부터 (tokenizer → 사전 학습 → SFT), CPU 1분 안팎.
 
     uv run main.py data                     # 가상 세계 요약과 사전 학습 문서 예시
     uv run main.py tokenize 가결은 물결시에 산다.   # BPE로 자른 토큰과 번호
     uv run main.py pretrain                 # 사전 학습 → out/base.pt (CPU 40초 안팎)
-    uv run main.py sft                      # 사람 36명의 질문 · 답으로 지시 따르기 → out/sft.pt (20초 안팎)
-    uv run main.py ask 카별은 어디에 사나요?     # 지시 따르기 모델에 질문 (카별은 지시 학습 때 못 본 사람)
+    uv run main.py sft                      # 사람 36명의 질문 · 답으로 SFT → out/sft.pt (20초 안팎)
+    uv run main.py ask 카별은 어디에 사나요?     # SFT 모델에 질문 (카별은 지시 학습 때 못 본 사람)
     uv run main.py sample 가결은 0.8         # 사전 학습 모델로 이어 쓰기 (온도 0.8)
 """
 import json
@@ -86,7 +86,7 @@ def sft(steps=600):
     h = lk.train(m, X, steps=int(steps), bs=32, lr=1e-4, mask=M, warmup=20)
     _save(m, "sft", tok)
     acc = sum(_answer(m, tok, q) == a for q, a in te) / len(te)
-    print(f"지시 따르기 {int(steps)}걸음 · {h['seconds']:.0f}초 · 못 본 사람 12명 질문 {len(te)}개 정답률 {acc:.0%}")
+    print(f"SFT {int(steps)}걸음 · {h['seconds']:.0f}초 · 못 본 사람 12명 질문 {len(te)}개 정답률 {acc:.0%}")
     return m
 
 

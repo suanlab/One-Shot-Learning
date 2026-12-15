@@ -1,4 +1,4 @@
-"""해석 도구: 기여도 · 캐시 · 로짓 렌즈 · 프로브 · 인과 추적 · 헤드 끄기 · 희소 오토인코더 · 조향 · 모델 편집(ROME 축소판)."""
+"""해석 도구: 기여도 · 캐시 · logit lens · probe · 인과 추적 · 헤드 끄기 · 희소 오토인코더 · steering · 모델 편집(ROME 축소판)."""
 import numpy as np
 import torch
 from torch import nn
@@ -41,7 +41,7 @@ def integrated_gradients(model, tok, prompt, target, steps=32):
     return ((total / steps) * (x1 - x0)).sum(-1)[0].numpy()
 
 
-# ---------------------------------------------------------------- 캐시 · 로짓 렌즈 · 프로브
+# ---------------------------------------------------------------- 캐시 · logit lens · probe
 @torch.no_grad()
 def run_with_cache(model, tok, prompts):
     """같은 길이 프롬프트 여러 개 → (logits, cache)"""
@@ -62,7 +62,7 @@ def logit_lens(model, tok, prompts, target_words):
 
 
 def train_probe(Xtr, ytr, Xte, yte, n_cls, epochs=300, lr=.05, wd=1e-3):
-    """선형 프로브 (로지스틱 회귀). → 시험 정답률"""
+    """linear probe (로지스틱 회귀). → 시험 정답률"""
     Xtr, Xte = torch.as_tensor(Xtr).float(), torch.as_tensor(Xte).float()
     mu, sd = Xtr.mean(0), Xtr.std(0) + 1e-6
     Xtr, Xte = (Xtr - mu) / sd, (Xte - mu) / sd
@@ -159,7 +159,7 @@ def train_sae(acts, m=256, l1=3e-3, epochs=60, bs=256, lr=3e-3, seed=0):
     return sae, scale, dict(fvu=fvu, l0=float((f > 0).float().sum(-1).mean()), dead=float(((f > 0).sum(0) == 0).float().mean()))
 
 
-# ---------------------------------------------------------------- 조향
+# ---------------------------------------------------------------- steering
 def steer_answer(model, tok, prompts, vec, layer, alpha, pos=None):
     """층 layer 입력 잔차에 alpha · vec을 더함 (pos가 None이면 모든 자리). → 확률 (N, V)"""
     v = torch.as_tensor(vec).float()

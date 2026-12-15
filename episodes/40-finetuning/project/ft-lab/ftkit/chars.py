@@ -1,4 +1,4 @@
-"""글자 단위 토크나이저: 글자 하나 = 토큰 하나."""
+"""글자 단위 tokenizer: 글자 하나 = 토큰 하나."""
 from tasks import VOCAB
 
 SPECIAL = ["<pad>", "<s>", "</s>"]

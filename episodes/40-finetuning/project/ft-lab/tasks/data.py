@@ -2,7 +2,7 @@
 
 한 줄 = 프롬프트 + 답.   [지시: 거꾸로] 문제 bdge>   →  답 "egdb;"
 - 사전 학습(기본 모델)에서 배우는 과제 여덟 가지: 거꾸로 · 정렬 · 역정렬 · 첫글자 · 끝글자 · 앞둘 · 빼기 · 두번
-- 미세 조정으로 새로 가르칠 과제: 다음(글자마다 알파벳 다음 글자, h 다음은 a) · 회전(첫 글자를 맨 뒤로)
+- 파인튜닝으로 새로 가르칠 과제: 다음(글자마다 알파벳 다음 글자, h 다음은 a) · 회전(첫 글자를 맨 뒤로)
 """
 import numpy as np
 
@@ -43,7 +43,7 @@ def item(rng, task, noise=0.0):
 
 
 def dataset(task, n, seed=0, noise=0.0):
-    """미세 조정용 고정 데이터 n개 (에폭마다 같은 문제를 다시 봄)."""
+    """파인튜닝용 고정 데이터 n개 (epoch마다 같은 문제를 다시 봄)."""
     rng = np.random.default_rng(seed)
     return [item(rng, task, noise) for _ in range(n)]
 
