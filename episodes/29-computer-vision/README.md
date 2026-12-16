@@ -8,7 +8,7 @@
 - 실습 프로젝트: [project/vision-lab/](project/vision-lab/) (`uv run main.py train`)
 
 ## 이 강의에서 만들 것
-컴퓨터 비전을 한 편에 담습니다. 디지털 이미지(픽셀 · 채널 · 텐서 · 정규화)와 필터(흐림 · 선명 · 소벨 경계), 합성곱 신경망(출력 크기 · 파라미터 수 · 풀링 · 수용 영역), MLP와 CNN 비교, CNN의 계보(LeNet · AlexNet · VGG · GoogLeNet · ResNet · MobileNet · EfficientNet), 데이터 증강, 전이 학습, CNN이 보는 것(특징 맵 · Grad-CAM), 물체 검출(IoU · NMS · YOLO식 격자 검출기 · mAP), 이미지 분할(U-Net · mIoU · Dice), 비전 트랜스포머(ViT), CLIP(대조 학습 · 제로샷)까지, **개념마다 비유 한 장과 핵심 수식 한 장**, 그림과 애니메이션으로 원리를 보고 PyTorch로 직접 구현해 돌려 봅니다. 데이터는 위치 · 크기 · 각도 · 색이 제각각인 가상 도형 이미지(분류용 · 상자와 마스크가 있는 장면 · 캡션)와 scikit-learn에 들어 있는 꽃 사진입니다. 마지막에 vision-lab 프로젝트로 도형 분류기와 검출기를 학습 · 저장하고 PNG 파일을 판정합니다. Colab에서는 CIFAR-10과 이미지넷 사전 학습 ResNet-18로 바꿔 볼 수 있습니다.
+컴퓨터 비전을 한 편에 담습니다. 디지털 이미지(픽셀 · 채널 · 텐서 · 정규화)와 필터(흐림 · 선명 · Sobel 경계), 합성곱 신경망(출력 크기 · 파라미터 수 · 풀링 · 수용 영역), MLP와 CNN 비교, CNN의 계보(LeNet · AlexNet · VGG · GoogLeNet · ResNet · MobileNet · EfficientNet), 데이터 증강, 전이 학습, CNN이 보는 것(특징 맵 · Grad-CAM), 물체 검출(IoU · NMS · YOLO식 격자 검출기 · mAP), 이미지 분할(U-Net · mIoU · Dice), 비전 트랜스포머(ViT), CLIP(대조 학습 · 제로샷)까지, **개념마다 비유 한 장과 핵심 수식 한 장**, 그림과 애니메이션으로 원리를 보고 PyTorch로 직접 구현해 돌려 봅니다. 데이터는 위치 · 크기 · 각도 · 색이 제각각인 가상 도형 이미지(분류용 · 상자와 마스크가 있는 장면 · 캡션)와 scikit-learn에 들어 있는 꽃 사진입니다. 마지막에 vision-lab 프로젝트로 도형 분류기와 검출기를 학습 · 저장하고 PNG 파일을 판정합니다. Colab에서는 CIFAR-10과 이미지넷 사전 학습 ResNet-18로 바꿔 볼 수 있습니다.
 
 ## 학습 목표
 1. 이미지를 숫자 배열(채널 · 높이 · 너비)로 다루고, 필터와 합성곱으로 경계 · 흐림을 만든다.

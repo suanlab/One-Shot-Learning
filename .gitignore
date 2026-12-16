@@ -31,3 +31,10 @@ episodes/*/script.md
 # KaTeX (npm install) — 덱 · 검토본의 수식을 글자로 그릴 때만 씀
 node_modules/
 package-lock.json
+
+# 노트북을 편 폴더에서 실행하면 생기는 실습 파일
+episodes/01-computer-intro/steps.txt
+episodes/03-python/ledger.csv
+episodes/03-python/memo.txt
+episodes/03-python/mini.csv
+episodes/03-python/money.py

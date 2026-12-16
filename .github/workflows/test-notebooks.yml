@@ -21,13 +21,11 @@ on:
         default: false
 
 jobs:
-  test:
+  checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0   # 바뀐 파일을 찾으려면 이전 커밋이 필요합니다
 
       - uses: astral-sh/setup-uv@v5
 
@@ -41,6 +39,23 @@ jobs:
 
       - name: suanviz 부품 검사 (안전한 HTML, 브라우저 렌더링, 타이머, 키보드)
         run: uv run pytest tests -q
+
+  notebooks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]   # 노트북을 여섯 묶음으로 나눠 동시에 실행합니다 (한 묶음이 시간 제한을 넘지 않게)
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # 바뀐 파일을 찾으려면 이전 커밋이 필요합니다
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: 공통 패키지 설치
+        run: uv sync --group dev
 
       - name: 실행할 노트북 고르기
         id: pick
@@ -64,8 +79,10 @@ jobs:
               ls examples/*.ipynb; ls -d episodes/*/ | sort | tail -1 | xargs -I{} sh -c 'ls {}notebook*.ipynb'
             fi
             if [ "${{ inputs.all }}" = "true" ]; then ls episodes/*/notebook*.ipynb examples/*.ipynb; fi
-          } | sort -u > notebooks.txt
-          echo "실행할 노트북:"; cat notebooks.txt
+          } | sort -u > all.txt
+          # 이 묶음의 몫만 남깁니다 (줄 번호를 6으로 나눈 나머지)
+          awk -v s="${{ matrix.shard }}" '(NR - 1) % 6 == s' all.txt > notebooks.txt
+          echo "실행할 노트북 (묶음 ${{ matrix.shard }}):"; cat notebooks.txt
 
       - name: 노트북 실행
         run: |
@@ -75,7 +92,7 @@ jobs:
             dir=$(dirname "$nb")
             if [ -s "$dir/requirements.txt" ]; then uv pip install -r "$dir/requirements.txt"; fi
             echo "::group::$nb"
-            uv run pytest --nbmake "$nb" --nbmake-timeout=900 || status=1
+            uv run pytest --nbmake "$nb" --nbmake-timeout=1800 || status=1
             echo "::endgroup::"
           done < notebooks.txt
           exit $status

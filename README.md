@@ -50,22 +50,64 @@ uv run scripts/youtube_meta.py episodes/01-computer-intro --times times.txt
 | 8. LLM과 에이전트 | #38 ~ #44 | 10월 ~ 11월 |
 | 9. 최신 연구 | #45 ~ #54 | 11월 ~ 2028년 1월 |
 
-### 앞으로 나올 편
+### 편 목록
 
 | 단계 | 편 | 제목 |
 | --- | --- | --- |
-| 9. 최신 연구 | #45 | LLM 해석가능성 한번에 끝내기 |
-| | #46 | 자기 지도 학습 · 월드 모델 한번에 끝내기 |
-| | #47 | 테스트 시간 학습 한번에 끝내기 |
-| | #48 | 효율적 아키텍처 한번에 끝내기 |
-| | #49 | 확산 언어 모델 한번에 끝내기 |
-| | #50 | 추론 모델 한번에 끝내기 |
-| | #51 | 모델 병합 · 지속 학습 한번에 끝내기 |
-| | #52 | AI for Science 한번에 끝내기 |
-| | #53 | 로봇 · 체화 AI 한번에 끝내기 |
-| | #54 | AI 연구 방법 한번에 끝내기 |
-
-편별 목록은 [episodes/](episodes/)에 있습니다.
+| 1. 컴퓨터·프로그래밍 기초 | #01 | [컴퓨터 개론 한번에 끝내기](episodes/01-computer-intro/) |
+|  | #02 | [개발 환경 한번에 끝내기](episodes/02-dev-environment/) |
+|  | #03 | [파이썬 한번에 끝내기](episodes/03-python/) |
+|  | #04 | [Git·GitHub 한번에 끝내기](episodes/04-git-github/) |
+|  | #05 | [파이썬 게임 만들기 한번에 끝내기](episodes/05-python-game/) |
+| 2. 컴퓨터 과학 핵심 | #06 | [C 언어 한번에 끝내기](episodes/06-c-language/) |
+|  | #07 | [자료구조 한번에 끝내기](episodes/07-data-structures/) |
+|  | #08 | [알고리즘 한번에 끝내기](episodes/08-algorithms/) |
+|  | #09 | [운영체제 한번에 끝내기](episodes/09-operating-systems/) |
+|  | #10 | [컴퓨터 구조 한번에 끝내기](episodes/10-computer-architecture/) |
+|  | #11 | [네트워크 한번에 끝내기](episodes/11-networks/) |
+|  | #12 | [데이터베이스 한번에 끝내기](episodes/12-databases/) |
+| 3. 웹·DB·클라우드·데이터 엔지니어링 | #13 | [소프트웨어 공학 한번에 끝내기](episodes/13-software-engineering/) |
+|  | #14 | [웹 개발 한번에 끝내기](episodes/14-web-development/) |
+|  | #15 | [도커와 클라우드 배포 한번에 끝내기](episodes/15-docker-cloud/) |
+|  | #16 | [데이터 엔지니어링 한번에 끝내기](episodes/16-data-engineering/) |
+|  | #17 | [정보 보안 한번에 끝내기](episodes/17-security/) |
+| 4. AI 수학·데이터 과학 | #18 | [선형대수 한번에 끝내기](episodes/18-linear-algebra/) |
+|  | #19 | [미적분 한번에 끝내기](episodes/19-calculus/) |
+|  | #20 | [확률과 통계 한번에 끝내기](episodes/20-probability-statistics/) |
+|  | #21 | [NumPy 한번에 끝내기](episodes/21-numpy/) |
+|  | #22 | [pandas 한번에 끝내기](episodes/22-pandas/) |
+|  | #23 | [데이터 시각화 한번에 끝내기](episodes/23-data-visualization/) |
+|  | #24 | [웹 데이터 수집 한번에 끝내기](episodes/24-web-scraping/) |
+|  | #25 | [데이터 전처리 · EDA 한번에 끝내기](episodes/25-preprocessing-eda/) |
+| 5. 머신러닝 | #26 | [머신러닝 한번에 끝내기](episodes/26-machine-learning/) |
+| 6. 딥러닝 | #27 | [딥러닝 · PyTorch 한번에 끝내기](episodes/27-deep-learning-pytorch/) |
+| 7. AI 응용 분야 | #28 | [자연어처리 한번에 끝내기](episodes/28-natural-language-processing/) |
+|  | #29 | [컴퓨터 비전 한번에 끝내기](episodes/29-computer-vision/) |
+|  | #30 | [시계열 한번에 끝내기](episodes/30-time-series/) |
+|  | #31 | [음성 · 오디오 한번에 끝내기](episodes/31-speech-audio/) |
+|  | #32 | [추천 시스템 한번에 끝내기](episodes/32-recommender-systems/) |
+|  | #33 | [그래프 신경망 한번에 끝내기](episodes/33-graph-neural-networks/) |
+|  | #34 | [생성 모델 한번에 끝내기](episodes/34-generative-models/) |
+|  | #35 | [강화 학습 한번에 끝내기](episodes/35-reinforcement-learning/) |
+|  | #36 | [멀티모달 한번에 끝내기](episodes/36-multimodal/) |
+|  | #37 | [MLOps 한번에 끝내기](episodes/37-mlops/) |
+| 8. LLM과 에이전트 | #38 | [LLM 한번에 끝내기](episodes/38-llm/) |
+|  | #39 | [프롬프트 엔지니어링 한번에 끝내기](episodes/39-prompting/) |
+|  | #40 | [LLM 파인튜닝 한번에 끝내기](episodes/40-finetuning/) |
+|  | #41 | [RAG 한번에 끝내기](episodes/41-rag/) |
+|  | #42 | [AI 에이전트 한번에 끝내기](episodes/42-agents/) |
+|  | #43 | [LLM 서빙 · 최적화 한번에 끝내기](episodes/43-serving/) |
+|  | #44 | [LLM 평가와 안전 한번에 끝내기](episodes/44-eval-safety/) |
+| 9. 최신 연구 | #45 | [LLM 해석가능성 한번에 끝내기](episodes/45-interpretability/) |
+|  | #46 | [자기 지도 학습 · 월드 모델 한번에 끝내기](episodes/46-ssl-world-model/) |
+|  | #47 | [테스트 시간 학습 한번에 끝내기](episodes/47-test-time/) |
+|  | #48 | [효율적 아키텍처 한번에 끝내기](episodes/48-efficient-arch/) |
+|  | #49 | [확산 언어 모델 한번에 끝내기](episodes/49-diffusion-lm/) |
+|  | #50 | [추론 모델 한번에 끝내기](episodes/50-reasoning/) |
+|  | #51 | [모델 병합 · 지속 학습 한번에 끝내기](episodes/51-merging/) |
+|  | #52 | [AI for Science 한번에 끝내기](episodes/52-ai-science/) |
+|  | #53 | [로봇 · 체화 AI 한번에 끝내기](episodes/53-robotics/) |
+|  | #54 | [AI 연구 방법 한번에 끝내기](episodes/54-research/) |
 
 ## 저장소 구조
 

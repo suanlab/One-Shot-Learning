@@ -47,7 +47,7 @@ import uuid
 
 from IPython.display import HTML
 
-__version__ = "2027.19.1"
+__version__ = "2027.19.2"
 
 __all__ = ["BRAND", "config", "logo", "title_card", "timeline", "loop", "pipeline", "stack", "sequence",
            "bars", "cards", "hash_compare", "agent_loop", "mcp_a2a",
@@ -1924,7 +1924,7 @@ def tokens(pieces, ids=None, *, text: str | None = None, title: str | None = "�
            autoplay: bool | None = None) -> HTML:
     """토큰화 결과를 색깔 조각과 번호로 보여 줍니다. 공백은 ␣로 표시합니다.
 
-    pieces: ["안녕", "하세요", "!"] (토크나이저의 결과), ids: 토큰 번호 목록 (선택)
+    pieces: ["안녕", "하세요", "!"] (tokenizer의 결과), ids: 토큰 번호 목록 (선택)
     """
     chips = []
     for i, p in enumerate(pieces):
@@ -2173,7 +2173,7 @@ def _stage_no(stage) -> int:
 
 
 def _glyph(k: int, c: str) -> str:
-    """층마다의 모양(키캡 → 칩 → 서버 랙 → 다이 탑 → 퍼셉트론 → 겹 구 → 분야 구 → 토큰 고리 → 수정 결정)."""
+    """층마다의 모양(키캡 → 칩 → 서버 랙 → 다이 탑 → Perceptron → 겹 구 → 분야 구 → 토큰 고리 → 수정 결정)."""
     s = f'stroke="{c}" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"'
     f = f'fill="{c}"'
     g = [
@@ -2287,7 +2287,7 @@ SC .ss.on .s-jt .js i.now{animation:jfill .25s ease-out both,jblink 1s 1.2s ease
 
 
 # 슬라이드 내용 CSS. 노트북에서는 #{id} 아래에, HTML 덱에서는 덱의 선택자 아래에 붙습니다.
-SLIDE_BODY_CSS = """
+SLIDE_BODY_CSS = ("""
 SC .ss{position:absolute;inset:0;display:none;flex-direction:column;padding:46px 64px 54px;background:#fff;color:#1A1F36;
   font-family:FONT;line-height:1.5;word-break:keep-all;overflow:hidden}
 SC .ss.on{display:flex}
@@ -2388,7 +2388,7 @@ SC .ss .s-fh .sv .panel{background:transparent!important;border:0!important;padd
 SC .ss.on .an{animation:ssup .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i)*70ms + 60ms)}
 @keyframes ssup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){SC .ss.on .an,SC .ss.s-chap.on .lg .sp,SC .ss.s-chap.on .s-badge{animation:none}}
-""" + JOURNEY_CSS + """""".replace("FONT", FONT).replace("MONO", MONO)
+""" + JOURNEY_CSS).replace("FONT", FONT).replace("MONO", MONO)
 
 
 def slide_css(scope: str) -> str:

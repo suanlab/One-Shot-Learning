@@ -575,3 +575,16 @@ def test_split_code_and_short_title():
     assert ms.short_title("rebase: main이 앞서 나간 사이 만든 기능 브랜치를 최신 main 위로 옮겨 기록을 한 줄로") == "rebase"
     t = ms.short_title("가" * 10 + " " + "나" * 30 + " " + "다" * 20)
     assert t.endswith("…") and len(t) <= 48
+
+
+def test_css_placeholders_are_replaced():
+    """CSS 안의 글꼴 자리표(FONT · MONO)가 실제 글꼴 이름으로 바뀌었는지 확인합니다."""
+    import re
+
+    for name in dir(sv):
+        value = getattr(sv, name)
+        if isinstance(value, str) and name.isupper() and len(value) > 200:
+            left = re.findall(r"font(?:-family)?:[^;}]*\b(?:FONT|MONO)\b", value)
+            assert not left, f"{name}: {left[:3]}"
+    html = sv.block(title="글꼴", points=["가", "나"])._repr_html_()
+    assert not re.search(r"font(?:-family)?:[^;}]*\b(?:FONT|MONO)\b", html)
