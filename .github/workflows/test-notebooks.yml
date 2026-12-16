@@ -55,7 +55,9 @@ jobs:
       - uses: astral-sh/setup-uv@v5
 
       - name: 공통 패키지 설치
-        run: uv sync --group dev
+        run: |
+          uv sync --group dev
+          uv run playwright install --with-deps chromium   # 브라우저로 그림을 찍는 노트북(#24 등)에 필요합니다
 
       - name: 실행할 노트북 고르기
         id: pick
