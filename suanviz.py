@@ -70,6 +70,20 @@ MONO = "ui-monospace,'SFMono-Regular',Menlo,Consolas,'D2Coding',monospace"
 _CONFIG = dict(scale=1.0, autoplay=True, repeat=True)
 
 
+
+def _josa(word, pair: str) -> str:
+    """받침에 맞는 조사를 붙입니다. pair는 "을를" · "이가" · "은는" · "과와" (앞이 받침 있을 때)."""
+    w = str(word).rstrip(")」』\"' ")
+    c = w[-1:] or " "
+    if c.isdigit():
+        z = len(w) - len(w.rstrip("0"))
+        has = z > 0 or c in "13678"
+    elif "가" <= c <= "힣":
+        has = (ord(c) - 0xAC00) % 28 != 0
+    else:
+        has = False
+    return f"{word}{pair[0] if has else pair[1]}"
+
 def config(*, scale: float | None = None, autoplay: bool | None = None, repeat: bool | None = None) -> dict:
     """노트북 전체의 기본값을 바꿉니다. 아무 인자 없이 부르면 지금 설정을 돌려줍니다.
 
@@ -1463,7 +1477,7 @@ def _sort_frames(data, algo: str, limit: int = 400):
             pv = a[hi]
             i = lo
             add(hi=[hi], ok=list(fixed), dim=[k for k in range(n) if k < lo or k > hi], ptr=dict(pivot=hi, i=i), title="기준값 고르기",
-                desc=f"{lo} ~ {hi}번 칸에서 맨 끝 {pv}를 기준값(pivot)으로 삼습니다")
+                desc=f"{lo} ~ {hi}번 칸에서 맨 끝 {_josa(pv, "을를")} 기준값(pivot)으로 삼습니다")
             for j in range(lo, hi):
                 add(hi=[j, hi], ok=list(fixed), dim=[k for k in range(n) if k < lo or k > hi], ptr=dict(pivot=hi, i=i, j=j), title="기준값과 비교",
                     desc=f"{a[j]} {'<' if a[j] < pv else '≥'} {pv}" + (" → 작으니 앞쪽(i)으로 보냅니다" if a[j] < pv else " → 그대로 둡니다"))
@@ -1476,7 +1490,7 @@ def _sort_frames(data, algo: str, limit: int = 400):
             a[i], a[hi] = a[hi], a[i]
             fixed.append(i)
             add(sw=[i, hi] if i != hi else [i], ok=list(fixed), dim=[k for k in range(n) if k < lo or k > hi], title="기준값 자리 확정",
-                desc=f"기준값 {pv}를 {i}번 칸에 놓습니다. 왼쪽은 모두 작고 오른쪽은 모두 크거나 같습니다")
+                desc=f"기준값 {_josa(pv, "을를")} {i}번 칸에 놓습니다. 왼쪽은 모두 작고 오른쪽은 모두 크거나 같습니다")
             qs(lo, i - 1)
             qs(i + 1, hi)
         qs(0, n - 1)
@@ -1502,9 +1516,9 @@ def search_demo(data, target, *, binary: bool = True, title: str | None = None, 
             mid = (lo + hi) // 2
             dim = [k for k in range(len(a)) if k < lo or k > hi]
             F.append(dict(values=a, hi=[mid], dim=dim, ptr=dict(lo=lo, mid=mid, hi=hi), title="가운데 확인",
-                          desc=f"가운데 값 {a[mid]}와 찾는 값 {target}을 비교합니다"))
+                          desc=f"가운데 값 {_josa(a[mid], '과와')} 찾는 값 {_josa(target, '을를')} 비교합니다"))
             if a[mid] == target:
-                F.append(dict(values=a, ok=[mid], dim=dim, title="찾음", desc=f"{mid}번 칸에서 찾았습니다. 비교 {len(F)}번"))
+                F.append(dict(values=a, ok=[mid], dim=dim, title="찾음", desc=f"{mid}번 칸에서 찾았습니다. 비교 {sum(f['title'] == '가운데 확인' for f in F)}번"))
                 break
             if a[mid] < target:
                 lo = mid + 1
@@ -1819,7 +1833,7 @@ def _search(nodes, edges, start, how, directed):
                           title=f"{u} 방문", desc=(f"이웃 {', '.join(new)}를 {name}에 넣습니다" if new else "새로 넣을 이웃이 없습니다"),
                           side=f"{name}: {', '.join(box) if box else '(비었음)'} · 방문 순서: {' → '.join(visited)}"))
     steps.append(dict(visited=list(visited), used=list(used), title="탐색 끝",
-                      desc=f"방문 순서: {' → '.join(visited)}", side=f"{name}가 비었습니다"))
+                      desc=f"방문 순서: {' → '.join(visited)}", side=f"{_josa(name, "이가")} 비었습니다"))
     return steps
 
 
@@ -2154,6 +2168,8 @@ def _md(s) -> str:
 
 def chapter(n, title: str, sub: str = "", *, note: str = "") -> dict:
     """챕터 표지 슬라이드. sv.slides([sv.chapter(2, "정보의 표현", "핵심 문장"), ...])처럼 씁니다."""
+    if isinstance(n, str) and n.strip().isdigit():     # '10'처럼 글자로 준 번호도 숫자로 다룹니다
+        n = int(n)
     return dict(kind="chapter", n=n, title=title, sub=sub, note=note)
 
 
@@ -3108,7 +3124,7 @@ def _linked_steps(values, ops):
                 nx = nxt_of[c]
                 e = [[a, b] for a, b in nxt_of.items()]
                 snap(extra=extra, edges=e, hi=[c], ptr={"head": nodes0[0], "prev": prev_, "cur": c}, cut=[[c, nx]],
-                     title=f"{ids[c]}의 화살표 뒤집기", desc=f"nxt = {ids.get(nx, 'None')}를 기억해 두고, {ids[c]}의 화살표를 앞({ids.get(prev_, 'None')})으로 돌립니다")
+                     title=f"{ids[c]}의 화살표 뒤집기", desc=f"nxt = {_josa(ids.get(nx, 'None'), '을를') if nx in ids else 'None을'} 기억해 두고, {ids[c]}의 화살표를 앞({ids.get(prev_, 'None')})으로 돌립니다")
                 nxt_of[c] = prev_
                 prev_ = c
             e = [[a, b] for a, b in nxt_of.items()]
