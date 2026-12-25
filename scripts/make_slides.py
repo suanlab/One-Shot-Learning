@@ -941,6 +941,8 @@ window.addEventListener('pointerup',spEnd);window.addEventListener('pointercance
 window.addEventListener('click',function(e){if(spEat){spEat=false;e.preventDefault();e.stopPropagation()}},true);
 deck.addEventListener('contextmenu',function(e){if(spOn||spT)e.preventDefault()});
 deck.addEventListener('selectstart',function(e){if(spOn)e.preventDefault()});
+/* 그림 위에서 길게 누른 채 움직여도 브라우저의 「그림 끌기」가 스포트라이트를 끄지 않게 */
+deck.addEventListener('dragstart',function(e){e.preventDefault()});
 var tsx=null;deck.addEventListener('touchstart',function(e){tsx=e.touches[0].clientX},{passive:true});
 deck.addEventListener('touchend',function(e){if(tsx==null)return;var dx=e.changedTouches[0].clientX-tsx;tsx=null;if(Math.abs(dx)>50)(dx<0?fwd:back)()});
 window.addEventListener('keydown',function(e){if(e.metaKey||e.ctrlKey||e.altKey)return;var k=e.key,tg=e.target;

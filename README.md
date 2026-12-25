@@ -32,6 +32,8 @@ uv run scripts/render_review.py episodes/01-computer-intro/notebook.ipynb   # �
 uv run pytest tests                                              # suanviz 검사
 uv run scripts/record_visual.py episodes/01-computer-intro/notebook.ipynb --cell "질문 하나의 여정" --shorts --hook "ChatGPT에 질문하면"
 uv run scripts/make_slides.py episodes/01-computer-intro --pdf   # HTML 슬라이드 덱 (+ 인쇄용 PDF), 로컬에 script.md가 있으면 S 발표자 모드에 넣음
+uv run scripts/make_voice.py 1                                   # 로컬 script.md를 슬라이드별 음성(wav)으로 (SuanVoice, SUANVOICE_KEY 필요)
+uv run scripts/record_lecture.py --deck deck.html --script script.md --voice 음성 --cues cues.json --out out --join lecture.mp4   # 덱을 넘기며 강의하는 영상
 uv run scripts/make_thumbnail.py 01 "컴퓨터 개론 한번에 끝내기" --hook "0과 1에서 ChatGPT까지"
 uv run scripts/youtube_meta.py episodes/01-computer-intro --times times.txt
 ```
@@ -131,6 +133,8 @@ One-Shot-Learning/
 │   ├── render_review.py       실행 결과가 담긴 검토본 HTML 만들기
 │   ├── record_visual.py       노트북 그림을 영상(mp4·gif)·PNG로 (쇼츠·슬라이드)
 │   ├── make_slides.py         노트북으로 HTML 슬라이드 덱(그림이 살아 움직임) · PDF
+│   ├── make_voice.py          녹화 스크립트를 슬라이드별 음성으로 (SuanVoice)
+│   ├── record_lecture.py      덱 + 음성 + 동작표로 강의 영상(mp4): 스포트라이트 · 드래그 형광펜
 │   ├── make_thumbnail.py      유튜브 썸네일·쇼츠 표지
 │   └── youtube_meta.py        설명란 초안 (챕터 타임스탬프, 링크, 해시태그)
 ├── tests/test_suanviz.py      suanviz 부품 검사 (브라우저 포함)
