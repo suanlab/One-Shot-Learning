@@ -38,3 +38,8 @@ episodes/03-python/ledger.csv
 episodes/03-python/memo.txt
 episodes/03-python/mini.csv
 episodes/03-python/money.py
+
+# 음성 읽는 규칙 · 사전 (녹화 스크립트에서 나온 낱말이라 올리지 않음)
+voice_rules.json
+voice_rules_all.json
+voice_dict.json

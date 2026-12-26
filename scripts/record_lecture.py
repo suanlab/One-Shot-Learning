@@ -23,8 +23,11 @@
         {"s": 3, "spot": {"xy": [515, 475]}, "then": [{"s": 4, "on": "CPU", "to": {"xy": [950, 475]}}]},
         {"s": 7, "key": "ArrowRight"},                                  # 그림 단계 넘기기
         {"s": 2, "click": "다시 보내기"},                                 # 버튼 누르기
-        {"s": 4, "frame": 3}                                            # 저절로 넘어가는 프레임 그림을 말에 맞춰 넘기기
+        {"s": 4, "frame": 3},                                           # 저절로 넘어가는 프레임 그림을 말에 맞춰 넘기기
+        {"s": 5, "play": 0}                                             # 슬라이드의 소리 예제(0번째 <audio>)를 틀기
     ]}}
+  play: 재생 단추를 누르고, 그 소리가 끝날 때까지 말을 멈췄다가 이어 갑니다(영상 소리에 섞어 넣음).
+        말과 겹쳐 틀려면 "pause": false, 일부만 들려주려면 "len": 초, 크기는 "level"(기본 3500, 16비트 RMS).
   시각: s = 문장 번호(0부터), on = 그 문장 안의 말(그 말을 할 때), dt = 더할 초.
   대상: 글(슬라이드에 보이는 글자 그대로) · {"text": …, "nth": 1} · {"sel": CSS, "nth": 0} · {"xy": [x, y]} (1920×1080 기준)
 """
@@ -311,13 +314,28 @@ def _spot_path(rects):
     return pts
 
 
+def cue_pauses(cues, sents, resolved):
+    """play 동작이 말을 멈추는 구간: [(말 기준 시각, 멈춘 초)]."""
+    return sorted((cue_time(c, sents), len(r["clip"]) / SR + 0.5)
+                  for c, r in zip(cues, resolved) if "play" in c and c.get("pause", True))
+
+
 def compile_cues(cues, sents, t_audio, total, resolved, start_pos, rng):
     tr = Track(start_pos, rng)
-    order = sorted(range(len(cues)), key=lambda i: cue_time(cues[i], sents))
+    tr.sounds = []
+    pauses = cue_pauses(cues, sents, resolved)
+    at = lambda c: t_audio + shifted(cue_time(c, sents), pauses)        # noqa: E731  말이 멈춘 만큼 민 시각
+    times, held = [at(c) for c in cues], {}
+    for i in sorted((i for i, c in enumerate(cues) if "play" in c), key=lambda i: (cue_time(cues[i], sents), i)):
+        tp = cue_time(cues[i], sents)                                   # 같은 자리의 소리는 차례로 틉니다
+        times[i] = t_audio + shifted(tp, pauses, False) + held.get(tp, 0.0)
+        if cues[i].get("pause", True):
+            held[tp] = held.get(tp, 0.0) + len(resolved[i]["clip"]) / SR + 0.5
+    order = sorted(range(len(cues)), key=lambda i: (times[i], "play" not in cues[i]))
     for n, i in enumerate(order):
         cue, tg = cues[i], resolved[i]
-        T = t_audio + cue_time(cue, sents)
-        nxt = t_audio + cue_time(cues[order[n + 1]], sents) if n + 1 < len(order) else total
+        T = times[i]
+        nxt = times[order[n + 1]] if n + 1 < len(order) else total
         if "key" in cue:
             tr.event(T, "key", cue["key"])
         elif "frame" in cue:
@@ -325,6 +343,13 @@ def compile_cues(cues, sents, t_audio, total, resolved, start_pos, rng):
         elif "point" in cue:
             r = tg["main"][0]                 # 글자를 가리지 않게 글 바로 아래를 짚음
             tr.move(_center(r) if r["w"] == 0 else (r["x"] + min(r["w"] * 0.5, 70), r["y"] + r["h"] * 0.95), arrive=T)
+        elif "play" in cue:                   # 소리 예제 틀기: 재생 단추(플레이어 왼쪽 끝)를 누름
+            r = tg["main"][0]
+            t_at = tr.move((r["x"] + min(26, r["w"] / 2), r["y"] + r["h"] / 2), arrive=T + 0.1)
+            tr.event(t_at + 0.05, "down")
+            tr.event(t_at + 0.15, "up")
+            tr.sounds.append((t_at + 0.2, tg["clip"]))
+            tr.wait(t_at + 0.5)
         elif "click" in cue:                  # 버튼 누르기 (짧게 눌렀다 뗌)
             t_at = tr.move(_center(tg["main"][0]), arrive=T)
             tr.event(t_at + 0.05, "down")
@@ -341,11 +366,11 @@ def compile_cues(cues, sents, t_audio, total, resolved, start_pos, rng):
                 d = math.dist(tr.pos, p)
                 tr.move(p, dur=cue.get("sweep", min(2.4, max(0.7, d / 420))), straight=True)
             for w, wt in zip(cue.get("then", []), tg.get("then", [])):
-                tw = t_audio + cue_time(w, sents)
+                tw = at(w)
                 tr.move(_spot_path(wt)[0], arrive=max(tw, tr.free + 0.3), dur=w.get("glide", 0.55))
             t_up = max(tr.free + cue.get("hold", 0.9), t_down + PRESS_MS / 1000 + 0.6)
             if "until" in cue:
-                t_up = max(t_up, t_audio + cue_time(cue["until"], sents))
+                t_up = max(t_up, at(cue["until"]))
             tr.event(t_up, "up")
             tr.wait(t_up + 0.15)
         elif "select" in cue:
@@ -432,7 +457,18 @@ class Recorder:
                 out.append(None)
                 continue
             main = cue.get("point") or cue.get("spot") or cue.get("select") or cue.get("click")
+            if "play" in cue:                 # 숫자면 이 장의 k번째 <audio>
+                main = {"sel": "audio", "nth": cue["play"]} if isinstance(cue["play"], int) else cue["play"]
             r = {"main": self.page.evaluate("s => __rec.find(s)", _spec(main))}
+            if "play" in cue and r["main"]:
+                src = self.page.evaluate(
+                    "s => { const a = [...document.querySelectorAll('.deck section.active ' + (s.sel || 'audio'))][s.nth || 0];"
+                    " return a ? (a.currentSrc || a.src) : null }", _spec(main))
+                clip = decode_audio(src).astype(np.float64)       # 말소리보다 지나치게 크지 않게 줄임 (키우지는 않음)
+                rms = float(np.sqrt(np.mean(clip ** 2))) if len(clip) else 0.0
+                r["clip"] = (clip * min(1.0, cue.get("level", 3500) / max(rms, 1.0))).astype(np.int16)
+                if cue.get("len"):
+                    r["clip"] = r["clip"][: round(cue["len"] * SR)]
             if not r["main"]:
                 missing.append(main)
             if cue.get("to"):
@@ -452,9 +488,10 @@ class Recorder:
     def record(self, n, conf, sents, audio_dur, seed=0):
         cues = conf.get("cues", [])
         pre, post = conf.get("pre", 0.7), conf.get("post", 0.45)
-        total = pre + audio_dur + post
-        frames = math.ceil(total * FPS)
         resolved = self.resolve(n, cues)
+        pauses = cue_pauses(cues, sents, resolved)
+        total = pre + audio_dur + sum(d for _, d in pauses) + post
+        frames = math.ceil(total * FPS)
         tr = compile_cues(cues, sents, pre, total, resolved, self.pos, random.Random(seed * 7919 + n))
         if tr.late:
             print(f"  ! 슬라이드 {n}: 늦게 도착하는 동작 (시각, 늦은 초) {tr.late}")
@@ -503,21 +540,46 @@ class Recorder:
             ff.stdin.write(last)
         if down:
             self.page.mouse.up()
-        self.page.evaluate("getSelection().removeAllRanges()")
+        self.page.evaluate("getSelection().removeAllRanges(); document.querySelectorAll('audio').forEach(a => { a.pause(); a.currentTime = 0 })")
         ff.stdin.close()
         if ff.wait() != 0:
             raise SystemExit("ffmpeg 실패")
         os.replace(tmp, self.out / f"scene-{n:03d}.mp4")
+        self.sound = (pauses, tr.sounds)                      # 이 장면의 소리 트랙을 만들 때 씀
         return {"slide": n, "frames": frames, "shots": shots, "pre": pre, "dur": frames / FPS}
 
 
-def scene_audio(wav, pre, frames):
-    """장면 길이에 딱 맞는 소리: 앞뒤를 무음으로 채웁니다."""
+def decode_audio(src):
+    """<audio>의 data URI를 SR · 모노 · 16비트 샘플로 풉니다 (wav · mp3 · ogg 모두 ffmpeg가 읽음)."""
+    if not src or not src.startswith("data:"):
+        raise LookupError("소리 예제는 data URI로 들어 있어야 합니다")
+    raw = base64.b64decode(src.split(",", 1)[1])
+    r = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "pipe:0", "-f", "s16le", "-ac", "1", "-ar", str(SR), "pipe:1"],
+                       input=raw, capture_output=True)
+    if r.returncode != 0:
+        raise SystemExit("ffmpeg가 소리 예제를 읽지 못했습니다: " + r.stderr.decode(errors="replace")[:200])
+    return np.frombuffer(r.stdout, dtype=np.int16)
+
+
+def shifted(t, pauses, inclusive=True):
+    """말이 멈춘 시간만큼 뒤로 민 시각 (pauses: [(말 기준 시각, 멈춘 초)])."""
+    return t + sum(d for tp, d in pauses if tp < t or (inclusive and tp == t))
+
+
+def scene_audio(wav, pre, frames, pauses=(), sounds=()):
+    """장면 길이에 딱 맞는 소리: 앞뒤를 무음으로 채우고, 말을 멈춘 자리에 소리 예제를 섞습니다."""
     n = round(frames / FPS * SR)
-    out = np.zeros(n, dtype=np.int16)
-    a = round(pre * SR)
-    out[a:a + len(wav)] = wav[: n - a]
-    return out
+    out = np.zeros(n, dtype=np.int32)
+    cuts = sorted({0, len(wav), *(min(len(wav), round(tp * SR)) for tp, _ in pauses)})
+    for a, b in zip(cuts, cuts[1:]):                      # 말을 멈춘 곳에서 잘라 뒤 조각을 밀어 넣음
+        at = round((pre + shifted(a / SR, pauses)) * SR)
+        seg = wav[a:b][: max(0, n - at)]
+        out[at:at + len(seg)] += seg
+    for t, clip in sounds:
+        at = round(t * SR)
+        seg = clip[: max(0, n - at)]
+        out[at:at + len(seg)] += seg
+    return np.clip(out, -32768, 32767).astype(np.int16)
 
 
 def join(out, dest):
@@ -592,7 +654,7 @@ def main(argv=None):
                         print(f"  s{i} {s['t']:6.2f} ~ {s['end']:6.2f}  {s['text']}")
                     continue
                 info = rec.record(n, cues.get(str(n), {}), sents, dur)
-                np.save(out / f"scene-{n:03d}.npy", scene_audio(x, info["pre"], info["frames"]))
+                np.save(out / f"scene-{n:03d}.npy", scene_audio(x, info["pre"], info["frames"], *rec.sound))
                 meta[str(n)] = info
                 meta_path.write_text(json.dumps(meta, indent=1), encoding="utf-8")
                 print(f"[{n}] {title}: {info['dur']:.1f}s, {info['frames']}프레임 중 {info['shots']}장 촬영")

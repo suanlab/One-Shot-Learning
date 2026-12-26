@@ -565,7 +565,7 @@ def load_script(path: Path) -> dict[int, dict]:
             if not rest:
                 continue
             b = rest
-        if cur is None or b.startswith("#"):
+        if cur is None or re.match(r"#{1,6}\s", b):
             if b.startswith("## "):
                 cur = None
             continue

@@ -133,7 +133,7 @@ One-Shot-Learning/
 │   ├── render_review.py       실행 결과가 담긴 검토본 HTML 만들기
 │   ├── record_visual.py       노트북 그림을 영상(mp4·gif)·PNG로 (쇼츠·슬라이드)
 │   ├── make_slides.py         노트북으로 HTML 슬라이드 덱(그림이 살아 움직임) · PDF
-│   ├── make_voice.py          녹화 스크립트를 슬라이드별 음성으로 (SuanVoice)
+│   ├── make_voice.py          녹화 스크립트를 슬라이드별 음성으로 (SuanVoice). 읽는 규칙 voice_rules.json · 읽는 사전 voice_dict.json
 │   ├── record_lecture.py      덱 + 음성 + 동작표로 강의 영상(mp4): 스포트라이트 · 드래그 형광펜
 │   ├── make_thumbnail.py      유튜브 썸네일·쇼츠 표지
 │   └── youtube_meta.py        설명란 초안 (챕터 타임스탬프, 링크, 해시태그)

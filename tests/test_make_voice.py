@@ -1,5 +1,7 @@
 """녹화 스크립트를 음성용 글로 바꾸는 규칙(scripts/make_voice.py)을 확인합니다."""
 import io
+import json
+import re
 import sys
 import wave
 from pathlib import Path
@@ -75,3 +77,34 @@ def test_join_wav_adds_durations(tmp_path):
 
 def test_parse_ranges():
     assert mv.parse_ranges("1-3,7") == {1, 2, 3, 7}
+
+
+def test_script_paragraph_starting_with_hash_is_spoken():
+    md = "# #06 C 언어 한번에 끝내기\n\n## 파일\n\n### [1] 가계부\n\n【셀 실행】\n\n#03에서 만든 가계부를 옮깁니다.\n\n### [2] 다음\n\n말합니다.\n"
+    ep, slides = mv.parse_script(md)
+    assert ep == "06"
+    assert slides[0][2] == ["#03에서 만든 가계부를 옮깁니다."]
+    assert mv.speakable(slides[0][2]) == "3번에서 만든 가계부를 옮깁니다."
+
+
+def test_gloss_removed_but_values_kept():
+    assert mv.speakable(["원샷 러닝(One-Shot Learning)은"]) == "원샷 러닝은"
+    assert mv.speakable(["모양이 (H, W)인 사진"]) == "모양이 (H, W)인 사진"
+    assert mv.speakable(["수십 ~ 수백 배, 레드-블랙 트리"]) == "수십에서 수백 배, 레드 블랙 트리"
+
+
+def test_dictionary_reads_english_after_rules(tmp_path):
+    (tmp_path / "voice_rules.json").write_text(json.dumps([["x = 3", "엑스는 3"]]), encoding="utf-8")
+    (tmp_path / "voice_dict.json").write_text(
+        json.dumps({"CPU": "씨피유", "main.py": "메인 점 파이", "np": "엔피", "array": "어레이"}), encoding="utf-8")
+    rules = mv.load_rules(tmp_path / "script.md")
+    text = "CPU가 main.py에서 x = 3을 읽고 np.array를 만듭니다. PagedAttention(페이지드 어텐션)은 50%입니다."
+    out = mv.pronounce(text, rules + [])
+    assert out.startswith("씨피유가 메인 점 파이에서 엑스는 3을 읽고 엔피 점 어레이를 만듭니다.")
+    assert not re.search(r"[A-Za-z%]", out)
+    assert len(mv._sentences(out)) == len(mv._sentences(text))
+
+
+def test_unknown_word_falls_back_to_letter_names():
+    assert mv.say_word("XY", {}) == "엑스 와이"
+    assert mv.say_word("learning_rate", {"learning": "러닝", "rate": "레이트"}) == "러닝 레이트"

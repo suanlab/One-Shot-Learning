@@ -25,8 +25,11 @@
 서버는 만든 음성을 7일만 보관하므로 만들자마자 내려받습니다.
 
 읽는 규칙: 【 】 화면 동작은 읽지 않습니다. 기호를 말로 바꾸는 규칙은 아래 RULES 표에 있고,
-    코드 · 16진수 · 영어 약어처럼 편마다 다른 읽는 법은 스크립트 옆 voice_rules.json 에 적습니다
+    코드 · 16진수 · 수식처럼 편마다 다른 읽는 법은 스크립트 옆 voice_rules.json 에 적습니다
     ([["찾을 정규식", "바꿀 말"], …]). 이 파일 옆의 voice_rules.json 은 모든 편에 적용됩니다.
+    이 파일 옆의 voice_rules_all.json ({"02": [[…]], …})에는 편 번호별 규칙을 한꺼번에 둘 수 있습니다.
+    영어 낱말 · 약어 · 파일 이름의 한글 소리는 voice_dict.json 에 적습니다 ({"CPU": "씨피유", …}).
+    규칙을 먼저 적용하고, 남은 영문 낱말을 사전으로 바꿉니다. 사전에 없으면 글자 이름으로 읽습니다.
 """
 import argparse
 import hashlib
@@ -51,11 +54,12 @@ POLL_SECONDS = 2
 RULES = [
     (r"\*\*|`", ""),                                             # 마크다운 굵게 · 코드 표시
     (r"\[([^\]\n]+)\]\(https?://[^)\s]+\)", r"\1"),              # [글](링크) → 글
-    (r"(?<=[가-힣])\s?\([A-Za-z][A-Za-z0-9 .,'\-]*\)", ""),      # 원샷 러닝(One-Shot Learning) → 원샷 러닝
-    (r"[「」『』]", ""),
+    (r"(?<=[가-힣])\s?\([A-Za-z][A-Za-z0-9 .'\-]*\)", ""),       # 원샷 러닝(One-Shot Learning) → 원샷 러닝. (H, W) 같은 값은 남김
+    (r"[「」『』\"“”]", ""),
     (r"(?<=\d),(?=\d{3}(?!\d))", ""),                            # 2,300개 → 2300개 (쉼표를 쉬는 곳으로 읽지 않게)
     (r"#0*(\d+)", r"\1번"),                                      # #01 → 1번
     (r"(?<=\d)\s*~\s*(?=\d)", "에서 "),                          # 0 ~ 9 → 0에서 9
+    (r"\s+~\s+", "에서 "),                                       # 수십 ~ 수백 배 → 수십에서 수백 배
     (r"(?<=\d)\s?%p", " 퍼센트포인트"),
     (r"(?<=\d)\s?%", " 퍼센트"),
     (r"\s*·\s*", ", "),                                          # 컴퓨터 · 프로그래밍 → 컴퓨터, 프로그래밍
@@ -64,7 +68,23 @@ RULES = [
     (r"\s*÷\s*", " 나누기 "),
     (r"±\s*", "플러스 마이너스 "),
     (r"[−–](?=\d)", "마이너스 "),
+    (r"(?<=[가-힣])\s?[-–]\s?(?=[가-힣])", " "),                   # 레드-블랙 트리 → 레드 블랙 트리
     (r"\s*[…⋯]", ""),                                           # 0.3333… 하고 → 0.3333 하고 (문장을 끊지 않음)
+    *[(c, str(i)) for i, c in enumerate("①②③④⑤⑥⑦⑧⑨", 1)],          # ① → 1
+    *[(c, n) for c, n in {"α": "알파", "β": "베타", "γ": "감마", "δ": "델타", "ε": "엡실론", "θ": "세타", "λ": "람다",
+                          "μ": "뮤", "π": "파이", "ρ": "로", "σ": "시그마", "τ": "타우", "φ": "파이", "ω": "오메가",
+                          "Σ": "시그마", "Δ": "델타", "Ω": "오메가", "ㄱ": "기역", "ㄴ": "니은", "ㄷ": "디귿",
+                          "★": "별", "✔": "체크 표시", "✘": "엑스 표시", "↻": "", "○○": "무슨 "}.items()],
+]
+# 읽는 규칙과 사전을 모두 적용한 뒤 남은 기호를 정리합니다.
+CLEANUP = [
+    (r"([가-힣][가-힣 ]+)\s?\(\1\)", r"\1"),                     # PagedAttention(페이지드 어텐션) → 한 번만
+    (r"(?<=[가-힣])-(?=[가-힣])", " "),                           # Q-러닝 → 큐 러닝
+    (r"\s?%", " 퍼센트"),
+    (r"_+", " "),
+    (r"\s*/\s*", " 슬래시 "),
+    (r"[ \t]{2,}", " "),
+    (r"\s+([,.?!])", r"\1"),
 ]
 
 
@@ -80,8 +100,8 @@ def parse_script(md):
         if h:
             cur = (int(h.group(1)), h.group(2).strip(), [])
             slides.append(cur)
-        elif line.startswith("#"):
-            cur = None                      # 챕터 제목 등: 읽지 않음
+        elif re.match(r"#{1,6}\s", line):
+            cur = None                      # 챕터 제목 등: 읽지 않음 ("#03에서 …"로 시작하는 말은 제목이 아님)
         elif cur is not None:
             line = re.sub(r"【[^】]*】", "", line).strip()   # 화면 동작은 읽지 않음
             if line:
@@ -119,13 +139,60 @@ def pronounce(text, extra):
     return "\n".join(out)
 
 
+# 영문 낱말 하나: main.py · np.array · Big-O · learning_rate 처럼 이어 쓴 것까지 한 덩어리로 봅니다.
+WORD = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[._\-/'][A-Za-z0-9]+)*")
+LETTERS = dict(zip("abcdefghijklmnopqrstuvwxyz",
+                   "에이 비 씨 디 이 에프 지 에이치 아이 제이 케이 엘 엠 엔 오 피 큐 알 에스 티 유 브이 더블유 엑스 와이 제트".split()))
+JOINERS = {".": " 점 ", "_": " ", "-": " ", "/": " 슬래시 ", "'": ""}
+
+
+def _lookup(word, words):
+    for key in (word, word.lower(), word.upper(), word.capitalize()):
+        if key in words:
+            return words[key]
+    return None
+
+
+def say_word(token, words):
+    """영문 낱말을 한글 소리로. 사전 → 이음표로 나눈 조각 → 글자 이름 순으로 찾습니다."""
+    hit = _lookup(token, words)
+    if hit is not None:
+        return hit
+    out = []
+    for part in re.split(r"([._\-/'])", token):
+        if part in JOINERS:
+            out.append(JOINERS[part])
+            continue
+        hit = _lookup(part, words)
+        if hit is not None:
+            out.append(hit)
+            continue
+        for run in re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+", part):   # camelCase · 숫자 나누기
+            hit = _lookup(run, words)
+            out.append(hit if hit is not None else run if run.isdigit()
+                       else " ".join(LETTERS[c] for c in run.lower()))
+            out.append(" ")
+    return re.sub(r"\s+", " ", "".join(out)).strip()
+
+
 def load_rules(md_path, files=()):
-    """읽는 규칙 파일: 이 파일 옆 voice_rules.json(공통) → 스크립트 옆 voice_rules.json(그 편) → --rules."""
-    rules = []
+    """읽는 규칙: 이 파일 옆 voice_rules.json(공통) → 스크립트 옆 voice_rules.json(그 편) → --rules,
+    그리고 마지막에 읽는 사전 voice_dict.json(이 파일 옆 → 스크립트 옆, 뒤의 것이 우선)."""
+    rules, words = [], {}
     for f in [HERE / "voice_rules.json", Path(md_path).parent / "voice_rules.json", *map(Path, files or ())]:
         if f.is_file():
             rules += [tuple(r) for r in json.loads(f.read_text(encoding="utf-8"))]
-    return rules
+    book = HERE / "voice_rules_all.json"          # 모든 편의 규칙을 한 파일에: {"02": [[정규식, 바꿀 말], …], …}
+    if book.is_file() and Path(md_path).is_file():
+        m = re.search(r"^# #(\d+)", Path(md_path).read_text(encoding="utf-8"), flags=re.M)
+        if m:
+            rules += [tuple(r) for r in json.loads(book.read_text(encoding="utf-8")).get(m.group(1).zfill(2), [])]
+    for f in [HERE / "voice_dict.json", Path(md_path).parent / "voice_dict.json"]:
+        if f.is_file():
+            words.update(json.loads(f.read_text(encoding="utf-8")))
+    if words:
+        rules.append((WORD, lambda m: say_word(m.group(0), words)))
+    return rules + CLEANUP if rules else rules
 
 
 def _sentences(text):
