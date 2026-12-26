@@ -35,7 +35,7 @@ class CatBoostCars(RegressorMixin, BaseEstimator):
 
 
 MODELS = {
-    "평균으로 찍기": lambda: DummyRegressor(strategy="median"),
+    "중앙값으로 찍기": lambda: DummyRegressor(strategy="median"),
     "선형 회귀": lambda: LinearRegression(),
     "릿지": lambda: Ridge(alpha=1.0),
     "KNN": lambda: KNeighborsRegressor(n_neighbors=10),

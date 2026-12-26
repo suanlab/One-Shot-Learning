@@ -50,7 +50,7 @@ def bench(n=100):
     r["KV 캐시"] = sk.generate(big, p, n)[1]["total"]
     r["int8"] = sk.generate(sk.int8(load("big")), p, n)[1]["total"]
     r["투기적 디코딩"] = sk.speculative(big, small, p, n)[1]["total"]
-    _, tb = sk.generate_batch(big, [p] * 8, n); r["배치 8 (요청당)"] = tb / 8
+    _, tb = sk.generate_batch(big, [p] * 8, n); r["배치 8 (합계)"] = tb / 8
     for k, v in r.items(): print(f"{k:12s} {n / v:7.0f} 토큰/초")
     return r
 

@@ -13,7 +13,7 @@ uv run main.py predict --brand BMW --segment 대형 --year 2016 --km 160000 --ac
 | 파일 | 하는 일 |
 | --- | --- |
 | `cars/` | #25 clean-lab의 가상 데이터 · 정리 규칙 · 전처리 파이프라인 |
-| `mlkit/models.py` | 모델 9개(평균으로 찍기 · 선형 · 릿지 · KNN · Random Forest · Boosting · XGBoost · LightGBM · CatBoost), CatBoost는 범주 열을 그대로 넘기는 전용 전처리, 「전처리 → 모델」 파이프라인 + 로그 타깃 |
+| `mlkit/models.py` | 모델 9개(중앙값으로 찍기 · 선형 · 릿지 · KNN · Random Forest · Boosting · XGBoost · LightGBM · CatBoost), CatBoost는 범주 열을 그대로 넘기는 전용 전처리, 「전처리 → 모델」 파이프라인 + 로그 타깃 |
 | `mlkit/evaluate.py` | 데이터 불러오기 · 교차 검증 비교 · 무작위 탐색 · 최종 평가 · 순열 중요도 · 오차 표 |
 | `main.py` | compare · train(저장) · predict |
 | `tests/test_mlkit.py` | 실습이 깨지지 않았는지 확인하는 테스트 4개 |

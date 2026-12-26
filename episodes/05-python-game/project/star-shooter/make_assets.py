@@ -1,21 +1,20 @@
-"""효과음 만들기: 파이썬 표준 라이브러리(wave)로 소리를 직접 합성해 assets/*.wav로 저장합니다."""
+"""효과음 만들기: 소리를 숫자로 직접 합성해 assets/*.ogg로 저장합니다.
+
+브라우저용(pygbag)은 WAV를 받지 않으므로, 웹에서도 나오는 OGG로 저장합니다 (soundfile 사용).
+"""
 import math
 import random
-import struct
-import wave
 from pathlib import Path
+
+import soundfile as sf
 
 RATE = 22050  # 1초에 22050번 소리의 높이를 적습니다
 
 
 def save(name, samples):
-    """-1.0 ~ 1.0 사이의 숫자 목록을 16비트 WAV 파일로 저장합니다."""
+    """-1.0 ~ 1.0 사이의 숫자 목록을 OGG 파일로 저장합니다."""
     Path("assets").mkdir(exist_ok=True)
-    with wave.open(f"assets/{name}.wav", "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(RATE)
-        w.writeframes(b"".join(struct.pack("<h", int(max(-1, min(1, s)) * 32767)) for s in samples))
+    sf.write(f"assets/{name}.ogg", [max(-1, min(1, s)) for s in samples], RATE, format="OGG", subtype="VORBIS")
 
 
 def laser(sec=0.18):
@@ -48,4 +47,4 @@ if __name__ == "__main__":
     save("laser", laser())
     save("boom", boom())
     save("coin", coin())
-    print("assets/laser.wav · boom.wav · coin.wav 를 만들었습니다")
+    print("assets/laser.ogg · boom.ogg · coin.ogg 를 만들었습니다")

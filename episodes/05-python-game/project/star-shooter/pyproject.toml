@@ -6,4 +6,4 @@ requires-python = ">=3.10"
 dependencies = ["pygame-ce>=2.5"]
 
 [dependency-groups]
-dev = ["pygbag>=0.9"]
+dev = ["pygbag>=0.9", "soundfile>=0.12"]

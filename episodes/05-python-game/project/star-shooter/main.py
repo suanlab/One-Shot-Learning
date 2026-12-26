@@ -57,7 +57,7 @@ class Silent:
 
 def load_sound(name, volume=0.4):
     try:
-        s = pygame.mixer.Sound(str(ASSETS / f"{name}.wav"))
+        s = pygame.mixer.Sound(str(ASSETS / f"{name}.ogg"))   # 웹(pygbag)에서도 나오는 OGG
         s.set_volume(volume)
         return s
     except (pygame.error, FileNotFoundError):

@@ -77,7 +77,7 @@ def train_probe(Xtr, ytr, Xte, yte, n_cls, epochs=300, lr=.05, wd=1e-3):
 @torch.no_grad()
 def causal_trace(model, tok, prompt, target, subj_pos, noise=3.0, n=10, kind="resid", seed=0):
     """주어 자리 임베딩에 잡음을 넣어 망가뜨린 뒤, (층, 자리) 하나씩 깨끗한 값으로 되돌려 정답 확률이 얼마나 회복되나.
-    kind: resid(블록 입력 잔차) · mlp · att(그 블록의 MLP · 어텐션 출력만 되돌림). → (깨끗, 망가짐, 표 (층, 자리))"""
+    kind: resid(블록 입력 잔차) · mlp · att(그 블록의 MLP · 어텐션 출력만 되돌림. 어텐션은 같은 블록 MLP 앞에서). → (깨끗, 망가짐, 표 (층, 자리))"""
     ids = _ids(tok, prompt); t = tok.stoi[target]; T = ids.shape[1]
     clean = {}; p_clean = float(model(ids, cache=clean)[0, -1].softmax(-1)[t])
     std = float(model.tok.weight.std()) * noise
@@ -106,18 +106,21 @@ def causal_trace(model, tok, prompt, target, subj_pos, noise=3.0, n=10, kind="re
                 def ex(ll, x, cc, l=l, p=p):
                     if ll == l: x = x.clone(); x[:, p] = clean["resid"][l][:, p]
                     return x
-            else:
-                key = "mlp" if kind == "mlp" else "att"
-                def ex(ll, x, cc, l=l, p=p, key=key):
-                    if ll == l + 1:                      # 블록 l의 출력이 더해진 뒤: 망가진 값 → 깨끗한 값으로 바꿔 더함
-                        x = x.clone()
-                        if key == "mlp": x[:, p] += clean["mlp"][l][:, p] - cc["mlp"][l][:, p]
-                        else:
-                            ca = clean["resid"][l + 1][:, p] - clean["resid"][l][:, p] - clean["mlp"][l][:, p]
-                            ba = x[:, p] - cc["resid"][l][:, p] - cc["mlp"][l][:, p]
-                            x[:, p] += ca - ba
+                out[l, p] = run(ex)
+            elif kind == "mlp":
+                def ex(ll, x, cc, l=l, p=p):
+                    if ll == l + 1:                      # 블록 l이 끝난 뒤: MLP 출력만 망가진 값 → 깨끗한 값으로 바꿔 더함
+                        x = x.clone(); x[:, p] += clean["mlp"][l][:, p] - cc["mlp"][l][:, p]
                     return x
-            out[l, p] = run(ex)
+                out[l, p] = run(ex)
+            else:                                        # att: 어텐션 출력을 같은 블록의 MLP에 들어가기 전에 깨끗한 값으로 바꿈
+                ca = clean["resid"][l + 1][:, p] - clean["resid"][l][:, p] - clean["mlp"][l][:, p]
+                def hook(mod, inp, res, ca=ca, p=p):
+                    a, att = res; a = a.clone(); a[:, p] = ca
+                    return a, att
+                h = model.blocks[l].att.register_forward_hook(hook)
+                try: out[l, p] = run()
+                finally: h.remove()
     return p_clean, p_bad, out
 
 

@@ -18,7 +18,7 @@ class Entry:
 def read_ledger(path):
     """CSV를 읽어 Entry 목록으로. 금액이 숫자가 아니면 건너뜀"""
     entries = []
-    with open(path, newline="", encoding="utf-8") as f:
+    with open(path, newline="", encoding="utf-8-sig") as f:
         for n, row in enumerate(csv.DictReader(f), start=2):
             try:
                 amount = int(row["amount"])

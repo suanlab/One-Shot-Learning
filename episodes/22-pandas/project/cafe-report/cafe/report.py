@@ -30,7 +30,7 @@ def build(df, out: Path) -> Path:
              f"- 매출 1위 가게: {st.index[0]} ({st['sales'].iloc[0]:,}원)",
              f"- 가장 많이 팔린 메뉴: {A.top_menu(df, 1).index[0][1]}",
              f"- 가장 바쁜 시간: {int(df.groupby('hour')['qty'].sum().idxmax())}시", "",
-             "## 가게별", "", st.to_markdown() if _has_tabulate() else st.to_string(), "",
+             "## 가게별", "", st.to_markdown(floatfmt=",.0f") if _has_tabulate() else st.to_string(), "",
              "![차트](charts.png)", ""]
     path = out / "report.md"
     path.write_text("\n".join(lines), encoding="utf-8")

@@ -74,7 +74,7 @@ class MLP(nn.Module):
 
 class MoE(nn.Module):
     """MoE: 토큰마다 라우터가 전문가 top-k개를 골라 그 출력만 섞음. aux = 부하 균형 손실."""
-    def __init__(self, d, experts=6, k=1, mult=2):
+    def __init__(self, d, experts=6, k=2, mult=2):
         super().__init__(); self.k = k; self.router = nn.Linear(d, experts); self.ex = nn.ModuleList([MLP(d, mult) for _ in range(experts)])
         self.aux = torch.tensor(0.); self.last = None
 

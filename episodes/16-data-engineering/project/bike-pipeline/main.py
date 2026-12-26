@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import argparse
 import os
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from bikepipe import clean, dag, extract, source, store, warehouse
@@ -75,7 +75,8 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")
-    r.add_argument("--date", default=str(date.today() - timedelta(days=1)))
+    kst = timezone(timedelta(hours=9))                  # 「어제」는 한국 시각 기준 (서버가 UTC여도 같게)
+    r.add_argument("--date", default=str(datetime.now(kst).date() - timedelta(days=1)))
     b = sub.add_parser("backfill")
     b.add_argument("--start", required=True)
     b.add_argument("--end", required=True)

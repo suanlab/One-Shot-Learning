@@ -18,7 +18,7 @@
 uv run main.py            # 내 컴퓨터에서 플레이
 uv run pygbag .           # 웹 버전 확인: 브라우저에서 http://localhost:8000
 uv run pygbag --build .   # build/web에 웹에 올릴 파일 만들기
-python make_assets.py     # 효과음(assets/*.wav)을 다시 만들기
+uv run make_assets.py     # 효과음(assets/*.ogg)을 다시 만들기
 ```
 
 ## 웹 배포 (GitHub Pages)
