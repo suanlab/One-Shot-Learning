@@ -218,12 +218,12 @@ def test_thumbnail_tool(tmp_path):
 
 def test_browser_keyboard_steps(browser):
     pg, _ = page_for(browser, sv.pipeline([dict(title=str(i)) for i in range(5)], autoplay=False).data)
-    pg.click(".caption")
+    pg.focus(".sv")                         # 그림에 초점을 준 뒤 키로 넘김 (정거장을 누르면 그 단계로 건너뛰므로 누르지 않음)
     pg.keyboard.press("ArrowRight")
     pg.keyboard.press("ArrowRight")
-    assert pg.inner_text(".caption").startswith("3.")
+    assert pg.text_content(".caption").startswith("3.")
     pg.keyboard.press("ArrowLeft")
-    assert pg.inner_text(".caption").startswith("2.")
+    assert pg.text_content(".caption").startswith("2.")
 
 
 def test_slides_in_cell(browser):

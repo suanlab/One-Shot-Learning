@@ -121,7 +121,9 @@ BASE_CSS = """
 #{id} .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #{id} .bar{display:flex;gap:8px;flex-wrap:wrap;padding:4px 6px 6px;align-items:center}
 #{id} .bar .hint{font-size:12px;color:var(--ink3);margin-left:4px}
-#{id} .pulse{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+#{id} .pulse{fill:var(--yellow);stroke:var(--navy);stroke-width:2.5;r:8px;filter:drop-shadow(0 0 5px rgba(252,192,0,.95))}
+@keyframes svpop{0%{opacity:0;transform:scale(.72)}60%{opacity:1;transform:scale(1.05)}100%{opacity:1;transform:scale(1)}}
+@keyframes svrise{0%{opacity:0;transform:translateY(16px) scale(.94)}60%{opacity:1;transform:translateY(-3px) scale(1.02)}100%{opacity:1;transform:none}}
 #{id} .caption{min-height:3em;margin:4px 10px 6px;font-size:15px;font-weight:700}
 #{id} .caption small{display:block;font-size:13.5px;font-weight:500;color:var(--ink2)}
 #{id} .fb{margin:6px 4px;padding-left:22px;font-size:14px;color:var(--ink)}
@@ -137,6 +139,9 @@ BASE_CSS = """
 # - 「동작 줄이기」 설정이 켜져 있으면 움직임 없이 바로 보여 줍니다.
 BASE_JS = """
 root.classList.add('js');
+// 글자를 끌어서 고른 뒤 손을 떼는 것은 「누르기」로 치지 않습니다 (고르기만 했는데 그 단계로 건너뛰던 문제)
+let _dn=null;root.addEventListener('pointerdown',e=>{_dn=[e.clientX,e.clientY];},true);
+root.addEventListener('click',e=>{if(_dn&&Math.hypot(e.clientX-_dn[0],e.clientY-_dn[1])>6)e.stopPropagation();},true);
 const NS='http://www.w3.org/2000/svg';
 const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -168,10 +173,12 @@ function stepper(count,go,o){o=o||{};let cur=-1,timer=null;const tog=$('.toggle'
   const b=(s,f)=>{const e=$(s);if(e)e.addEventListener('click',f);};
   b('.prev',()=>{stop();prev();});b('.next',()=>{stop();next();});b('.restart',restart);
   root.tabIndex=0;
+  // 그림을 누른 뒤(초점이 그림에 있을 때) 키를 누르면 여기서 한 단계만 넘기고 슬라이드로는 전달하지 않습니다 (두 단계씩 넘어가던 문제).
+  // 더 넘길 단계가 없으면 그대로 두어 슬라이드가 다음 장으로 넘어갑니다.
   root.addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;
-    if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();stop();next();}
-    else if(e.key==='ArrowLeft'){e.preventDefault();stop();prev();}
-    else if(e.key==='Home'){e.preventDefault();restart();}});
+    if((e.key==='ArrowRight'||e.key===' ')&&(cur+1<n()||D.repeat)){e.preventDefault();e.stopPropagation();stop();next();}
+    else if(e.key==='ArrowLeft'&&cur>0){e.preventDefault();e.stopPropagation();stop();prev();}
+    else if(e.key==='Home'){e.preventDefault();e.stopPropagation();restart();}});
   const api={show,stop,play,restart,next,prev,get cur(){return cur;},get n(){return n();}};root._svStep=api;
   later(()=>{show(0,'start');if(AUTO)play();else stop();},0);
   return api;}
@@ -186,6 +193,24 @@ function onResize(el,f){let w=0;const ro=new ResizeObserver(()=>{if(!alive()){ro
 function fitText(t,maxw,fs,minfs){t.setAttribute('font-size',fs);let w=t.getComputedTextLength();
   if(w>maxw){const nf=Math.max(minfs,fs*maxw/w);t.setAttribute('font-size',nf.toFixed(1));w=t.getComputedTextLength();}
   return w;}
+// 쇼츠와 같은 움직임에 쓰는 도구: 채널 색 · 가속 곡선 · 구간 보간 · 프레임 반복
+const FX={C:{white:'#FFFFFF',navy:'#003096',ink:'#1A1F36',sky:'#427EF0',skyL:'#BFD3FB',purple:'#6D319E',yellow:'#FCC000',gray:'#A2A2A2',tint:'#EEF4FE',line:'#CFDDFB',soft:'#8a91a3'},
+  E:{lin:x=>x,io:x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,out:x=>1-Math.pow(1-x,3),in:x=>x*x*x,pop:x=>x<1?1-Math.pow(1-x,3)*Math.cos(x*7.5):1},
+  clamp:(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),lerp:(a,b,k)=>a+(b-a)*k,
+  seg(t,a,b,e){return (e||FX.E.io)(FX.clamp((t-a)/(b-a)));},
+  // 글자색은 style로 넣습니다 (바탕 CSS의 svg text{fill}이 속성보다 앞서기 때문)
+  set(el,at){for(const k in at){if(k==='fill'&&el.tagName==='text')el.style.fill=at[k];else el.setAttribute(k,at[k]);}},
+  text(at,parent,str){const e=S('text',at,parent,str);if(at.fill)e.style.fill=at.fill;return e;},
+  // frame()이 true를 돌려주는 동안만 다시 그립니다 (멈춘 그림은 그리지 않음). kick()으로 다시 시작
+  loop(frame){let raf=0;const f=()=>{raf=0;if(!root.isConnected)return;if(frame())raf=requestAnimationFrame(f);};
+    return ()=>{if(!raf)raf=requestAnimationFrame(f);};},
+  // 글을 폭에 맞게 줄바꿈: sizes 가운데 maxLines 안에 들어가는 가장 큰 글자 크기를 고릅니다
+  wrap(t,str,maxw,sizes,maxLines,x,lh){let lines=[str],fs=sizes[0];
+    for(const s of sizes){fs=s;t.setAttribute('font-size',s);lines=[];let cur='';
+      for(const w of String(str).split(' ')){const test=cur?cur+' '+w:w;t.textContent=test;
+        if(cur&&t.getComputedTextLength()>maxw){lines.push(cur);cur=w;}else cur=test;}
+      lines.push(cur);if(lines.length<=maxLines)break;}
+    t.textContent='';lines.slice(0,maxLines).forEach((l,i)=>S('tspan',{x,dy:i?fs*(lh||1.3):0},t,l));return {lines:Math.min(lines.length,maxLines),fs,fit:lines.length<=maxLines};}};
 """
 
 
@@ -594,10 +619,10 @@ def title_card(ep: str, title: str, stage: str = "", subtitle: str = "One-Shot L
 
 TL_CSS = """
 #{id} .axis{stroke:var(--rule);stroke-width:3;stroke-linecap:round}
-#{id} .prog{stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+#{id} .prog{stroke:var(--navy);stroke-width:5;stroke-linecap:round}
 #{id} .ev circle{fill:var(--surface);stroke:var(--rule);stroke-width:2.5;cursor:pointer;transition:fill .3s,stroke .3s}
 #{id} .ev.seen circle{stroke:var(--navy)}
-#{id} .ev.on circle{fill:var(--yellow);stroke:var(--navy)}
+#{id} .ev.on circle{fill:var(--yellow);stroke:var(--navy);stroke-width:3.5;filter:drop-shadow(0 0 6px rgba(252,192,0,.95))}
 #{id} .ev text{text-anchor:middle;opacity:.35;transition:opacity .3s;cursor:pointer}
 #{id} .ev.seen text,#{id} .ev.on text{opacity:1}
 #{id} .ev .when{font-weight:800;fill:var(--accent)}
@@ -664,16 +689,17 @@ LOOP_CSS = """
 #{id} .node rect{fill:var(--surface);stroke:var(--rule);stroke-width:1.5;transition:stroke .25s,fill .25s}
 #{id} .node text{font-size:13px;font-weight:700;text-anchor:middle}
 #{id} .node .sub{font-size:11px;font-weight:500;fill:var(--ink2)}
-#{id} .node.on rect{stroke:var(--accent);stroke-width:2.5;fill:var(--tint)}
+#{id} .node.on{filter:drop-shadow(4px 4px 0 var(--yellow))}
+#{id} .node.on rect{stroke:var(--navy);stroke-width:3;fill:var(--tint)}
 #{id} .ledge{stroke:var(--rule);stroke-width:2;fill:none;transition:stroke .25s}
-#{id} .ledge.on{stroke:var(--accent)}
+#{id} .ledge.on{stroke:var(--navy);stroke-width:3.5}
 #{id} .steps{list-style:none;margin:0;padding:0;counter-reset:s}
 #{id} .steps li{counter-increment:s;border-top:1px solid var(--rule);padding:10px 0 10px 40px;position:relative;
   cursor:pointer;color:var(--ink2)}
 #{id} .steps li::before{content:counter(s);position:absolute;left:4px;top:10px;width:24px;height:24px;border-radius:50%;
   border:1.5px solid var(--rule);display:grid;place-items:center;font-size:12.5px;font-weight:800;color:var(--ink2)}
 #{id} .steps li.on{color:var(--ink)}
-#{id} .steps li.on::before{background:var(--navy);border-color:var(--navy);color:#fff}
+#{id} .steps li.on::before{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:3px 3px 0 var(--yellow)}
 #{id} .steps b{display:block;font-size:15.5px;color:var(--ink);font-weight:800}
 #{id} .steps p{font-size:14px;margin:4px 0 0;display:none}
 #{id} .steps li.on p{display:block}
@@ -732,62 +758,108 @@ def loop(nodes: dict, edges: dict, steps: list, *, back_edge: str | None = None,
 # ---------------------------------------------------------------- 단계 흐름 (pipeline)
 
 PIPE_CSS = """
-#{id} .box>rect{fill:var(--surface);stroke:var(--rule);stroke-width:1.5;transition:fill .3s,stroke .3s}
-#{id} .box .ic{fill:none;stroke:var(--ink3);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:stroke .3s}
-#{id} .box.done .ic{stroke:var(--navy)}#{id} .box.on .ic{stroke:var(--accent)}
-#{id} .box text{text-anchor:middle;font-weight:800}
-#{id} .box .sub{font-weight:500;fill:var(--ink2)}
-#{id} .box .num{font-weight:800;fill:var(--ink3)}
-#{id} .box.done>rect{stroke:var(--navy)}
-#{id} .box.on>rect{stroke:var(--accent);stroke-width:2.5;fill:var(--tint)}
-#{id} .arr{stroke:var(--rule);stroke-width:2;fill:none}
-#{id} .arr.on{stroke:var(--accent)}
+/* 설명은 그림 안에 그리고, 이 문단은 화면 낭독기용으로만 남깁니다 */
+#{id} .caption{position:absolute;width:1px;height:1px;min-height:0;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+#{id} .chip{cursor:pointer}
 """
 
 PIPE_JS = """
-const st=$('.stage'),n=D.stages.length;let boxes=[],arrows=[],dot,stopA=()=>{},ctl=null;
-if(n<=D.per_row)root.dataset.minw=n*158;   // 슬라이드에서 한 줄로 그릴 수 있는 최소 폭
-function wrap2(t,txt,maxw,fs){// 너무 길면 두 줄로 나눕니다
-  const words=String(txt).split(' ');if(words.length<2)return false;
-  let best=1,bd=1e9;for(let k=1;k<words.length;k++){const a=words.slice(0,k).join(' ').length,b=words.slice(k).join(' ').length;
-    if(Math.abs(a-b)<bd){bd=Math.abs(a-b);best=k;}}
-  t.textContent='';const y=+t.getAttribute('y');
-  [words.slice(0,best).join(' '),words.slice(best).join(' ')].forEach((s,j)=>S('tspan',{x:0,y:y-8+j*16},t,s));
-  t.setAttribute('font-size',Math.min(fs,13));return true;}
-function draw(W){st.innerHTML='';
-  const gap=W<600?16:26,minBox=W<600?110:132;
-  const perRow=Math.max(1,Math.min(D.per_row,n,Math.floor((W-24+gap)/(minBox+gap))));
-  const IC=D.stages.some(s=>s.ic);   // 아이콘이 있으면 상자를 조금 높입니다
-  const rowsN=Math.ceil(n/perRow),bw=(W-24-gap*(perRow-1))/perRow,bh=IC?104:78,rowH=bh+44,VH=rowsN*rowH-24;
-  const svg=S('svg',{viewBox:`0 0 ${W} ${VH}`,role:'img','aria-label':D.title||'단계 흐름'},st);
-  S('defs',{},svg).innerHTML='<marker id="'+root.id+'-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>';
-  const pos=i=>{const r=Math.floor(i/perRow),c=i%perRow;return[12+c*(bw+gap)+bw/2,10+r*rowH+bh/2];};
-  arrows=[];
-  for(let i=0;i<n-1;i++){const [ax,ay]=pos(i),[bx,by]=pos(i+1);let d;
-    if(ay===by)d=`M${ax+bw/2+2},${ay} L${bx-bw/2-4},${by}`;
-    else d=`M${ax},${ay+bh/2+2} C${ax},${ay+bh/2+26} ${bx},${by-bh/2-26} ${bx},${by-bh/2-4}`;
-    arrows.push(S('path',{d,class:'arr','marker-end':`url(#${root.id}-ah)`},svg));}
-  boxes=D.stages.map((s,i)=>{const [x,y]=pos(i),g=S('g',{class:'box',transform:`translate(${x},${y})`},svg);
-    S('rect',{x:-bw/2,y:-bh/2,width:bw,height:bh,rx:10},g);
-    if(IC){if(D.numbered)S('text',{x:-bw/2+13,y:-bh/2+19,class:'num','font-size':11,'text-anchor':'start'},g,String(i+1).padStart(2,'0'));
-      if(s.ic)S('g',{class:'ic',transform:`translate(-14,${-bh/2+10}) scale(1.1667)`},g).innerHTML=s.ic;}
-    else if(D.numbered)S('text',{y:-bh/2+16,class:'num','font-size':11},g,String(i+1).padStart(2,'0'));
-    const oy=IC?13:0,t=S('text',{y:(s.sub?4:9)+oy,'font-size':14.5},g,s.title);
-    if(fitText(t,bw-14,14.5,11.5)>bw-14)wrap2(t,s.title,bw-14,11.5);
-    if(s.sub){const u=S('text',{y:24+oy,class:'sub','font-size':11.5},g,s.sub);fitText(u,bw-12,11.5,9.5);}
-    g.style.cursor='pointer';g.addEventListener('click',()=>{ctl.stop();ctl.show(i);});return g;});
-  dot=S('circle',{r:6,class:'pulse',visibility:'hidden'},svg);
-  if(ctl&&ctl.cur>=0)go(ctl.cur,'jump');}
-function go(i,how){
-  boxes.forEach((b,j)=>{b.classList.toggle('on',j===i);b.classList.toggle('done',j<i);});
-  arrows.forEach((a,j)=>a.classList.toggle('on',j===i-1));
-  const s=D.stages[i];$('.caption').innerHTML=`${i+1}. ${esc(s.title)}<small>${esc(s.desc)}</small>`;
-  stopA();if(how==='next'&&i>0){const p=arrows[i-1],L=p.getTotalLength();dot.setAttribute('visibility','visible');
-    stopA=animate(650,k=>{const pt=p.getPointAtLength(L*k);dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);},
-      ()=>dot.setAttribute('visibility','hidden'));}else dot.setAttribute('visibility','hidden');}
-draw(Math.max(300,st.clientWidth||1000));
-ctl=stepper(n,go);
-onResize(st,w=>draw(Math.max(300,w)));
+/* 정거장 여행: 단계마다 카메라가 다음 정거장으로 옮겨 가고, 신호가 전선을 따라 흐릅니다 (쇼츠와 같은 움직임) */
+const st=$('.stage'),N=D.stages.length,{C,E,seg,lerp,clamp,set}=FX,SP=900,hasDesc=D.stages.some(s=>s.desc);
+let ctl=null,G=null,cur=-1,how='jump',t0=0,capI=-1;
+function size(){const host=root.closest('.s-fh,.fig-host'),hw=host&&host.clientWidth,hh=host&&host.clientHeight;
+  const asp=clamp(hw&&hh?hw/hh:(st.clientWidth||1000)<640?1.25:2.2,1.05,2.6),W=Math.round(clamp(1040*asp,1150,2600));return [W,Math.round(W/asp)];}
+function build(){const [W,H]=size(),wide=W>=1800,m=wide?150:40,ID=root.id;st.innerHTML='';
+  const capH=hasDesc?(wide?176:216):0,TOP=N>1?124:24,BOT=H-(capH?capH+30:24),z=clamp((BOT-TOP)/690,.55,1.2),CY=(TOP+BOT)/2+6*z;
+  const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':D.title||'단계 흐름'},st);
+  S('defs',{},svg).innerHTML=`<radialGradient id="${ID}-halo"><stop offset="0" stop-color="${C.sky}" stop-opacity=".30"/><stop offset=".6" stop-color="${C.sky}" stop-opacity=".12"/><stop offset="1" stop-color="${C.sky}" stop-opacity="0"/></radialGradient>`
+    +`<radialGradient id="${ID}-glow"><stop offset="0" stop-color="${C.yellow}"/><stop offset=".45" stop-color="${C.yellow}" stop-opacity=".75"/><stop offset="1" stop-color="${C.yellow}" stop-opacity="0"/></radialGradient>`
+    +`<clipPath id="${ID}-clip"><rect x="0" y="${TOP}" width="${W}" height="${BOT-TOP}"/></clipPath>`
+    +`<linearGradient id="${ID}-edge" x1="0" x2="1"><stop offset="0" stop-color="#fff"/><stop offset=".06" stop-color="#fff" stop-opacity="0"/><stop offset=".94" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>`;
+  const cam=S('g',{},S('g',{'clip-path':`url(#${ID}-clip)`},svg));
+  S('rect',{x:0,y:TOP,width:W,height:BOT-TOP,fill:`url(#${ID}-edge)`,'pointer-events':'none'},svg);
+  /* 전선 */
+  const wires=[];for(let k=0;k<N-1;k++){const a=k*SP+250,b=(k+1)*SP-250;
+    S('line',{x1:a,y1:-70,x2:b,y2:-70,stroke:C.gray,'stroke-width':9,'stroke-linecap':'round','stroke-dasharray':'10 22'},cam);
+    wires.push({a,b,el:S('line',{x1:a,y1:-70,x2:a,y2:-70,stroke:C.navy,'stroke-width':16,'stroke-linecap':'round',opacity:0},cam)});}
+  /* 정거장: 흰 카드(남색 선 + 노란 그림자)에 아이콘이 선으로 그려집니다 */
+  const sts=D.stages.map((s,k)=>{const g=S('g',{transform:`translate(${k*SP} 0)`,style:'cursor:pointer'},cam);
+    const halo=S('circle',{cy:-70,r:460,fill:`url(#${ID}-halo)`,opacity:0},g),card=S('g',{},g);
+    const sh=S('rect',{x:-194,y:-264,width:420,height:420,rx:64,fill:C.yellow,opacity:0},card);
+    S('rect',{x:-210,y:-280,width:420,height:420,rx:64,fill:C.white,stroke:C.navy,'stroke-width':10},card);
+    let els=[];
+    if(s.ic){const ic=S('g',{transform:'translate(-126 -196) scale(10.5)',fill:'none',stroke:C.navy,'stroke-width':1.5,'stroke-linecap':'round','stroke-linejoin':'round'},card);
+      ic.innerHTML=s.ic;els=[...ic.children];els.forEach(e=>set(e,{pathLength:1,'stroke-dasharray':1,'stroke-dashoffset':1}));}
+    else els=[FX.text({x:0,y:-62,'text-anchor':'middle','dominant-baseline':'central','font-size':230,'font-weight':900,fill:C.sky,opacity:0},card,String(k+1))];
+    const lab=S('g',{},g);
+    if(D.numbered&&N>1){S('rect',{x:-250,y:-320,width:92,height:92,rx:22,fill:C.yellow},lab);S('rect',{x:-258,y:-328,width:92,height:92,rx:22,fill:C.navy},lab);
+      FX.text({x:-212,y:-281,'text-anchor':'middle','dominant-baseline':'central','font-size':60,'font-weight':900,fill:C.white},lab,String(k+1));}
+    const tn=FX.text({x:0,y:250,'text-anchor':'middle','font-weight':900,fill:C.navy,'letter-spacing':-2},lab,s.title||'');fitText(tn,SP-70,78,40);
+    if(s.sub){const ts=FX.text({x:0,y:318,'text-anchor':'middle','font-weight':800,fill:C.purple},lab,s.sub);fitText(ts,SP-70,44,26);}
+    g.addEventListener('click',()=>{if(ctl){ctl.stop();ctl.show(k);}});
+    return {g,halo,card,sh,els,lab,txt:!s.ic};});
+  const dot=S('g',{opacity:0},cam);S('circle',{r:64,fill:`url(#${ID}-glow)`},dot);S('circle',{r:21,fill:C.white,stroke:C.navy,'stroke-width':10},dot);
+  /* 위: 단계 지도 */
+  const chips=[],XC=D.stages.map((s,i)=>W*(i+.5)/N);let rail=null,prog=null;
+  if(N>1){const strip=S('g',{},svg);
+    rail=S('line',{x1:XC[0],y1:104,x2:XC[N-1],y2:104,stroke:C.line,'stroke-width':8,'stroke-linecap':'round'},strip);
+    prog=S('line',{x1:XC[0],y1:104,x2:XC[0],y2:104,stroke:C.navy,'stroke-width':8,'stroke-linecap':'round',opacity:0},strip);
+    D.stages.forEach((s,i)=>{const g=S('g',{class:'chip',transform:`translate(${XC[i]} 48)`},strip);
+      const sh=S('rect',{x:0,y:-26,width:60,height:60,rx:15,fill:C.yellow,opacity:0},g),sq=S('rect',{x:0,y:-32,width:60,height:60,rx:15,fill:C.tint},g);
+      const nt=FX.text({x:0,y:0,'text-anchor':'middle','dominant-baseline':'central','font-size':38,'font-weight':900,fill:C.soft},g,D.numbered?String(i+1):'');
+      const tx=FX.text({x:0,y:0,'dominant-baseline':'central','font-size':42,'font-weight':800,fill:C.soft},g,s.title||'');
+      const pin=S('circle',{cx:XC[i],cy:104,r:11,fill:C.white,stroke:C.line,'stroke-width':6},strip);
+      g.addEventListener('click',()=>{if(ctl){ctl.stop();ctl.show(i);}});chips.push({g,sh,sq,nt,tx,pin,w:60});});}
+  /* 아래: 지금 단계의 설명 */
+  let capT=null,capD=null;
+  if(capH){const cap=S('g',{},svg),y=BOT+30;S('rect',{x:m,y,width:W-2*m,height:capH-6,rx:30,fill:C.tint},cap);S('rect',{x:m,y,width:16,height:capH-6,rx:8,fill:C.sky},cap);
+    capT=FX.text({x:m+64,y:y+48,'dominant-baseline':'central','font-size':50,'font-weight':900,fill:C.navy,'letter-spacing':-1},cap);
+    capD=FX.text({x:m+64,y:y+106,'dominant-baseline':'central','font-weight':500,fill:C.ink},cap);}
+  G={W,H,wide,m,z,CY,cam,wires,sts,dot,chips,XC,rail,prog,capT,capD,laid:false,key:W+'x'+H};capI=-1;}
+/* 지도의 이름표를 고르게 놓습니다 (이름이 길어 넘치면 글자를 줄이고, 그래도 넘치면 번호만) */
+function layout(){const g=G;if(!g.chips.length||!(g.chips[0].tx.getComputedTextLength()>0||!D.stages[0].title))return false;
+  const m=g.wide?170:60;let sum=0,fs=42,names=true;
+  for(const f of [42,36,30,0]){fs=f;sum=0;g.chips.forEach(c=>{if(f){c.tx.setAttribute('font-size',f);c.w=60+16+c.tx.getComputedTextLength();}else c.w=60;sum+=c.w;});
+    if(sum+(N-1)*40<=g.W-2*m)break;}
+  names=fs>0;const gap=N>1?(g.W-2*m-sum)/(N-1):0;let x=m;
+  g.chips.forEach((c,i)=>{g.XC[i]=x+c.w/2;x+=c.w+gap;c.pin.setAttribute('cx',g.XC[i]);c.tx.setAttribute('display',names?'':'none');
+    set(c.sh,{x:-c.w/2+6});set(c.sq,{x:-c.w/2});set(c.nt,{x:-c.w/2+30,y:-1});set(c.tx,{x:-c.w/2+76,y:0});});
+  set(g.rail,{x1:g.XC[0],x2:g.XC[N-1]});g.prog.setAttribute('x1',g.XC[0]);return true;}
+function caption(i){const g=G,s=D.stages[i];if(!g.capT)return;g.capT.textContent=(D.numbered&&N>1?(i+1)+'. ':'')+(s.title||'');
+  fitText(g.capT,g.W-2*g.m-110,50,30);const mw=g.W-2*g.m-110,y0=+g.capT.getAttribute('y');
+  const one=FX.wrap(g.capD,s.desc||'',mw,[40,37],1,g.m+64).fit;if(!one)FX.wrap(g.capD,s.desc||'',mw,[34,31,28,25],g.wide?2:3,g.m+64);g.capD.setAttribute('y',y0+(one?58:50));}   // 한 줄이면 크게, 넘치면 작게 두세 줄
+function camX(k){const g=G,half=g.W/g.z/2,lo=half-400,hi=(N-1)*SP-half+400;return lo>hi?(N-1)*SP/2:clamp(k*SP,lo,hi);}
+function frame(){const g=G;if(cur<0)return false;
+  if(!g.laid&&(!g.chips.length||layout())){g.laid=true;capI=-1;}
+  let el=(performance.now()-t0)/1000;const mv=how!=='jump'&&!RM,trav=mv&&how==='next'&&cur>0,a0=trav?.8:0;
+  if(mv&&getComputedStyle(root).visibility==='hidden'){t0=performance.now();el=0;}      // 슬라이드가 자리를 맞추는 동안은 시작하지 않음
+  const e=trav?seg(el,0,.9):1,cx=trav?lerp(camX(cur-1),camX(cur),e):camX(cur),zz=g.z*(trav?1-.1*Math.sin(e*Math.PI):1)*(mv?1+.04*(1-seg(el,a0,a0+.5,E.out)):1);
+  g.cam.setAttribute('transform',`translate(${g.W/2-cx*zz} ${g.CY}) scale(${zz})`);
+  g.wires.forEach((w,i)=>{const f=cur>i+1?1:cur===i+1?(trav?seg(el,.05,.85):1):0;set(w.el,{x2:lerp(w.a,w.b,f),opacity:f>0?1:0});
+    if(cur===i+1)g.dot.setAttribute('transform',`translate(${lerp(w.a,w.b,f)} -70) scale(${1+.18*Math.sin(el*9)})`);});
+  g.dot.setAttribute('opacity',trav?seg(el,0,.12,E.lin)*(1-seg(el,.8,1.1)):0);
+  g.sts.forEach((s,k)=>{const here=k===cur,on=k<cur?.42:here?(mv?seg(el,a0-.25,a0+.15,E.out):1):0,u=el-a0;
+    s.g.setAttribute('opacity',lerp(.34,1,on));s.halo.setAttribute('opacity',here?on*.95:0);
+    const lo=here?on:k===cur-1&&trav?1-seg(el,0,.35,E.lin):0;s.lab.setAttribute('opacity',lo);s.lab.style.visibility=lo>.01?'visible':'hidden';   // 이름은 지금 정거장만
+    const p=here&&mv?E.pop(clamp((u+.05)/.45)):1;s.card.setAttribute('transform',`translate(0 -70) scale(${here?lerp(.9,1,p):1}) translate(0 70)`);
+    s.sh.setAttribute('opacity',here?(mv?clamp(u/.2):1):0);
+    s.els.forEach((x,i)=>{const d=k<cur?1:here?(mv?seg(u,.15+i*.14,.85+i*.14,E.io):1):0;if(s.txt)x.setAttribute('opacity',d);else set(x,{'stroke-dashoffset':1-d,opacity:d>0?1:0});});});
+  if(g.prog){const pf=trav?seg(el,0,.9):1;set(g.prog,{x2:cur>0?lerp(g.XC[cur-1],g.XC[cur],pf):g.XC[0],opacity:cur>0?1:0});
+    g.chips.forEach((c,i)=>{const act=i===cur,done=i<cur,a=act?(mv?E.pop(clamp((el-a0+.25)/.4)):1):0;
+      set(c.sq,{fill:act?C.navy:done?C.sky:C.tint});set(c.sh,{opacity:act?a:0});set(c.nt,{fill:act||done?C.white:C.soft});
+      set(c.tx,{fill:act||done?C.navy:C.soft,'font-weight':act?900:800});set(c.pin,{fill:act?C.yellow:done?C.navy:C.white,stroke:act||done?C.navy:C.line,r:act?14:11});
+      c.g.setAttribute('transform',`translate(${g.XC[i]} 48) scale(${act?lerp(.9,1.06,a):1})`);});}
+  if(g.capT){if(capI!==cur){capI=cur;caption(cur);}const ck=mv?seg(el,a0-.2,a0+.15,E.out):1;
+    [g.capT,g.capD].forEach(t=>{t.setAttribute('opacity',ck);t.setAttribute('transform',`translate(0 ${lerp(22,0,ck)})`);});}
+  return mv&&el<a0+1.2+s_len()||(!g.laid&&el<12);}
+function s_len(){const s=G.sts[cur];return s?.9+s.els.length*.14:0;}
+const kick=FX.loop(frame);
+function go(i,h){how=h==='jump'?'jump':h==='next'&&i===cur+1?'next':h==='next'?'jump':'start';cur=i;t0=performance.now();
+  const s=D.stages[i],c=$('.caption');if(c)c.innerHTML=`${i+1}. ${esc(s.title)}<small>${esc(s.desc)}</small>`;kick();}
+build();
+ctl=stepper(N,go);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(root.isConnected){G.laid=false;kick();}});
+onResize(st,()=>{const [W,H]=size();if(W+'x'+H!==G.key){build();if(cur>=0){how='jump';kick();}}});
 """
 
 
@@ -819,15 +891,15 @@ def pipeline(stages, *, title: str | None = None, per_row: int = 6, numbered: bo
 STACK_CSS = """
 #{id} .layers{display:flex;flex-direction:column;gap:0;padding:6px}
 #{id} .layer{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:center;border:1.5px solid var(--rule);
-  border-radius:10px;padding:12px 16px;background:var(--surface);transition:opacity .35s,border-color .35s,background .35s;opacity:.45;cursor:pointer}
+  border-radius:10px;padding:12px 16px;background:var(--surface);transition:opacity .35s,border-color .35s,background .35s,box-shadow .25s,transform .4s cubic-bezier(.2,1.6,.4,1);opacity:.45;cursor:pointer}
 @media (max-width:640px){#{id} .layer{grid-template-columns:1fr;gap:6px}}
-#{id} .layer.seen{opacity:1}
-#{id} .layer.on{opacity:1;border-color:var(--accent);background:var(--tint);box-shadow:0 0 0 3px var(--ring)}
+#{id} .layer.seen{opacity:1;border-color:var(--navy)}
+#{id} .layer.on{opacity:1;border-color:var(--navy);background:var(--tint);box-shadow:0 0 0 1.5px var(--navy),5px 5px 0 var(--yellow);transform:scale(1.025);position:relative;z-index:1}
 #{id} .layer b{display:block;font-size:15.5px}
 #{id} .layer span{font-size:12.5px;color:var(--ink2)}
 #{id} .layer code{font:600 14px MONO;white-space:pre;color:var(--ink);overflow-x:auto;display:block}
 #{id} .down{text-align:center;font-size:12.5px;font-weight:700;color:var(--ink3);height:26px;line-height:26px;transition:color .3s}
-#{id} .down.on{color:var(--accent)}
+#{id} .down.on{color:var(--navy)}
 #{id} .caption{min-height:1.6em;font-size:14px;font-weight:500;color:var(--ink2)}
 #{id} .axis{display:flex;align-items:center;gap:10px;margin:2px 8px 10px;font-size:12px;font-weight:700;color:var(--ink3)}
 #{id} .axis i{flex:1;height:2px;background:linear-gradient(90deg,var(--sky),var(--navy),var(--purple));position:relative}
@@ -837,7 +909,7 @@ STACK_CSS = """
 #{id} .layers.stairs .layer code{font-size:12.5px;white-space:pre;overflow:hidden;background:#fff;border:1px solid var(--rule);
   border-radius:6px;padding:6px 8px;line-height:1.45}
 #{id} .layers.stairs .via{font-size:11px;font-weight:800;color:var(--ink3);letter-spacing:-.01em}
-#{id} .layers.stairs .layer.on .via{color:var(--accent)}
+#{id} .layers.stairs .layer.on .via{color:var(--navy)}
 #{id} .layers.stairs .layer b{font-size:15px}
 @media (max-width:720px){#{id} .layers.stairs{grid-template-columns:1fr}#{id} .layers.stairs .layer{margin-top:0;min-height:0}#{id} .axis{display:none}}
 """.replace("MONO", MONO)
@@ -881,13 +953,15 @@ def stack(layers, *, title: str | None = None, interval: float = 2.4, autoplay: 
 
 SEQ_CSS = """
 #{id} .sl{stroke:var(--rule);stroke-width:2;transition:stroke .25s,stroke-width .25s}
-#{id} .sl.on{stroke:var(--accent);stroke-width:3}
+#{id} .sl.on{stroke:var(--navy);stroke-width:4.5}
 #{id} .sb>rect{fill:var(--surface);stroke:var(--navy);stroke-width:1.5}
 #{id} .sb.soft>rect{stroke:var(--rule)}
-#{id} .sb.on>rect{stroke:var(--accent);stroke-width:2.5;fill:var(--tint)}
+#{id} .sb{transition:filter .25s}
+#{id} .sb.on{filter:drop-shadow(4px 4px 0 var(--yellow))}
+#{id} .sb.on>rect{stroke:var(--navy);stroke-width:3;fill:var(--tint)}
 #{id} .sb .ic{fill:none;stroke:var(--navy);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#{id} .sb.soft .ic{stroke:var(--ink3)}#{id} .sb.on .ic{stroke:var(--accent)}
-#{id} .sb .icb{fill:#fff;stroke:var(--navy);stroke-width:1.5}#{id} .sb.soft .icb{stroke:var(--rule)}#{id} .sb.on .icb{stroke:var(--accent)}
+#{id} .sb.soft .ic{stroke:var(--ink3)}#{id} .sb.on .ic{stroke:var(--navy)}
+#{id} .sb .icb{fill:#fff;stroke:var(--navy);stroke-width:1.5}#{id} .sb.soft .icb{stroke:var(--rule)}#{id} .sb.on .icb{stroke:var(--navy)}
 #{id} .sb text{font-size:13px;font-weight:700;text-anchor:middle}
 #{id} .sb .sub{font-size:11px;font-weight:500;fill:var(--ink2)}
 #{id} .tag rect{fill:#F1F3F6;stroke:var(--rule);stroke-width:1}
@@ -998,9 +1072,11 @@ BARS_CSS = """
 @media (max-width:640px){#{id} .row{grid-template-columns:1fr 1fr;row-gap:4px}#{id} .track{grid-column:1/-1;grid-row:2}}
 #{id} .lab b{display:block;font-size:14.5px}
 #{id} .lab span{font-size:12px;color:var(--ink2)}
-#{id} .track{height:26px;background:#eef1f5;border-radius:6px;overflow:hidden}
-#{id} .fill{height:100%;width:0;border-radius:6px;background:var(--c,#427EF0)}
-#{id} .val{font-size:13.5px;font-weight:800}
+#{id} .track{height:26px;background:var(--tint);border-radius:13px;box-shadow:inset 0 0 0 1.5px var(--ring)}
+#{id} .fill{height:100%;width:0;border-radius:13px;background:var(--c,#427EF0);position:relative;box-shadow:inset 0 0 0 2px var(--navy)}
+#{id} .fill::after{content:"";position:absolute;right:-8px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:var(--yellow);border:2.5px solid var(--navy);box-shadow:0 0 10px rgba(252,192,0,.95);opacity:var(--tip,0)}
+#{id} .val{font-size:13.5px;font-weight:800;color:var(--navy);transform-origin:left center}
+#{id} .val.in{animation:svpop .45s cubic-bezier(.2,.9,.3,1) both}
 #{id} .val small{display:block;font-weight:500;color:var(--ink2);font-size:12px}
 #{id} .note{font-size:12.5px;color:var(--ink2);margin:6px 10px 4px}
 """
@@ -1014,10 +1090,10 @@ const els=D.items.map((it,i)=>{const r=H('div',{class:'row'},rows,
   `<div class="val">${esc(it.value_text==null?it.value:it.value_text)}<small>${esc(it.note)}</small></div>`);
   const f=r.querySelector('.fill');f.style.setProperty('--c',D.colors[i%D.colors.length]);return[f,r.querySelector('.val')];});
 let stops=[];
-function reset(){stops.forEach(s=>s());stops=[];els.forEach(([f,v])=>{f.style.width='0%';v.style.opacity=0;});}
+function reset(){stops.forEach(s=>s());stops=[];els.forEach(([f,v])=>{f.style.width='0%';f.style.setProperty('--tip',0);v.style.opacity=0;v.classList.remove('in');});}
 function play(){reset();$('.restart').textContent='다시 재생';
   els.forEach(([f,v],i)=>{const t=later(()=>{stops.push(animate(900,k=>{const e=1-Math.pow(1-k,3);
-    f.style.width=pct(D.items[i].value)*e+'%';v.style.opacity=k;}));},i*D.stagger);stops.push(()=>cancel(t));});}
+    f.style.width=pct(D.items[i].value)*e+'%';f.style.setProperty('--tip',k>.02&&k<1?1:0);if(k>=1){v.style.opacity='';v.classList.add('in');}}));},i*D.stagger);stops.push(()=>cancel(t));});}
 revealer(play,reset);
 """
 
@@ -1043,20 +1119,20 @@ def bars(items, *, title: str | None = None, log: bool = False, note: str = "", 
 # ---------------------------------------------------------------- 정보 카드 (cards)
 
 CARDS_CSS = """
-#{id} .grid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px}   /* 4개까지 한 줄 */
+#{id} .grid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:16px;padding:2px 8px 8px 2px}   /* 4개까지 한 줄 */
 @media (max-width:640px){#{id} .grid{grid-template-columns:1fr 1fr}}
-#{id} .card{background:var(--surface);border:1px solid var(--rule);border-top:4px solid var(--c);border-radius:10px;padding:12px 14px}
-#{id}.js .card{opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s}
-#{id}.js .card.in{opacity:1;transform:none}
-#{id} .card .k{font-size:12.5px;font-weight:800;color:var(--ink2);display:flex;align-items:center;gap:6px}#{id} .card .ci{color:var(--c);flex:none;width:20px!important;height:20px!important;max-width:none!important}
-#{id} .card .v{font-size:21px;font-weight:900;margin:4px 0 2px;word-break:break-all}
+#{id} .card{background:var(--surface);border:2.5px solid var(--navy);border-radius:14px;padding:12px 14px;box-shadow:5px 5px 0 var(--yellow)}
+#{id}.js .card{opacity:0}
+#{id}.js .card.in{animation:svpop .5s cubic-bezier(.2,.9,.3,1) both}
+#{id} .card .k{font-size:12.5px;font-weight:800;color:var(--c);display:flex;align-items:center;gap:6px}#{id} .card .ci{color:var(--c);flex:none;width:20px!important;height:20px!important;max-width:none!important}
+#{id} .card .v{font-size:21px;font-weight:900;margin:4px 0 2px;word-break:break-all;color:var(--navy)}
 #{id} .card .n{font-size:12.5px;color:var(--ink2)}
 """
 
 CARDS_JS = """
 const cs=$$('.card');let ts=[];
 function reset(){ts.forEach(cancel);ts=[];cs.forEach(c=>c.classList.remove('in'));}
-function play(){reset();$('.restart').textContent='다시 재생';cs.forEach((c,i)=>ts.push(later(()=>c.classList.add('in'),RM?0:120+i*160)));}
+function play(){reset();$('.restart').textContent='다시 재생';cs.forEach((c,i)=>ts.push(later(()=>c.classList.add('in'),RM?0:150+i*220)));}
 revealer(play,reset);
 """
 
@@ -1654,14 +1730,14 @@ def heatmap(M, *, rows=None, cols=None, title: str | None = None, fmt: str = "{:
 
 GRAPH_CSS = """
 #{id} .gl{stroke:#C9D3E6;stroke-width:2.2;transition:stroke .25s,stroke-width .25s}
-#{id} .gl.on{stroke:var(--accent);stroke-width:4}
+#{id} .gl.on{stroke:var(--navy);stroke-width:5}
 #{id} .gl.used{stroke:var(--navy);stroke-width:3}
 #{id} .gw{font:700 11.5px FONT;fill:var(--ink2);paint-order:stroke;stroke:#fff;stroke-width:4}
 #{id} .gn circle{fill:#fff;stroke:var(--navy);stroke-width:2.2;transition:fill .25s}
 #{id} .gn text{font:800 14px FONT;text-anchor:middle;dominant-baseline:central;fill:var(--navy)}
 #{id} .gn.visited circle{fill:var(--navy)}#{id} .gn.visited text{fill:#fff}
 #{id} .gn.front circle{fill:#E5D6F3;stroke:var(--purple)}
-#{id} .gn.on circle{fill:var(--yellow);stroke:var(--navy);stroke-width:3}#{id} .gn.on text{fill:var(--navy)}
+#{id} .gn.on circle{fill:var(--yellow);stroke:var(--navy);stroke-width:3.5;filter:drop-shadow(0 0 7px rgba(252,192,0,.95))}#{id} .gn.on text{fill:var(--navy)}
 #{id} .side{font:700 13.5px FONT;color:var(--purple);margin:0 10px}
 """.replace("FONT", FONT)
 
@@ -2060,20 +2136,22 @@ def quiz(questions, *, title: str | None = "퀴즈") -> HTML:
 # ---------------------------------------------------------------- 비교 (compare)
 
 CMP_CSS = """
-#{id} .cg{display:grid;grid-template-columns:minmax(90px,.7fr) minmax(0,1fr) minmax(0,1fr);gap:6px}
-#{id} .hd{font-weight:900;font-size:16px;color:#fff;border-radius:8px;padding:8px 12px;text-align:center}
-#{id} .ck{position:static;font-weight:800;font-size:13.5px;color:var(--ink2);display:flex;align-items:center;padding:8px 6px}
-#{id} .cl{background:#fff;border:1px solid var(--rule);border-radius:8px;padding:8px 12px;font-size:14.5px}
-#{id} .cl.l{border-left:4px solid var(--accent)}#{id} .cl.r{border-left:4px solid var(--purple)}
+#{id} .cg{display:grid;grid-template-columns:minmax(90px,.7fr) minmax(0,1fr) minmax(0,1fr);gap:7px 9px;padding:2px 8px 8px 2px}
+#{id} .hd{font-weight:900;font-size:16px;color:#fff;border-radius:10px;padding:8px 12px;text-align:center;border:2.5px solid var(--navy);box-shadow:4px 4px 0 var(--yellow)}
+#{id} .ck{position:static;font-weight:800;font-size:13.5px;color:var(--navy);display:flex;align-items:center;padding:8px 6px}
+#{id} .cl{background:#fff;border:1.5px solid var(--ring);border-radius:10px;padding:8px 12px;font-size:14.5px}
+#{id} .cl.l{border-left:6px solid var(--accent)}#{id} .cl.r{border-left:6px solid var(--purple)}
 #{id} .rw{display:contents}
+#{id}.js .rw>*{opacity:0}
+#{id}.js .rw>.in{animation:svrise .45s cubic-bezier(.2,.9,.3,1) both}
 @media (max-width:560px){#{id} .cg{grid-template-columns:1fr 1fr}#{id} .ck,#{id} .cg>.sp{grid-column:1/-1;padding:6px 2px 0}}
 """
 
 CMP_JS = """
 const rs=$$('.rw .ck, .rw .cl');let T=[];
-function reset(){T.forEach(cancel);T=[];$$('.rw').forEach(r=>r.classList.remove('in'));rs.forEach(e=>{e.style.opacity=0;});}
+function reset(){T.forEach(cancel);T=[];rs.forEach(e=>e.classList.remove('in'));}
 function play(){reset();$('.restart').textContent='다시 재생';
-  rs.forEach(e=>T.push(later(()=>{e.style.transition='opacity .4s';e.style.opacity=1;},RM?0:200+(+e.dataset.r)*380+(e.classList.contains('r')?180:0))));}
+  rs.forEach(e=>T.push(later(()=>e.classList.add('in'),RM?0:200+(+e.dataset.r)*380+(e.classList.contains('r')?180:e.classList.contains('l')?90:0))));}
 revealer(play,reset);
 """
 
